@@ -3,1097 +3,678 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BloxNerd - Java &amp; WebGL Edition</title>
-  <!-- Load Three.js r128 from allowed cdnjs domain -->
-  <script src="https://cloudflare.com"></script>
+  <title>APEX GT — 3D HTML Racing</title>
   <style>
-    /* =========================================================================
-       1. MINECRAFT PIXEL UI THEME & SCREENSHOT-ACCURATE LAYOUT
-       ========================================================================= */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      font-family: "Courier New", Courier, monospace;
-      image-rendering: pixelated;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; background: #0a0c10; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
 
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #111111;
-      color: #ffffff;
-    }
-
-    #game-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Classic Minecraft 3D Beveled Stone Buttons */
-    .mc-btn {
-      position: relative;
-      background: #6f6f6f;
-      color: #ffffff;
-      border: 2px solid #000000;
-      box-shadow:
-        inset 2px 2px 0px #aaaaaa,
-        inset -2px -3px 0px #484848;
-      padding: 10px 16px;
-      font-size: 15px;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-      text-shadow: 2px 2px 0px #2b2b2b;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background-color 0.08s ease, color 0.08s ease;
-    }
-
-    .mc-btn:hover {
-      background: #7c89bd;
-      box-shadow:
-        inset 2px 2px 0px #b8c5fa,
-        inset -2px -3px 0px #4c5782;
-      color: #ffffa0;
-    }
-
-    .mc-btn:active {
-      box-shadow:
-        inset 2px 2px 0px #484848,
-        inset -2px -2px 0px #999999;
-      transform: translateY(1px);
-    }
-
-    .mc-btn.active-toggle {
-      background: #2f7a32;
-      box-shadow:
-        inset 2px 2px 0px #66bb6a,
-        inset -2px -3px 0px #1b5e20;
-      color: #ffffa0;
-    }
-
-    .mc-icon-btn {
-      width: 42px;
-      height: 42px;
-      padding: 0;
-      flex-shrink: 0;
-    }
-
-    /* =========================================================================
-       2. MAIN MENU (MATCHING SCREENSHOT LAYOUT + CHERRY BLOSSOM SUNSET SCENE)
-       ========================================================================= */
-    #main-menu {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(
-        180deg,
-        rgba(18, 22, 38, 0.15) 0%,
-        rgba(234, 88, 12, 0.14) 60%,
-        rgba(0, 0, 0, 0.42) 100%
-      );
-      z-index: 60;
-    }
-
-    .logo-container {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 44px;
-    }
-
-    .mc-title-block {
-      font-size: clamp(46px, 7.2vw, 84px);
-      font-weight: 900;
-      letter-spacing: 3px;
-      color: #d8dee9;
-      -webkit-text-stroke: 2px #1e293b;
-      text-shadow:
-        0 2px 0 #94a3b8,
-        0 4px 0 #64748b,
-        0 6px 0 #475569,
-        0 8px 0 #334155,
-        0 10px 0 #1e293b,
-        0 14px 20px rgba(0, 0, 0, 0.9);
-      line-height: 1;
-    }
-
-    .mc-subtitle-bar {
-      margin-top: -2px;
-      padding: 2px 18px;
-      background: #1e293b;
-      border: 2px solid #000000;
-      box-shadow: inset 1px 1px 0 #64748b, 0 4px 8px rgba(0, 0, 0, 0.8);
-      font-size: clamp(13px, 2vw, 18px);
-      font-weight: 900;
-      letter-spacing: 4px;
-      color: #ffffff;
-      text-shadow: 2px 2px 0 #000000;
-    }
-
-    .mc-splash {
-      position: absolute;
-      right: -34px;
-      bottom: -14px;
-      color: #ffff00;
-      font-size: clamp(14px, 2.1vw, 19px);
-      font-weight: bold;
-      text-shadow: 2px 2px 0 #3f3f00;
-      transform: rotate(-17deg);
-      white-space: nowrap;
-      animation: splashBounce 0.65s infinite alternate ease-in-out;
-    }
-
-    @keyframes splashBounce {
-      from { transform: rotate(-17deg) scale(0.95); }
-      to   { transform: rotate(-17deg) scale(1.07); }
-    }
-
-    .menu-buttons-wrap {
-      width: 92%;
-      max-width: 400px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .menu-bottom-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      width: 100%;
-    }
-
-    .menu-bottom-pair {
-      display: flex;
-      gap: 8px;
-      flex: 1;
-    }
-
-    .menu-bottom-pair .mc-btn {
-      flex: 1;
-    }
-
-    .footer-left {
-      position: fixed;
-      bottom: 8px;
-      left: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      color: #ffffff;
-      text-shadow: 2px 2px 0 #000000;
-    }
-
-    .footer-right {
-      position: fixed;
-      bottom: 8px;
-      right: 10px;
-      font-size: 14px;
-      font-weight: bold;
-      color: #ffffff;
-      text-shadow: 2px 2px 0 #000000;
-    }
-
-    /* =========================================================================
-       3. IN-GAME HUD, CROSSHAIR, HOTBAR, CHAT & MODALS
-       ========================================================================= */
+    /* HUD */
     #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      display: none;
-      z-index: 20;
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 24px;
     }
-
-    #underwater-overlay {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle, rgba(14, 116, 184, 0.35) 0%, rgba(7, 89, 133, 0.62) 100%);
-      pointer-events: none;
-      display: none;
-      z-index: 15;
+    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; }
+    .panel {
+      background: rgba(12, 16, 24, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 14px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
     }
+    .title { font-weight: 900; letter-spacing: 2px; font-size: 18px; color: #ff3b30; }
+    .sub { font-size: 12px; color: #a0aec0; margin-top: 4px; }
 
-    #damage-flash {
-      position: fixed;
-      inset: 0;
-      background: rgba(220, 38, 38, 0.38);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.18s ease;
-      z-index: 16;
-    }
-
-    #crosshair {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 20px;
-      height: 20px;
-      transform: translate(-50%, -50%);
-    }
-
-    #crosshair::before, #crosshair::after {
-      content: "";
-      position: absolute;
-      background: rgba(255, 255, 255, 0.92);
-      mix-blend-mode: difference;
-    }
-
-    #crosshair::before { top: 9px; left: 0; width: 20px; height: 2px; }
-    #crosshair::after  { top: 0; left: 9px; width: 2px; height: 20px; }
-
-    #mine-progress-wrap {
-      position: fixed;
-      top: calc(50% + 18px);
-      left: 50%;
-      transform: translateX(-50%);
-      width: 64px;
-      height: 6px;
-      background: rgba(0, 0, 0, 0.7);
-      border: 1px solid #000;
-      display: none;
-    }
-
-    #mine-progress-fill {
-      width: 0%;
-      height: 100%;
-      background: #facc15;
-    }
-
-    #debug-hud {
-      position: fixed;
-      top: 8px;
-      left: 8px;
-      background: rgba(0, 0, 0, 0.48);
-      padding: 6px 10px;
-      font-size: 13px;
-      line-height: 1.4;
-      text-shadow: 1px 1px 0 #000;
-    }
-
-    #bottom-hud {
-      position: fixed;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    #held-item-name {
-      font-size: 14px;
-      color: #ffffff;
-      text-shadow: 2px 2px 0 #000;
-      height: 18px;
-    }
-
-    #vitals-row {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      text-shadow: 2px 2px 0 #000;
-      padding: 0 2px;
-    }
-
-    #xp-bar {
-      width: 100%;
-      height: 7px;
-      background: #1a2416;
-      border: 2px solid #000000;
-      position: relative;
-    }
-
-    #xp-fill {
-      width: 45%;
-      height: 100%;
-      background: #80ff20;
-    }
-
-    #xp-level {
-      position: absolute;
-      top: -13px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 13px;
+    .controls-list { font-size: 12px; line-height: 1.7; color: #cbd5e1; }
+    kbd {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: monospace;
       font-weight: bold;
-      color: #80ff20;
-      text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+      color: #fff;
     }
 
-    #hotbar {
-      display: flex;
-      background: rgba(24, 24, 24, 0.85);
-      border: 3px solid #111111;
-      box-shadow: inset 0 0 0 2px #555555;
+    .bottom-bar { display: flex; justify-content: space-between; align-items: flex-end; }
+    .speedo {
+      display: flex; align-items: baseline; gap: 10px;
+    }
+    .speed-val { font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+    .speed-unit { font-size: 14px; font-weight: 700; color: #ff3b30; letter-spacing: 1px; }
+    .gear-badge {
+      display: inline-block; margin-left: 14px;
+      background: #ff3b30; color: #fff; font-weight: 900;
+      padding: 4px 10px; border-radius: 6px; font-size: 18px;
+    }
+    .cam-badge {
+      font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #38bdf8;
     }
 
-    .hotbar-slot {
-      width: 48px;
-      height: 48px;
-      border: 2px solid #444444;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
+    /* Start / Audio Unlock Overlay */
+    #overlay {
+      position: fixed; inset: 0; background: rgba(8, 10, 15, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 10; text-align: center; padding: 20px;
+    }
+    #overlay h1 { font-size: 48px; font-weight: 900; letter-spacing: 4px; margin-bottom: 8px; }
+    #overlay h1 span { color: #ff3b30; }
+    #overlay p { color: #94a3b8; max-width: 460px; margin-bottom: 28px; line-height: 1.5; }
+    #startBtn {
+      background: linear-gradient(135deg, #ff3b30, #ff6b00);
+      border: none; color: #fff; font-size: 18px; font-weight: 800;
+      padding: 16px 42px; border-radius: 999px; cursor: pointer;
+      letter-spacing: 1.5px; box-shadow: 0 10px 25px rgba(255, 59, 48, 0.45);
+      transition: transform 0.15s ease;
+    }
+    #startBtn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <div id="overlay">
+    <h1>APEX <span>GT</span></h1>
+    <p>Realistic weight transfer, dual-camera cockpit &amp; chase perspectives, AI rivals, and live synthesized engine &amp; horn audio.</p>
+    <button id="startBtn">START ENGINE</button>
+  </div>
+
+  <div id="hud">
+    <div class="top-bar">
+      <div class="panel">
+        <div class="title">APEX GT CIRCUIT</div>
+        <div class="sub" id="lapInfo">LAP 1 &bull; TIME 00:00.0</div>
+      </div>
+      <div class="panel controls-list">
+        <div><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Drive &amp; Steer</div>
+        <div><kbd>SPACE</kbd> Handbrake / Drift</div>
+        <div><kbd>C</kbd> Toggle 1st / 3rd Person Cam</div>
+        <div><kbd>H</kbd> Horn</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="panel">
+        <div class="cam-badge" id="camLabel">CAMERA: 3RD PERSON CHASE</div>
+      </div>
+      <div class="panel speedo">
+        <span class="speed-val" id="speedVal">0</span>
+        <span class="speed-unit">KM/H</span>
+        <span class="gear-badge" id="gearVal">N</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js from CDN -->
+  <script src="https://cloudflare.com"></script>
+
+  <script>
+    // ==========================================
+    // 1. WEB AUDIO ENGINE (HORN + ENGINE HUM)
+    // ==========================================
+    let audioCtx = null;
+    let engineOsc = null;
+    let engineGain = null;
+    let hornNodes = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // Subtle continuous engine rumble
+      engineOsc = audioCtx.createOscillator();
+      engineGain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      engineOsc.type = 'sawtooth';
+      engineOsc.frequency.value = 55;
+      filter.type = 'lowpass';
+      filter.frequency.value = 180;
+      engineGain.gain.value = 0.06;
+
+      engineOsc.connect(filter);
+      filter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+      engineOsc.start();
     }
 
-    .hotbar-slot.selected {
-      border: 3px solid #ffffff;
-      box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.65);
-      transform: scale(1.07);
-      z-index: 2;
+    function startHorn() {
+      if (!audioCtx || hornNodes) return;
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // Dual-tone car horn (F4 + A4)
+      osc1.type = 'sawtooth';
+      osc2.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(349.23, now);
+      osc2.frequency.setValueAtTime(440.00, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.04);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      hornNodes = { osc1, osc2, gain };
     }
 
-    .slot-icon {
-      width: 30px;
-      height: 30px;
-      background-size: cover;
-      border: 1px solid rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
+    function stopHorn() {
+      if (!audioCtx || !hornNodes) return;
+      const now = audioCtx.currentTime;
+      hornNodes.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      hornNodes.osc1.stop(now + 0.07);
+      hornNodes.osc2.stop(now + 0.07);
+      hornNodes = null;
     }
 
-    .slot-key {
-      position: absolute;
-      top: 1px;
-      left: 3px;
-      font-size: 10px;
-      color: #cbd5e1;
-      text-shadow: 1px 1px 0 #000;
-    }
-
-    .slot-qty {
-      position: absolute;
-      bottom: 1px;
-      right: 3px;
-      font-size: 12px;
-      font-weight: bold;
-      color: #ffffff;
-      text-shadow: 1px 1px 0 #000;
-    }
-
-    /* Chat System (Enter Key) */
-    #chat-container {
-      position: fixed;
-      bottom: 98px;
-      left: 10px;
-      width: 440px;
-      max-width: 92vw;
-      pointer-events: auto;
-      z-index: 30;
-    }
-
-    #chat-log {
-      max-height: 170px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      margin-bottom: 5px;
-      font-size: 13px;
-      text-shadow: 1px 1px 0 #000;
-    }
-
-    .chat-line {
-      background: rgba(0, 0, 0, 0.55);
-      padding: 3px 8px;
-    }
-
-    #chat-input {
-      width: 100%;
-      background: rgba(0, 0, 0, 0.88);
-      border: 2px solid #ffffff;
-      color: #ffffff;
-      padding: 7px 10px;
-      font-size: 14px;
-      display: none;
-      outline: none;
-    }
-
-    /* Modal Dialogs */
-    .mc-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
-      align-items: center;
-justify-content: center;
-z-index: 70;
-}
-.mc-dialog {
-background: #c6c6c6;
-color: #1f1f1f;
-border: 4px solid #000000;
-box-shadow: inset 4px 4px 0 #ffffff, inset -4px -4px 0 #555555;
-padding: 18px;
-width: 94%;
-max-width: 660px;
-max-height: 90vh;
-overflow-y: auto;
-}
-.mc-dialog.dark-dialog {
-background: rgba(18, 18, 22, 0.96);
-color: #ffffff;
-box-shadow: inset 3px 3px 0 #555555, inset -3px -3px 0 #222222;
-}
-.mc-dialog h2 {
-text-align: center;
-margin-bottom: 14px;
-font-size: 18px;
-color: #ffffa0;
-}
-.opt-row {
-display: flex;
-justify-content: space-between;
-align-items: center;
-margin-bottom: 10px;
-gap: 10px;
-font-size: 14px;
-}
-.opt-row input[type="range"] {
-width: 165px;
-accent-color: #4ade80;
-}
-.grid-4 {
-display: grid;
-grid-template-columns: repeat(4, 1fr);
-gap: 8px;
-margin-bottom: 14px;
-}
-.card-choice {
-background: #2b2b30;
-border: 3px solid #000;
-padding: 8px 6px;
-text-align: center;
-cursor: pointer;
-color: #fff;
-font-size: 12px;
-}
-.card-choice:hover, .card-choice.active {
-border-color: #ffff00;
-background: #3f465e;
-}
-.tex-grid {
-display: grid;
-grid-template-columns: repeat(2, 1fr);
-gap: 8px;
-max-height: 270px;
-overflow-y: auto;
-margin: 10px 0 14px;
-}
-.tex-row {
-display: flex;
-align-items: center;
-justify-content: space-between;
-background: #26262b;
-border: 2px solid #000;
-padding: 6px 8px;
-font-size: 12px;
-}
-/* Crafting & Smelting Recipe Cards */
-.craft-layout {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 12px;
-margin-bottom: 14px;
-}
-.craft-box {
-background: #222228;
-border: 2px solid #444;
-padding: 10px;
-}
-.recipe-item {
-display: flex;
-justify-content: space-between;
-align-items: center;
-background: #2f2f38;
-border: 2px solid #000;
-padding: 6px 8px;
-margin-bottom: 6px;
-font-size: 12px;
-cursor: pointer;
-}
-.recipe-item:hover {
-border-color: #4ade80;
-background: #3b4254;
-}
-#pause-overlay {
-position: fixed;
-inset: 0;
-background: rgba(0, 0, 0, 0.55);
-display: none;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-gap: 12px;
-z-index: 35;
-}
-#pause-overlay .mc-btn {
-width: 320px;
-}
-
-
-
-
-
-BLOXNERD
-JAVA & WEBGL EDITION
-Complete Edition: Crafting, Tools & Mobs!
-Singleplayer
-Multiplayer
-BloxNerd Realms
-🌐
-
-Options...
-Quit Game
-
-🧍
-
-BloxNerd 1.21.4 (50,000 x 50,000)
-Full Single-File Build • Custom Texture Packs Ready!
-BloxNerd 1.21.4 (Survival) | FPS: 60 | Shaders: OFF
-XYZ: 0 / 20 / 0 | Biome: Cherry Grove | Time: Sunset
-Camera [P]: First Person | Mobs: 0
-
-[WASD] Move • [Space] Jump/Swim/Fly • [P] F5 View • [Enter] Chat • [O/F] Settings & Shaders • [N] Skins • [E] Craft & Inventory
-
-Grass Block
-
-❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️
-🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗
-
-
-
-7
-
-
-
-Game Menu
-Back to Game
-Crafting & Inventory (E)
-Options & Shaders (O / F)
-3D Skins & Model (N)
-Resource Packs...
-Save and Quit to Title
-Select World Mode (50,000 x 50,000)
-
-World Seed:
-
-
-
-Play Survival Mode (Crafting, Tools, Mobs, Health)
-Play Creative Mode (Flight, Instant Break, All Blocks)
-Cancel
-
-
-BloxNerd Multiplayer & Realms
-Join a Realm with active roaming mobs, day/night cycles, and 50,000 × 50,000 terrain!
-● Cherry Sunset Survival Realm — 12/20 Players • Ping: 18ms
-
-
-● Megabuild Creative Server — 8/50 Players • Ping: 24ms
-
-
-Back
-
-Options & Video Settings
-
-GPU Shaders & Water Reflections:
-Shaders: OFF
-
-
-FOV: 75
-
-
-
-Render Distance: 3 chunks
-
-
-
-Mouse Sensitivity: 1.0
-
-
-
-Master Volume: 70%
-
-
-
-Day / Night Cycle:
-Sunset / Day / Night / Auto
-
-
-Camera Perspective [P]:
-Switch 1st / F5 View
-
-
-Resource Packs...
-Done
-
-
-3D Character & Skin Customizer [N]
-
-In-Game Name:
-
-Choose a 3D multi-layered character model (Press [P] in-game to see your 3D model, cape & held tools!):
-Done
-
-Custom Resource / Texture Packs
-Upload your own PNG/JPG textures! Use Batch Upload to select multiple files at once (e.g., grass.png, stone.png, cherry_leaves.png, water.png) or replace individual blocks:
-📂 Batch Upload Texture Pack Files
-Reset Default
-
-
-Apply & Close
-
-Crafting Table, Furnace & Inventory [E]
-
-
-🔨 Crafting & Smelting Recipes
-
-
-
-🎒 Backpack & Tools (Click to Equip)
-
-
-
-Close Inventory
-
-window.onload = function () {
-// =========================================================================
-// 1. PROCEDURAL SOUND ENGINE (WEB AUDIO API)
-// =========================================================================
-let audioCtx = null;
-let masterVolume = 0.7;
-function initAudio() {
-if (!audioCtx) {
-const AC = window.AudioContext || window.webkitAudioContext;
-if (AC) audioCtx = new AC();
-}
-if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-}
-function playSfx(kind) {
-if (masterVolume <= 0.01) return;
-initAudio();
-if (!audioCtx) return;
-const now = audioCtx.currentTime;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-if (kind === "click") {
-osc.type = "square";
-osc.frequency.setValueAtTime(540, now);
-gain.gain.setValueAtTime(0.14 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.05);
-} else if (kind === "break") {
-osc.type = "sawtooth";
-osc.frequency.setValueAtTime(150 + Math.random() * 50, now);
-osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
-gain.gain.setValueAtTime(0.22 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.13);
-} else if (kind === "place") {
-osc.type = "triangle";
-osc.frequency.setValueAtTime(210, now);
-osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
-gain.gain.setValueAtTime(0.24 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.09);
-} else if (kind === "splash") {
-osc.type = "sine";
-osc.frequency.setValueAtTime(290, now);
-osc.frequency.exponentialRampToValueAtTime(85, now + 0.18);
-gain.gain.setValueAtTime(0.18 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.19);
-} else if (kind === "hit") {
-osc.type = "square";
-osc.frequency.setValueAtTime(180, now);
-osc.frequency.exponentialRampToValueAtTime(65, now + 0.1);
-gain.gain.setValueAtTime(0.26 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.11);
-} else if (kind === "eat") {
-osc.type = "triangle";
-osc.frequency.setValueAtTime(320, now);
-osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
-gain.gain.setValueAtTime(0.20 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.1);
-} else if (kind === "craft") {
-osc.type = "sine";
-osc.frequency.setValueAtTime(440, now);
-osc.frequency.setValueAtTime(660, now + 0.06);
-gain.gain.setValueAtTime(0.20 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.15);
-} else if (kind === "step") {
-osc.type = "sine";
-osc.frequency.setValueAtTime(92 + Math.random() * 24, now);
-osc.frequency.exponentialRampToValueAtTime(38, now + 0.05);
-gain.gain.setValueAtTime(0.07 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.055);
-} else if (kind === "mob") {
-osc.type = "triangle";
-osc.frequency.setValueAtTime(145, now);
-osc.frequency.linearRampToValueAtTime(112, now + 0.24);
-gain.gain.setValueAtTime(0.11 * masterVolume, now);
-gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-osc.connect(gain); gain.connect(audioCtx.destination);
-osc.start(now); osc.stop(now + 0.25);
-}
-}
-document.querySelectorAll(".mc-btn").forEach(b => b.addEventListener("click", () => playSfx("click")));
-// =========================================================================
-// 2. 16x16 PIXEL ART BLOCK & ITEM TEXTURES + GPU SHADERS
-// =========================================================================
-function createPixelCanvas(baseHex, specks, style = "noise") {
-const c = document.createElement("canvas");
-c.width = 16;
-c.height = 16;
-const ctx = c.getContext("2d");
-ctx.fillStyle = baseHex;
-ctx.fillRect(0, 0, 16, 16);
-for (let y = 0; y < 16; y++) {
-for (let x = 0; x < 16; x++) {
-if (style === "planks" && (y % 4 === 0 || (x === 8 && y % 8 < 4))) {
-ctx.fillStyle = "rgba(0,0,0,0.28)";
-ctx.fillRect(x, y, 1, 1);
-} else if (style === "bricks" && (y % 4 === 0 || ((x + (Math.floor(y / 4) % 2) * 4) % 8 === 0))) {
-ctx.fillStyle = "#cbd5e1";
-ctx.fillRect(x, y, 1, 1);
-} else if (style === "log" && x % 3 === 0) {
-ctx.fillStyle = "rgba(0,0,0,0.25)";
-ctx.fillRect(x, y, 1, 1);
-} else if (style === "ore") {
-if ((x >= 4 && x <= 6 && y >= 4 && y <= 6) || (x >= 10 && x <= 12 && y >= 9 && y <= 11)) {
-ctx.fillStyle = specks[0];
-ctx.fillRect(x, y, 1, 1);
-} else if (Math.random() < 0.35) {
-ctx.fillStyle = specks[1];
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (style === "crafting") {
-if (y < 3) {
-ctx.fillStyle = "#78350f";
-ctx.fillRect(x, y, 1, 1);
-if (x % 4 === 0 || y === 1) {
-ctx.fillStyle = "#000000";
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (x % 5 === 0 || y % 5 === 0) {
-ctx.fillStyle = "#451a03";
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (style === "furnace") {
-if (x >= 4 && x <= 11 && y >= 8 && y <= 14) {
-ctx.fillStyle = "#18181b";
-ctx.fillRect(x, y, 1, 1);
-if (y >= 11 && x >= 6 && x <= 9) {
-ctx.fillStyle = "#f97316";
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (Math.random() < 0.35) {
-ctx.fillStyle = "#52525b";
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (style === "torch") {
-ctx.clearRect(0, 0, 16, 16);
-ctx.fillStyle = "#78350f";
-ctx.fillRect(7, 6, 2, 10);
-ctx.fillStyle = "#f97316";
-ctx.fillRect(6, 3, 4, 3);
-ctx.fillStyle = "#fef08a";
-ctx.fillRect(7, 2, 2, 2);
-} else if (style === "water") {
-const w = Math.sin((x * 0.7) + (y * 0.5)) * 0.5 + 0.5;
-ctx.fillStyle = w > 0.62 ? "#7dd3fc" : "#0284c7";
-ctx.fillRect(x, y, 1, 1);
-} else if (style === "glass") {
-if (x === 0 || y === 0 || x === 15 || y === 15) {
-ctx.fillStyle = "#e0f2fe";
-ctx.fillRect(x, y, 1, 1);
-} else if ((x === 3 && y === 3) || (x === 4 && y === 2)) {
-ctx.fillStyle = "#ffffff";
-ctx.fillRect(x, y, 1, 1);
-}
-} else if (Math.random() < 0.44) {
-ctx.fillStyle = specks[Math.floor(Math.random() * specks.length)];
-ctx.fillRect(x, y, 1, 1);
-}
-}
-}
-return c;
-}
-function makeNearestTex(c) {
-const tex = new THREE.CanvasTexture(c);
-tex.magFilter = THREE.NearestFilter;
-tex.minFilter = THREE.NearestFilter;
-return tex;
-}
-// Blocks (IDs 1..19) & Tools/Foods/Items (IDs 101..109)
-const BLOCK_TYPES = {
-1:  { name: "Grass Block", key: "grass", solid: true, hardness: 0.45, c: createPixelCanvas("#4c8c38", ["#5ca644", "#3d702e", "#69ba50"]) },
-2:  { name: "Dirt", key: "dirt", solid: true, hardness: 0.4, c: createPixelCanvas("#794c29", ["#633c20", "#8c5832", "#523119"]) },
-3:  { name: "Stone", key: "stone", solid: true, hardness: 1.1, c: createPixelCanvas("#7d858c", ["#687076", "#9098a0", "#596066"]) },
-4:  { name: "Oak Planks", key: "planks", solid: true, hardness: 0.6, c: createPixelCanvas("#b88746", ["#a37439", "#c99653"], "planks") },
-5:  { name: "Cobblestone", key: "cobblestone", solid: true, hardness: 1.0, c: createPixelCanvas("#6b7280", ["#4b5563", "#9ca3af", "#374151"]) },
-6:  { name: "Oak Log", key: "log", solid: true, hardness: 0.7, c: createPixelCanvas("#5c3d24", ["#472e1a", "#704b2d"], "log") },
-7:  { name: "Oak Leaves", key: "leaves", solid: true, hardness: 0.2, c: createPixelCanvas("#2d6a27", ["#1e4d1a", "#3d8735", "#163813"]) },
-8:  { name: "Sand", key: "sand", solid: true, hardness: 0.35, c: createPixelCanvas("#e3d69b", ["#cfc286", "#f0e5b2"]) },
-9:  { name: "Bricks", key: "bricks", solid: true, hardness: 1.0, c: createPixelCanvas("#9e4338", ["#85352b", "#b55246"], "bricks") },
-10: { name: "Diamond Ore", key: "diamond_ore", solid: true, hardness: 1.5, c: createPixelCanvas("#7d858c", ["#22d3ee", "#64748b"], "ore") },
-11: { name: "Diamond Block", key: "diamond", solid: true, hardness: 1.3, c: createPixelCanvas("#4ee2ec", ["#2bc4cf", "#8ff7ff"]) },
-12: { name: "Glass", key: "glass", solid: true, transparent: true, hardness: 0.25, c: createPixelCanvas("rgba(186,230,253,0.3)", ["#e0f2fe"], "glass") },
-13: { name: "Water", key: "water", solid: false, isWater: true, transparent: true, hardness: 0.1, c: createPixelCanvas("#0ea5e9", ["#38bdf8", "#0369a1"], "water") },
-14: { name: "Cherry Leaves", key: "cherry_leaves", solid: true, hardness: 0.2, c: createPixelCanvas("#f4a6c8", ["#fbcfe8", "#e879a9", "#f9a8d4"]) },
-15: { name: "Cherry Log", key: "cherry_log", solid: true, hardness: 0.7, c: createPixelCanvas("#3b232b", ["#29171d", "#52323d"], "log") },
-16: { name: "Snow Block", key: "snow", solid: true, hardness: 0.3, c: createPixelCanvas("#f8fafc", ["#e2e8f0", "#ffffff"]) },
-17: { name: "Crafting Table", key: "crafting_table", solid: true, hardness: 0.65, c: createPixelCanvas("#b88746", ["#78350f"], "crafting") },
-18: { name: "Furnace", key: "furnace", solid: true, hardness: 1.0, c: createPixelCanvas("#71717a", ["#52525b"], "furnace") },
-19: { name: "Torch", key: "torch", solid: false, isTorch: true, transparent: true, hardness: 0.1, c: createPixelCanvas("#000000", ["#f97316"], "torch") }
-};
-const ITEM_DEFS = {
-101: { name: "Wooden Pickaxe", icon: "⛏️", miningSpeed: 2.2, damage: 3, color: "#b88746" },
-102: { name: "Stone Pickaxe", icon: "⛏️", miningSpeed: 3.5, damage: 4, color: "#94a3b8" },
-103: { name: "Diamond Pickaxe", icon: "⛏️", miningSpeed: 6.5, damage: 5, color: "#22d3ee" },
-104: { name: "Diamond Sword", icon: "🗡️", miningSpeed: 1.2, damage: 9, color: "#22d3ee" },
-105: { name: "Cooked Porkchop", icon: "🍖", hungerRestore: 4, healthRestore: 2, color: "#d97706" },
-106: { name: "Golden Apple", icon: "🍎", hungerRestore: 5, healthRestore: 5, color: "#facc15" },
-107: { name: "Diamond Gem", icon: "💎", miningSpeed: 1.0, damage: 2, color: "#22d3ee" },
-108: { name: "Raw Porkchop", icon: "🥩", hungerRestore: 2, healthRestore: 1, color: "#f472b6" }
-};
-const shaderUniforms = {
-uTime: { value: 0 },
-uShaderEnabled: { value: 0.0 },
-uSunDir: { value: new THREE.Vector3(0.5, 0.85, 0.35).normalize() },
-uSunColor: { value: new THREE.Color(0xfff5d6) }
-};
-const BLOCK_MATERIALS = {};
-Object.keys(BLOCK_TYPES).forEach(id => {
-const b = BLOCK_TYPES[id];
-b.defaultDataUrl = b.c.toDataURL();
-b.currentDataUrl = b.defaultDataUrl;
-b.tex = makeNearestTex(b.c);
-if (b.isWater) {
-BLOCK_MATERIALS[id] = new THREE.ShaderMaterial({
-uniforms: {
-uMap: { value: b.tex },
-uTime: shaderUniforms.uTime,
-uShaderEnabled: shaderUniforms.uShaderEnabled,
-uSunDir: shaderUniforms.uSunDir,
-uSunColor: shaderUniforms.uSunColor
-},
-vertexShader: uniform float uTime; uniform float uShaderEnabled; varying vec2 vUv; varying vec3 vWorldPos; void main() { vUv = uv; vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0); float wave = sin(worldPos.x * 1.4 + uTime * 2.6) * cos(worldPos.z * 1.4 + uTime * 2.1); worldPos.y += wave * (uShaderEnabled > 0.5 ? 0.065 : 0.025); vWorldPos = worldPos.xyz; gl_Position = projectionMatrix * viewMatrix * worldPos; },
-fragmentShader: `
-uniform sampler2D uMap;
-uniform float uTime;
-uniform float uShaderEnabled;
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
-varying vec2 vUv;
-varying vec3 vWorldPos;
-void main() {
-vec2 uv1 = vUv + vec2(uTime * 0.04, uTime * 0.03);
-vec2 uv2 = vUv * 1.3 - vec2(uTime * 0.03, uTime * 0.05);
-vec3 texCol = mix(texture2D(uMap, uv1).rgb, texture2D(uMap, uv2).rgb, 0.5);
-if (uShaderEnabled > 0.5) {
-vec3 viewDir = normalize(cameraPosition - vWorldPos);
-float fresnel = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 2.5);
-vec3 halfVec = normalize(uSunDir + viewDir);
-float spec = pow(max(dot(vec3(0.0, 1.0, 0.0), halfVec), 0.0), 48.0);
-float caustic = sin(vWorldPos.x * 2.5 + uTime * 3.0) * sin(vWorldPos.z * 2.5 - uTime * 2.5) * 0.12;
-vec3 deepWater = vec3(0.03, 0.34, 0.58);
-vec3 shallowWater = texCol + caustic;
-vec3 col = mix(shallowWater, deepWater, 0.35) + uSunColor * (spec * 0.85 + fresnel * 0.25);
-gl_FragColor = vec4(col, 0.78);
-} else {
-gl_FragColor = vec4(texCol, 0.80);
-}
-}
-, transparent: true, depthWrite: false }); } else { const mat = new THREE.MeshLambertMaterial({ map: b.tex, transparent: !!b.transparent, opacity: b.transparent && !b.isTorch ? 0.65 : 1.0, alphaTest: b.isTorch ? 0.3 : 0.0 }); mat.onBeforeCompile = (shader) => { shader.uniforms.uShaderEnabled = shaderUniforms.uShaderEnabled; shader.uniforms.uSunColor = shaderUniforms.uSunColor; shader.fragmentShader = 
-uniform float uShaderEnabled;
-uniform vec3 uSunColor;
-+ shader.fragmentShader; shader.fragmentShader = shader.fragmentShader.replace( "#include <dithering_fragment>",
-if (uShaderEnabled > 0.5) {
-gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(0.92)) * mix(vec3(1.0), uSunColor * 1.15, 0.38);
-}
-#include <dithering_fragment>
-`
+    // ==========================================
+    // 2. THREE.JS SCENE, LIGHTING & ENVIRONMENT
+    // ==========================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b101b);
+    scene.fog = new THREE.FogExp2(0x0b101b, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.75);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+    dirLight.position.set(120, 180, 90);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 500;
+    const d = 180;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    // Ground Terrain
+    const groundGeo = new THREE.PlaneGeometry(1600, 1600);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x132218, roughness: 0.9 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // ==========================================
+    // 3. PROCEDURAL RACE TRACK & CURBS
+    // ==========================================
+    const trackPoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, 0, -140),
+      new THREE.Vector3(50, 0, -230),
+      new THREE.Vector3(160, 0, -250),
+      new THREE.Vector3(250, 0, -170),
+      new THREE.Vector3(240, 0, -40),
+      new THREE.Vector3(150, 0, 40),
+      new THREE.Vector3(180, 0, 150),
+      new THREE.Vector3(110, 0, 230),
+      new THREE.Vector3(-20, 0, 210),
+      new THREE.Vector3(-50, 0, 100)
+    ];
+
+    const trackCurve = new THREE.CatmullRomCurve3(trackPoints, true);
+    const trackWidth = 22;
+    const segments = 320;
+
+    function buildTrack() {
+      const roadGeo = new THREE.BufferGeometry();
+      const curbGeo = new THREE.BufferGeometry();
+      const roadVerts = [];
+      const roadUVs = [];
+      const curbVerts = [];
+      const curbColors = [];
+
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const pt = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+
+        const leftRoad = pt.clone().addScaledVector(normal, -trackWidth / 2);
+        const rightRoad = pt.clone().addScaledVector(normal, trackWidth / 2);
+        leftRoad.y = 0.05;
+        rightRoad.y = 0.05;
+
+        const leftCurb = pt.clone().addScaledVector(normal, -(trackWidth / 2 + 1.6));
+        const rightCurb = pt.clone().addScaledVector(normal, (trackWidth / 2 + 1.6));
+        leftCurb.y = 0.08;
+        rightCurb.y = 0.08;
+
+        if (i < segments) {
+          const tNext = (i + 1) / segments;
+          const ptNext = trackCurve.getPointAt(tNext);
+          const tanNext = trackCurve.getTangentAt(tNext).normalize();
+          const normNext = new THREE.Vector3(-tanNext.z, 0, tanNext.x);
+
+          const lR2 = ptNext.clone().addScaledVector(normNext, -trackWidth / 2);
+          const rR2 = ptNext.clone().addScaledVector(normNext, trackWidth / 2);
+lR2.y = 0.05; rR2.y = 0.05;
+const lC2 = ptNext.clone().addScaledVector(normNext, -(trackWidth / 2 + 1.6));
+const rC2 = ptNext.clone().addScaledVector(normNext, (trackWidth / 2 + 1.6));
+lC2.y = 0.08; rC2.y = 0.08;
+// Road Quad
+roadVerts.push(
+leftRoad.x, leftRoad.y, leftRoad.z,
+rightRoad.x, rightRoad.y, rightRoad.z,
+lR2.x, lR2.y, lR2.z,
+rightRoad.x, rightRoad.y, rightRoad.z,
+rR2.x, rR2.y, rR2.z,
+lR2.x, lR2.y, lR2.z
 );
-};
-BLOCK_MATERIALS[id] = mat;
+roadUVs.push(0, t * 40, 1, t * 40, 0, tNext * 40, 1, t * 40, 1, tNext * 40, 0, tNext * 40);
+// Curb Quads (Left & Right)
+const isRed = Math.floor(i / 2) % 2 === 0;
+const c = isRed ? [0.9, 0.15, 0.15] : [0.95, 0.95, 0.95];
+curbVerts.push(
+leftCurb.x, leftCurb.y, leftCurb.z,
+leftRoad.x, leftRoad.y, leftRoad.z,
+lC2.x, lC2.y, lC2.z,
+leftRoad.x, leftRoad.y, leftRoad.z,
+lR2.x, lR2.y, lR2.z,
+lC2.x, lC2.y, lC2.z,
+rightRoad.x, rightRoad.y, rightRoad.z,
+rightCurb.x, rightCurb.y, rightCurb.z,
+rR2.x, rR2.y, rR2.z,
+rightCurb.x, rightCurb.y, rightCurb.z,
+rC2.x, rC2.y, rC2.z,
+rR2.x, rR2.y, rR2.z
+);
+for (let k = 0; k < 12; k++) curbColors.push(...c);
 }
+}
+// Asphalt procedural canvas texture
+const texCanvas = document.createElement('canvas');
+texCanvas.width = 512; texCanvas.height = 512;
+const ctx = texCanvas.getContext('2d');
+ctx.fillStyle = '#242933';
+ctx.fillRect(0, 0, 512, 512);
+// Subtle grain
+for (let i = 0; i < 6000; i++) {
+ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
+ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+}
+// Dashed center line
+ctx.fillStyle = 'rgba(255,255,255,0.45)';
+ctx.fillRect(252, 40, 8, 180);
+ctx.fillRect(252, 300, 8, 180);
+// Edge white lines
+ctx.fillStyle = 'rgba(255,255,255,0.75)';
+ctx.fillRect(14, 0, 6, 512);
+ctx.fillRect(492, 0, 6, 512);
+const roadTex = new THREE.CanvasTexture(texCanvas);
+roadTex.wrapS = THREE.RepeatWrapping;
+roadTex.wrapT = THREE.RepeatWrapping;
+roadTex.anisotropy = 8;
+roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadVerts, 3));
+roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUVs, 2));
+roadGeo.computeVertexNormals();
+const roadMesh = new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }));
+roadMesh.receiveShadow = true;
+scene.add(roadMesh);
+curbGeo.setAttribute('position', new THREE.Float32BufferAttribute(curbVerts, 3));
+curbGeo.setAttribute('color', new THREE.Float32BufferAttribute(curbColors, 3));
+curbGeo.computeVertexNormals();
+const curbMesh = new THREE.Mesh(curbGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+curbMesh.receiveShadow = true;
+scene.add(curbMesh);
+// Start/Finish Gantry
+const startPt = trackCurve.getPointAt(0);
+const startTan = trackCurve.getTangentAt(0).normalize();
+const gantry = new THREE.Group();
+gantry.position.copy(startPt);
+gantry.lookAt(startPt.clone().add(startTan));
+const pillarMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 9, 1.2), pillarMat);
+leftPillar.position.set(-12.5, 4.5, 0);
+const rightPillar = leftPillar.clone();
+rightPillar.position.x = 12.5;
+const banner = new THREE.Mesh(
+new THREE.BoxGeometry(26.5, 2.2, 1.4),
+new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.4 })
+);
+banner.position.set(0, 8.5, 0);
+gantry.add(leftPillar, rightPillar, banner);
+scene.add(gantry);
+// Trackside Scenery (Trees & Light Poles)
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525 });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.8 });
+for (let i = 0; i < 140; i++) {
+const angle = Math.random() * Math.PI * 2;
+const radius = 50 + Math.random() * 340;
+const x = Math.cos(angle) * radius + 90;
+const z = Math.sin(angle) * radius - 20;
+// Keep clear of road
+let tooClose = false;
+for (let s = 0; s <= 1; s += 0.02) {
+if (trackCurve.getPointAt(s).distanceTo(new THREE.Vector3(x, 0, z)) < 22) {
+tooClose = true; break;
+}
+}
+if (tooClose) continue;
+const tree = new THREE.Group();
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 3.5, 6), trunkMat);
+trunk.position.y = 1.75;
+const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.8, 7, 7), leafMat);
+foliage.position.y = 6;
+foliage.castShadow = true;
+tree.add(trunk, foliage);
+tree.position.set(x, 0, z);
+scene.add(tree);
+}
+}
+buildTrack();
+// ==========================================
+// 4. DETAILED SUPERCAR BUILDER
+// ==========================================
+function createSupercar(primaryColor) {
+const carRoot = new THREE.Group();
+const bodyGroup = new THREE.Group(); // Tilts for suspension pitch/roll
+carRoot.add(bodyGroup);
+const paintMat = new THREE.MeshStandardMaterial({
+color: primaryColor,
+metalness: 0.65,
+roughness: 0.22
 });
-// =========================================================================
-// 3. THREE.JS SCENE, SKY, TORCH LIGHTS & 50,000 x 50,000 WORLD GENERATOR
-// =========================================================================
-const canvas = document.getElementById("game-canvas");
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 220);
-camera.up.set(0, 1, 0);
-camera.rotation.order = "YXZ";
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-window.addEventListener("resize", () => {
+const carbonMat = new THREE.MeshStandardMaterial({
+color: 0x15181e,
+metalness: 0.3,
+roughness: 0.5
+});
+const glassMat = new THREE.MeshStandardMaterial({
+color: 0x090d16,
+metalness: 0.9,
+roughness: 0.1,
+transparent: true,
+opacity: 0.78
+});
+// Lower Chassis
+const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.52, 4.55), paintMat);
+lowerBody.position.y = 0.55;
+lowerBody.castShadow = true;
+lowerBody.receiveShadow = true;
+bodyGroup.add(lowerBody);
+// Sloped Front Hood
+const hood = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.26, 1.55), paintMat);
+hood.position.set(0, 0.76, -1.35);
+hood.rotation.x = 0.11;
+hood.castShadow = true;
+bodyGroup.add(hood);
+// Front Carbon Splitter
+const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.08, 0.5), carbonMat);
+splitter.position.set(0, 0.28, -2.25);
+bodyGroup.add(splitter);
+// Side Skirts
+const skirtL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 2.5), carbonMat);
+skirtL.position.set(-1.04, 0.3, 0);
+const skirtR = skirtL.clone();
+skirtR.position.x = 1.04;
+bodyGroup.add(skirtL, skirtR);
+// Aerodynamic Cabin / Greenhouse
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 2.05), glassMat);
+cabin.position.set(0, 1.02, 0.12);
+cabin.castShadow = true;
+bodyGroup.add(cabin);
+// Painted Roof Cap
+const roof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 1.25), paintMat);
+roof.position.set(0, 1.28, 0.25);
+bodyGroup.add(roof);
+// Interior Dashboard & Steering Wheel (Visible in 1st Person!)
+const dash = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.25, 0.55), carbonMat);
+dash.position.set(0, 0.85, -0.55);
+bodyGroup.add(dash);
+const steeringWheel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 20), carbonMat);
+steeringWheel.position.set(-0.38, 0.94, -0.32);
+steeringWheel.rotation.x = -0.35;
+bodyGroup.add(steeringWheel);
+// Rear GT Wing
+const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.07, 0.36), carbonMat);
+wingBlade.position.set(0, 1.26, 2.08);
+wingBlade.rotation.x = -0.08;
+wingBlade.castShadow = true;
+const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.24), carbonMat);
+strutL.position.set(-0.62, 1.02, 2.05);
+const strutR = strutL.clone();
+strutR.position.x = 0.62;
+bodyGroup.add(wingBlade, strutL, strutR);
+// LED Headlights
+const headMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.12), headMat);
+hlL.position.set(-0.7, 0.68, -2.26);
+const hlR = hlL.clone();
+hlR.position.x = 0.7;
+bodyGroup.add(hlL, hlR);
+// LED Taillight Bar + Brake Lights
+const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.11, 0.08), tailMat);
+tailBar.position.set(0, 0.74, 2.28);
+bodyGroup.add(tailBar);
+// Rear Diffuser & Dual Exhausts
+const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 0.25), carbonMat);
+diffuser.position.set(0, 0.34, 2.22);
+bodyGroup.add(diffuser);
+// Wheels & Tires
+const wheels = [];
+const frontSteerPivots = [];
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x111317, roughness: 0.85 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.2 });
+const wheelPositions = [
+{ x: -0.98, y: 0.38, z: -1.42, front: true },
+{ x:  0.98, y: 0.38, z: -1.42, front: true },
+{ x: -0.98, y: 0.38, z:  1.42, front: false },
+{ x:  0.98, y: 0.38, z:  1.42, front: false }
+];
+wheelPositions.forEach(pos => {
+const pivot = new THREE.Group();
+pivot.position.set(pos.x, pos.y, pos.z);
+carRoot.add(pivot);
+const wheelMesh = new THREE.Group();
+const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 24), tireMat);
+tire.rotation.z = Math.PI / 2;
+tire.castShadow = true;
+const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.31, 12), rimMat);
+rim.rotation.z = Math.PI / 2;
+wheelMesh.add(tire, rim);
+pivot.add(wheelMesh);
+wheels.push(wheelMesh);
+if (pos.front) frontSteerPivots.push(pivot);
+});
+return { root: carRoot, bodyGroup, steeringWheel, tailMat, wheels, frontSteerPivots };
+}
+// Player Car (Crimson Red)
+const playerCar = createSupercar(0xe11d48);
+scene.add(playerCar.root);
+// AI Rival Cars
+const aiCars = [
+{ car: createSupercar(0x0284c7), t: 0.03, speed: 0.00058, offset: -4.2 },
+{ car: createSupercar(0xf59e0b), t: 0.06, speed: 0.00063, offset:  4.2 },
+{ car: createSupercar(0x10b981), t: 0.10, speed: 0.00055, offset: -3.5 }
+];
+aiCars.forEach(ai => scene.add(ai.car.root));
+// ==========================================
+// 5. VEHICLE PHYSICS & CAMERA STATE
+// ==========================================
+const keys = { w: false, a: false, s: false, d: false, space: false };
+let isFirstPerson = false;
+const physics = {
+pos: new THREE.Vector3(0, 0, -5),
+vel: new THREE.Vector3(0, 0, 0),
+heading: 0, // 0 faces -Z
+angularVel: 0,
+steerAngle: 0,
+speed: 0
+};
+// Camera smooth tracking
+const camPos = new THREE.Vector3(0, 5, 10);
+const camLook = new THREE.Vector3(0, 1, -10);
+window.addEventListener('keydown', (e) => {
+const k = e.key.toLowerCase();
+if (k === 'w' || e.key === 'ArrowUp') keys.w = true;
+if (k === 's' || e.key === 'ArrowDown') keys.s = true;
+if (k === 'a' || e.key === 'ArrowLeft') keys.a = true;
+if (k === 'd' || e.key === 'ArrowRight') keys.d = true;
+if (e.code === 'Space') keys.space = true;
+if (k === 'c' && !e.repeat) {
+isFirstPerson = !isFirstPerson;
+document.getElementById('camLabel').textContent = isFirstPerson
+? 'CAMERA: 1ST PERSON COCKPIT'
+: 'CAMERA: 3RD PERSON CHASE';
+}
+if (k === 'h' && !e.repeat) startHorn();
+});
+window.addEventListener('keyup', (e) => {
+const k = e.key.toLowerCase();
+if (k === 'w' || e.key === 'ArrowUp') keys.w = false;
+if (k === 's' || e.key === 'ArrowDown') keys.s = false;
+if (k === 'a' || e.key === 'ArrowLeft') keys.a = false;
+if (k === 'd' || e.key === 'ArrowRight') keys.d = false;
+if (e.code === 'Space') keys.space = false;
+if (k === 'h') stopHorn();
+});
+window.addEventListener('resize', () => {
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(window.innerWidth, window.innerHeight);
 });
-const hemiLight = new THREE.HemisphereLight(0xfff1f2, 0x365314, 0.78);
-scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xffedd5, 0.95);
-sunLight.position.set(60, 70, 50);
-scene.add(sunLight);
-const sunMesh = new THREE.Mesh(
-new THREE.BoxGeometry(16, 16, 16),
-new THREE.MeshBasicMaterial({ color: 0xfff7c2 })
-);
-scene.add(sunMesh);
-// Dynamic Torch Point Lights
-const torchLights = new Map();
-let skyPreset = 0; // 0 = Sunset, 1 = Day, 2 = Night, 3 = Auto Day/Night Cycle
-let shadersOn = false;
-let worldClock = 0;
-function applySkyAndShaders() {
-shaderUniforms.uShaderEnabled.value = shadersOn ? 1.0 : 0.0;
-const btn = document.getElementById("btn-toggle-shaders");
-const hudS = document.getElementById("hud-shader");
-btn.textContent = Shaders: ${shadersOn ? "ON (Smooth GPU)" : "OFF"};
-btn.classList.toggle("active-toggle", shadersOn);
-hudS.textContent = shadersOn ? "ON" : "OFF";
-hudS.style.color = shadersOn ? "#4ade80" : "#ffffff";
-let effectiveMode = skyPreset;
-if (skyPreset === 3) {
-const cycle = (worldClock % 180) / 180;
-effectiveMode = cycle < 0.45 ? 1 : (cycle < 0.65 ? 0 : 2);
+document.getElementById('startBtn').addEventListener('click', () => {
+initAudio();
+document.getElementById('overlay').style.display = 'none';
+});
+// ==========================================
+// 6. MAIN SIMULATION & RENDER LOOP
+// ==========================================
+const clock = new THREE.Clock();
+let elapsedRaceTime = 0;
+function updatePhysics(dt) {
+// Forward & Right unit vectors based on car heading
+const forward = new THREE.Vector3(-Math.sin(physics.heading), 0, -Math.cos(physics.heading));
+const right = new THREE.Vector3(Math.cos(physics.heading), 0, -Math.sin(physics.heading));
+const forwardSpeed = physics.vel.dot(forward);
+const lateralSpeed = physics.vel.dot(right);
+// Engine & Braking Forces
+const engineForce = 44.0;
+const brakeForce = 58.0;
+const reverseForce = 24.0;
+let accel = 0;
+if (keys.w) {
+accel += engineForce;
 }
-const timeNames = ["Sunset", "Day", "Night", "Auto Cycle"];
-document.getElementById("hud-time").textContent = timeNames[skyPreset];
-let bgHex = 0xe86c2c;
-if (effectiveMode === 0) {
-bgHex = 0xe86c2c;
-sunLight.color.setHex(0xffb36b);
-sunLight.intensity = shadersOn ? 1.15 : 0.92;
-hemiLight.color.setHex(0xfbcfe8);
-hemiLight.intensity = 0.76;
-sunMesh.material.color.setHex(0xfffbeb);
-shaderUniforms.uSunColor.value.setHex(0xffb86c);
-} else if (effectiveMode === 1) {
-bgHex = 0x78a7ff;
-sunLight.color.setHex(0xffffff);
-sunLight.intensity = shadersOn ? 1.18 : 0.95;
-hemiLight.color.setHex(0xe0f2fe);
-hemiLight.intensity = 0.80;
-sunMesh.material.color.setHex(0xfff7c2);
-shaderUniforms.uSunColor.value.setHex(0xfff6d6);
+if (keys.s) {
+if (forwardSpeed > 1.5) accel -= brakeForce; // Braking
+else accel -= reverseForce; // Reversing
+}
+// Brake light glow
+playerCar.tailMat.color.setHex(keys.s || keys.space ? 0xff4444 : 0x990000);
+// Apply longitudinal acceleration
+physics.vel.addScaledVector(forward, accel * dt);
+// Aerodynamic drag & rolling resistance
+const drag = keys.space ? 0.985 : 0.992;
+physics.vel.multiplyScalar(Math.pow(drag, dt * 60));
+// Lateral tire grip (lower grip when drifting with Spacebar)
+const grip = keys.space ? 2.4 : 8.5;
+const lateralFriction = Math.min(1, grip * dt);
+physics.vel.addScaledVector(right, -lateralSpeed * lateralFriction);
+// Steering input & speed-sensitive turn rate
+const targetSteer = (keys.a ? 1 : 0) - (keys.d ? 1 : 0);
+physics.steerAngle += (targetSteer * 0.48 - physics.steerAngle) * Math.min(1, 10 * dt);
+const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 8);
+const reverseSign = forwardSpeed >= -0.1 ? 1 : -1;
+const turnRate = (keys.space ? 2.5 : 2.05) * physics.steerAngle * speedFactor * reverseSign;
+physics.heading += turnRate * dt;
+physics.pos.addScaledVector(physics.vel, dt);
+// Update Car Transform
+playerCar.root.position.copy(physics.pos);
+playerCar.root.rotation.y = physics.heading;
+// Realistic Suspension Pitch & Body Roll
+const targetRoll = -physics.steerAngle * Math.min(1, Math.abs(forwardSpeed) / 22) * 0.065;
+const targetPitch = (accel / engineForce) * 0.032;
+playerCar.bodyGroup.rotation.z += (targetRoll - playerCar.bodyGroup.rotation.z) * 10 * dt;
+playerCar.bodyGroup.rotation.x += (targetPitch - playerCar.bodyGroup.rotation.x) * 10 * dt;
+// Wheel spin & front wheel steering
+playerCar.frontSteerPivots.forEach(p => p.rotation.y = physics.steerAngle);
+playerCar.steeringWheel.rotation.z = physics.steerAngle * 2.2;
+playerCar.wheels.forEach(w => w.rotation.x -= forwardSpeed * dt * 2.4);
+// Update Audio Pitch with Speed
+if (audioCtx && engineOsc) {
+const kmh = Math.abs(forwardSpeed) * 3.6;
+engineOsc.frequency.setTargetAtTime(52 + kmh * 1.15, audioCtx.currentTime, 0.08);
+}
+// Update HUD
+const displayKmh = Math.round(Math.abs(forwardSpeed) * 3.6);
+document.getElementById('speedVal').textContent = displayKmh;
+let gear = 'N';
+if (forwardSpeed < -0.5) gear = 'R';
+else if (displayKmh > 165) gear = '6';
+else if (displayKmh > 130) gear = '5';
+else if (displayKmh > 95) gear = '4';
+else if (displayKmh > 60) gear = '3';
+else if (displayKmh > 28) gear = '2';
+else if (displayKmh > 1) gear = '1';
+document.getElementById('gearVal').textContent = gear;
+}
+function updateCamera(dt) {
+const forward = new THREE.Vector3(-Math.sin(physics.heading), 0, -Math.cos(physics.heading));
+if (isFirstPerson) {
+// 1st-Person Driver Cockpit Camera (Driver seat offset)
+const driverOffset = new THREE.Vector3(-0.36, 1.12, -0.15).applyAxisAngle(new THREE.Vector3(0, 1, 0), physics.heading);
+const eyePos = physics.pos.clone().add(driverOffset);
+const lookTarget = eyePos.clone().addScaledVector(forward, 25).add(new THREE.Vector3(0, -0.4, 0));
+camera.position.copy(eyePos);
+camera.lookAt(lookTarget);
 } else {
-bgHex = 0x0b1021;
-sunLight.color.setHex(0x60a5fa);
-sunLight.intensity = 0.30;
-hemiLight.color.setHex(0x1e293b);
-hemiLight.intensity = 0.28;
-sunMesh.material.color.setHex(0xe2e8f0);
-shaderUniforms.uSunColor.value.setHex(0x93c5fd);
-}
-scene.background = new THREE.Color(bgHex);
-scene.fog = new THREE.FogExp2(bgHex, shadersOn ? 0.011 : 0.014);
-}
-const WORLD_LIMIT = 25000;
-const CHUNK_SIZE = 16;
-const SEA_LEVEL = 11;
-let RENDER_RADIUS = 3;
-let worldSeedOffset = 0;
-const worldModifications = new Map();
-const activeChunks = new Map();
-const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-const torchGeo = new THREE.BoxGeometry(0.18, 0.65, 0.18);
-function getBiomeAt(x, z) {
-const sx = x + worldSeedOffset;
-const sz = z - worldSeedOffset;
-if (Math.hypot(x, z) < 95) return "Cherry Grove";
-const temp = Math.sin(sx * 0.0045) + Math.cos(sz * 0.0045);
-if (temp > 0.75) return "Desert";
-if (temp < -0.75) return "Snow Taiga";
-if (Math.sin(sx * 0.008 - sz * 0.006) > 0.35) return "Cherry Grove";
-return "Oak Plains";
-}
-function getTerrainHeight(x, z) {
-const sx = x + worldSeedOffset;
-const sz = z - worldSeedOffset;
-const hills = Math.sin(sx * 0.038) * Math.cos(sz * 0.038) * 5.5;
-const detail = Math.sin(sx * 0.11 + sz * 0.08) * 2.0;
-const ridge = Math.abs(Math.sin(sx * 0.015 + sz * 0.015)) * 4.0;
-return Math.max(5, Math.min(28, Math.floor(12 + hills + detail + ridge)));
-}
-function hasTreeAt(x, z) {
-const sx = x + worldSeedOffset;
-const sz = z - worldSeedOffset;
-const h = Math.abs(Math.sin(sx * 12.9898 + sz * 78.233) * 43758.5453);
-return (h - Math.floor(h)) < 0.017 && (Math.abs(x) > 4 || Math.abs(z) > 4);
-}
-function getBlockAt(x, y, z) {
-if (Math.abs(x) > WORLD_LIMIT || Math.abs(z) > WORLD_LIMIT || y < 0 || y > 64) return 0;
-const key = ${x},${y},${z};
-if (worldModifications.has(key)) return worldModifications.get(key);
-const surfaceY = getTerrainHeight(x, z);
-const biome = getBiomeAt(x, z);
-if (y > 1 && y < surfaceY - 3) {
-const caveNoise = Math.sin(x * 0.18) * Math.cos(y * 0.22) * Math.sin(z * 0.18);
-if (caveNoise > 0.62) return 0;
-if (y <= 6 && Math.abs(Math.sin(x * 3.1 + y * 7.3 + z * 5.7)) > 0.96) return 10;
-return 3;
-}
-if (y === 0) return 3;
-if (y < surfaceY) return biome === "Desert" ? 8 : 2;
-if (y === surfaceY) {
-if (surfaceY <= SEA_LEVEL) return 8;
-if (biome === "Desert") return 8;
-if (biome === "Snow Taiga") return 16;
-return 1;
-}
-if (y > surfaceY && y <= SEA_LEVEL) return 13;
-if (biome !== "Desert") {
-for (let tx = x - 2; tx <= x + 2; tx++) {
-for (let tz = z - 2; tz <= z + 2; tz++) {
-const th = getTerrainHeight(tx, tz);
-if (th > SEA_LEVEL && hasTreeAt(tx, tz)) {
-const tBiome = getBiomeAt(tx, tz);
-const logId = tBiome === "Cherry Grove" ? 15 : 6;
-const leafId = tBiome === "Cherry Grove" ? 14 : (tBiome === "Snow Taiga" ? 16 : 7);
-if (tx === x && tz === z && y > th && y <= th + 4) return logId;
-if (y >= th + 3 && y <= th + 5 && Math.abs(tx - x) <= 1 && Math.abs(tz - z) <= 1) {
-if (!(tx === x && tz === z && y <= th + 4)) return leafId;
+// 3rd-Person Dynamic Chase Camera
+const idealOffset = forward.clone().multiplyScalar(-7.6).add(new THREE.Vector3(0, 3.1, 0));
+const idealPos = physics.pos.clone().add(idealOffset);
+const idealLook = physics.pos.clone().addScaledVector(forward, 10).add(new THREE.Vector3(0, 1.1, 0));
+camPos.lerp(idealPos, Math.min(1, 9 * dt));
+camLook.lerp(idealLook, Math.min(1, 14 * dt));
+camera.position.copy(camPos);
+camera.lookAt(camLook);
 }
 }
+function updateAI(dt) {
+aiCars.forEach(ai => {
+ai.t = (ai.t + ai.speed * dt * 60) % 1;
+const pt = trackCurve.getPointAt(ai.t);
+const tan = trackCurve.getTangentAt(ai.t).normalize();
+const norm = new THREE.Vector3(-tan.z, 0, tan.x);
+const pos = pt.clone().addScaledVector(norm, ai.offset);
+ai.car.root.position.copy(pos);
+ai.car.root.lookAt(pos.clone().add(tan.clone().negate()));
+ai.car.wheels.forEach(w => w.rotation.x -= 28 * dt);
+});
 }
+function animate() {
+requestAnimationFrame(animate);
+const dt = Math.min(clock.getDelta(), 0.05);
+if (document.getElementById('overlay').style.display === 'none') {
+elapsedRaceTime += dt;
+const mins = String(Math.floor(elapsedRaceTime / 60)).padStart(2, '0');
+const secs = (elapsedRaceTime % 60).toFixed(1).padStart(4, '0');
+document.getElementById('lapInfo').textContent = FREE RUN • TIME ${mins}:${secs};
 }
+updatePhysics(dt);
+updateAI(dt);
+updateCamera(dt);
+renderer.render(scene, camera);
 }
-return 0;
-}
+animate();
