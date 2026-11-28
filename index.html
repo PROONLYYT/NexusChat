@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Interactive Solar System - High-Res Textures & Realistic Lighting</title>
+  <title>BloxNerd - 3D Sandbox</title>
   <!-- Load Three.js from allowed cdnjs domain -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
@@ -13,1343 +13,1679 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      font-family: "Courier New", Courier, monospace;
     }
 
     body, html {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #010206;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #e2e8f0;
+      background: #1a1a1a;
+      color: #ffffff;
     }
 
-    #canvas-container {
-      width: 100%;
-      height: 100%;
-      position: relative;
-    }
-
-    canvas {
+    #game-canvas {
       display: block;
       width: 100%;
       height: 100%;
     }
 
-    /* HUD Overlay Styling */
-    .hud-panel {
-      position: absolute;
-      background: rgba(8, 12, 24, 0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 12px;
-      padding: 14px 16px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.75);
-      z-index: 10;
+    /* Pixel-styled Minecraft Buttons & Panels */
+    .mc-btn {
+      background: #727272;
+      color: #ffffff;
+      border: 3px solid #000000;
+      box-shadow: inset 3px 3px 0px #a6a6a6, inset -3px -3px 0px #4a4a4a;
+      padding: 10px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      text-shadow: 2px 2px 0px #2b2b2b;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.1s ease;
+      text-align: center;
     }
 
-    /* Top Left Title & Date */
-    #header-panel {
-      top: 16px;
-      left: 16px;
-      max-width: 320px;
+    .mc-btn:hover {
+      background: #7c89b8;
+      box-shadow: inset 3px 3px 0px #b3c0eb, inset -3px -3px 0px #4c5780;
+      color: #ffffa0;
     }
 
-    #header-panel h1 {
-      font-size: 1.08rem;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      color: #f8fafc;
-      margin-bottom: 4px;
+    .mc-btn:active {
+      transform: translateY(2px);
+    }
+
+    .mc-panel {
+      background: rgba(18, 18, 18, 0.88);
+      border: 4px solid #000000;
+      box-shadow: inset 3px 3px 0px #555555, inset -3px -3px 0px #222222;
+      padding: 20px;
+    }
+
+    /* MAIN MENU OVERLAY */
+    #main-menu {
+      position: fixed;
+      inset: 0;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.65) 100%);
+      z-index: 50;
+      transition: opacity 0.25s ease;
     }
 
-    #sim-date {
-      font-size: 0.85rem;
-      color: #38bdf8;
-      font-family: monospace;
-      font-weight: 600;
+    .title-wrapper {
+      position: relative;
+      margin-bottom: 42px;
+      text-align: center;
     }
 
-    #texture-status {
-      font-size: 0.72rem;
-      color: #fbbf24;
-      margin-top: 4px;
+    .game-logo {
+      font-size: clamp(44px, 7vw, 76px);
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #e2e8f0;
+      text-shadow:
+        0 4px 0 #475569,
+        0 8px 0 #1e293b,
+        0 12px 18px rgba(0, 0, 0, 0.85);
     }
 
-    #controls-hint {
-      font-size: 0.72rem;
-      color: #94a3b8;
-      margin-top: 6px;
-      line-height: 1.35;
+    .splash-text {
+      position: absolute;
+      right: -24px;
+      bottom: -14px;
+      color: #ffff00;
+      font-size: 16px;
+      font-weight: bold;
+      text-shadow: 2px 2px 0 #3f3f00;
+      transform: rotate(-16deg);
+      animation: splashPulse 0.7s infinite alternate ease-in-out;
     }
 
-    /* Bottom Controls Bar */
-    #controls-panel {
-      bottom: 16px;
+    @keyframes splashPulse {
+      from { transform: rotate(-16deg) scale(0.95); }
+      to { transform: rotate(-16deg) scale(1.08); }
+    }
+
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 90%;
+      max-width: 380px;
+    }
+
+    .menu-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .menu-row .mc-btn {
+      flex: 1;
+    }
+
+    .version-tag {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .copyright-tag {
+      position: fixed;
+      bottom: 10px;
+      right: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    /* HUD & IN-GAME UI */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 20px;
+      height: 20px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    #crosshair::before, #crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.88);
+      mix-blend-mode: difference;
+    }
+
+    #crosshair::before {
+      top: 9px;
+      left: 0;
+      width: 20px;
+      height: 2px;
+    }
+
+    #crosshair::after {
+      top: 0;
+      left: 9px;
+      width: 2px;
+      height: 20px;
+    }
+
+    /* Top Left Debug / Info Overlay */
+    #debug-hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-shadow: 1px 1px 0 #000;
+      border-left: 3px solid #4ade80;
+    }
+
+    /* Hotbar & Status Bars */
+    #bottom-hud {
+      position: fixed;
+      bottom: 10px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-bars {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+      font-size: 14px;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    #xp-bar {
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border: 2px solid #000;
+    }
+
+    #xp-fill {
+      width: 65%;
+      height: 100%;
+      background: #84cc16;
+    }
+
+    #hotbar {
+      display: flex;
+      background: rgba(20, 20, 20, 0.85);
+      border: 3px solid #000;
+    }
+
+    .hotbar-slot {
+      width: 48px;
+      height: 48px;
+      border: 2px solid #475569;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      width: 94%;
-      max-width: 820px;
+      position: relative;
     }
 
-    .control-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .hotbar-slot.selected {
+      border: 3px solid #ffffff;
+      box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.5);
+      transform: scale(1.06);
+      z-index: 2;
     }
 
-    label {
-      font-size: 0.78rem;
+    .slot-swatch {
+      width: 26px;
+      height: 26px;
+      border: 2px solid rgba(0,0,0,0.6);
+      box-shadow: inset 2px 2px 0 rgba(255,255,255,0.3);
+    }
+
+    .slot-num {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
       color: #cbd5e1;
-      white-space: nowrap;
+      text-shadow: 1px 1px 0 #000;
     }
 
-    input[type="range"] {
-      accent-color: #38bdf8;
+    .slot-count {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 11px;
+      font-weight: bold;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    #held-label {
+      font-size: 13px;
+      color: #ffffa0;
+      text-shadow: 2px 2px 0 #000;
+      height: 16px;
+    }
+
+    /* CHAT SYSTEM (Enter to open) */
+    #chat-box {
+      position: fixed;
+      bottom: 95px;
+      left: 12px;
+      width: 420px;
+      max-width: 90vw;
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    #chat-messages {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .chat-msg {
+      background: rgba(0, 0, 0, 0.52);
+      padding: 4px 8px;
+      border-radius: 2px;
+      animation: fadeMsg 0.2s ease;
+    }
+
+    @keyframes fadeMsg {
+      from { opacity: 0; transform: translateX(-6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    #chat-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      padding: 8px 10px;
+      font-size: 14px;
+      display: none;
+      outline: none;
+    }
+
+    /* MODAL SCREENS (Settings O/F, Customization N, Inventory E) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      animation: modalFade 0.16s ease;
+    }
+
+    @keyframes modalFade {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-card {
+      width: 92%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-card h2 {
+      text-align: center;
+      margin-bottom: 16px;
+      color: #ffffa0;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .setting-row input[type="range"] {
+      width: 160px;
+      accent-color: #4ade80;
+    }
+
+    /* Skin Customizer Grid */
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .skin-option {
+      border: 3px solid #475569;
+      padding: 10px;
+      text-align: center;
       cursor: pointer;
-      width: 110px;
+      background: #262626;
     }
 
-    button {
-      background: rgba(56, 189, 248, 0.16);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
+    .skin-option.active {
+      border-color: #4ade80;
+      background: #1e3a2f;
+    }
+
+    .skin-preview-box {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 6px;
+      border: 2px solid #000;
+    }
+
+    /* Creative / Block Picker Grid */
+    .block-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .block-item {
+      background: #333;
+      border: 2px solid #000;
+      padding: 8px;
+      text-align: center;
       cursor: pointer;
-      transition: all 0.2s ease;
-      white-space: nowrap;
+      font-size: 12px;
     }
 
-    button:hover, button.active {
-      background: #38bdf8;
-      color: #020617;
+    .block-item:hover {
+      background: #4b5563;
+      border-color: #fff;
     }
 
-    /* Right Planet Selector */
-    #planet-nav {
-      top: 16px;
+    /* Pointer lock prompt banner */
+    #lock-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.82);
+      border: 3px solid #ffff00;
+      padding: 16px 24px;
+      text-align: center;
+      z-index: 25;
+      display: none;
+      cursor: pointer;
+    }
+
+    /* Mobile Touch Controls */
+    #mobile-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 22;
+    }
+
+    .touch-pad {
+      position: fixed;
+      bottom: 85px;
+      left: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .touch-actions {
+      position: fixed;
+      bottom: 85px;
       right: 16px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: calc(100vh - 130px);
-      overflow-y: auto;
-      width: 148px;
-    }
-
-    #planet-nav button {
-      text-align: left;
-      padding: 6px 10px;
-      background: rgba(30, 41, 59, 0.58);
-      border-color: rgba(148, 163, 184, 0.2);
-      color: #e2e8f0;
-      display: flex;
-      align-items: center;
       gap: 8px;
+      pointer-events: auto;
     }
 
-    #planet-nav button:hover, #planet-nav button.active {
-      background: rgba(56, 189, 248, 0.28);
-      border-color: #38bdf8;
-      color: #ffffff;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
-    }
-
-    /* Info Box for Focused Body */
-    #info-panel {
-      bottom: 85px;
-      left: 16px;
-      width: 285px;
-      display: none;
-    }
-
-    #info-panel h2 {
-      font-size: 1rem;
-      color: #38bdf8;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .stat-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.78rem;
-      padding: 3px 0;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    }
-
-    .stat-label {
-      color: #94a3b8;
-    }
-
-    .stat-val {
-      color: #f1f5f9;
-      font-weight: 600;
-      font-family: monospace;
-    }
-
-    /* Floating Labels */
-    .body-label {
-      position: absolute;
-      color: rgba(248, 250, 252, 0.92);
-      font-size: 11px;
-      font-weight: 600;
-      text-shadow: 0 1px 4px #000, 0 0 10px #000;
-      pointer-events: none;
-      transform: translate(-50%, -140%);
-      white-space: nowrap;
-      letter-spacing: 0.4px;
-    }
-
-    @media (max-width: 640px) {
-      #header-panel {
-        max-width: 205px;
-        padding: 10px 12px;
-      }
-      #header-panel h1 {
-        font-size: 0.92rem;
-      }
-      #planet-nav {
-        width: 115px;
-        padding: 8px;
-      }
-      #info-panel {
-        width: calc(100% - 32px);
-        bottom: 115px;
-      }
-      #controls-panel {
-        padding: 10px;
-        gap: 8px;
-      }
+    .t-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      padding: 10px;
+      font-weight: bold;
+      text-align: center;
+      border-radius: 6px;
     }
   </style>
 </head>
 <body>
-  <div id="canvas-container">
-    <!-- Top Left Header -->
-    <div id="header-panel" class="hud-panel">
-      <h1>☀️ Real Solar System</h1>
-      <div id="sim-date">Loading Epoch...</div>
-      <div id="texture-status">Loading 8K/2K planetary maps...</div>
-      <div id="controls-hint">
-        Drag to orbit • Scroll/Pinch to zoom • Select any planet to track
+  <canvas id="game-canvas"></canvas>
+
+  <!-- MAIN MENU -->
+  <div id="main-menu">
+    <div class="title-wrapper">
+      <div class="game-logo">BLOXNERD</div>
+      <div class="splash-text" id="splash-text">50,000 x 50,000 Infinite Vibes!</div>
+    </div>
+    <div class="menu-stack">
+      <button class="mc-btn" id="btn-play-survival">Singleplayer (Survival)</button>
+      <button class="mc-btn" id="btn-play-creative">Singleplayer (Creative / Fly)</button>
+      <div class="menu-row">
+        <button class="mc-btn" id="btn-menu-custom">Customize (N)</button>
+        <button class="mc-btn" id="btn-menu-options">Options (O / F)</button>
+      </div>
+    </div>
+    <div class="version-tag">BloxNerd 1.21.4 (WebGL Edition)</div>
+    <div class="copyright-tag">World Bounds: 50,000 x 50,000</div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div id="crosshair"></div>
+    <div id="debug-hud">
+      <div><strong>BloxNerd 1.21.4</strong> | <span id="hud-mode">Survival</span></div>
+      <div>XYZ: <span id="hud-coords">0 / 20 / 0</span> (50k x 50k)</div>
+      <div>Camera (P): <span id="hud-cam">1st Person</span> | Mobs: <span id="hud-mobs">0</span></div>
+      <div style="color:#94a3b8; font-size:11px; margin-top:2px;">
+        [WASD] Move • [Space] Jump/Fly • [P] F5 View • [Enter] Chat • [O/F] Options • [N] Skin • [E] Blocks
       </div>
     </div>
 
-    <!-- Right Quick-Focus Navigation -->
-    <div id="planet-nav" class="hud-panel"></div>
-
-    <!-- Bottom-Left Selected Body Telemetry -->
-    <div id="info-panel" class="hud-panel">
-      <h2>
-        <span id="info-name">Earth</span>
-        <button id="close-info" style="padding: 2px 7px; font-size: 0.7rem;">✕</button>
-      </h2>
-      <div id="info-stats"></div>
-    </div>
-
-    <!-- Bottom Simulation Controls -->
-    <div id="controls-panel" class="hud-panel">
-      <button id="btn-pause">⏸ Pause</button>
-      <div class="control-group">
-        <label for="speed-slider">Speed: <span id="speed-val">5.0 days/s</span></label>
-        <input type="range" id="speed-slider" min="-3" max="3" step="0.1" value="0.7" />
+    <div id="bottom-hud">
+      <div id="held-label">Grass Block</div>
+      <div class="status-bars" id="survival-bars">
+        <span style="color:#ef4444;">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</span>
+        <span style="color:#d97706;">🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗</span>
       </div>
-      <button id="btn-orbits" class="active">Orbits: ON</button>
-      <button id="btn-labels" class="active">Labels: ON</button>
-      <button id="btn-scale">Scale: Visual</button>
+      <div id="xp-bar"><div id="xp-fill"></div></div>
+      <div id="hotbar"></div>
     </div>
+  </div>
 
-    <!-- Container for 2D projected labels -->
-    <div id="labels-container"></div>
+  <!-- CLICK TO LOCK CURSOR BANNER -->
+  <div id="lock-banner">
+    <div style="font-size:18px; font-weight:bold; color:#ffffa0; margin-bottom:6px;">Game Paused / Cursor Unlocked</div>
+    <div style="font-size:13px;">Click here to resume playing • Press [O] or [F] for Options</div>
+  </div>
+
+  <!-- CHAT BOX -->
+  <div id="chat-box">
+    <div id="chat-messages"></div>
+    <input type="text" id="chat-input" placeholder="Press Enter to send message or /help..." maxlength="120" />
+  </div>
+
+  <!-- SETTINGS MODAL (O or F) -->
+  <div class="modal-overlay" id="modal-settings">
+    <div class="mc-panel modal-card">
+      <h2>Options & Controls</h2>
+      <div class="setting-row">
+        <span>FOV: <strong id="val-fov">75</strong></span>
+        <input type="range" id="opt-fov" min="50" max="110" value="75" />
+      </div>
+      <div class="setting-row">
+        <span>Render Distance: <strong id="val-render">3</strong> chunks</span>
+        <input type="range" id="opt-render" min="2" max="5" value="3" />
+      </div>
+      <div class="setting-row">
+        <span>Mouse Sensitivity: <strong id="val-sens">1.0</strong></span>
+        <input type="range" id="opt-sens" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <span>Master Sound Volume: <strong id="val-vol">70%</strong></span>
+        <input type="range" id="opt-vol" min="0" max="100" value="70" />
+      </div>
+      <div class="setting-row">
+        <span>Time of Day:</span>
+        <button class="mc-btn" id="btn-toggle-time" style="padding:6px 12px; font-size:13px;">Day / Night Cycle</button>
+      </div>
+      <div class="setting-row">
+        <span>Camera Mode (P):</span>
+        <button class="mc-btn" id="btn-toggle-cam" style="padding:6px 12px; font-size:13px;">Cycle 1st / F5 View</button>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button class="mc-btn" id="btn-save-quit" style="flex:1; background:#8b3a3a;">Save & Quit to Menu</button>
+        <button class="mc-btn" id="btn-close-settings" style="flex:1;">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZATION MODAL (N) -->
+  <div class="modal-overlay" id="modal-custom">
+    <div class="mc-panel modal-card">
+      <h2>Player Customization (N)</h2>
+      <div class="setting-row">
+        <span>Player Name:</span>
+        <input type="text" id="opt-username" value="BloxNerdPlayer" maxlength="16"
+          style="background:#111; color:#fff; border:2px solid #666; padding:6px; font-size:14px;" />
+      </div>
+      <p style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">Choose Character Skin (Visible in [P] F5 View!):</p>
+      <div class="skin-grid" id="skin-grid"></div>
+      <button class="mc-btn" id="btn-close-custom" style="width:100%;">Apply & Close</button>
+    </div>
+  </div>
+
+  <!-- BLOCK PALETTE / INVENTORY MODAL (E) -->
+  <div class="modal-overlay" id="modal-inventory">
+    <div class="mc-panel modal-card">
+      <h2>Block Selection (Press E to Close)</h2>
+      <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">Click any block to equip it into your active hotbar slot:</p>
+      <div class="block-grid" id="block-grid"></div>
+      <button class="mc-btn" id="btn-close-inv" style="width:100%;">Close</button>
+    </div>
+  </div>
+
+  <!-- MOBILE TOUCH CONTROLS -->
+  <div id="mobile-controls">
+    <div class="touch-pad">
+      <div></div><div class="t-btn" id="m-up">W</div><div></div>
+      <div class="t-btn" id="m-left">A</div><div class="t-btn" id="m-down">S</div><div class="t-btn" id="m-right">D</div>
+    </div>
+    <div class="touch-actions">
+      <div class="t-btn" id="m-jump">JUMP</div>
+      <div class="t-btn" id="m-break">MINE</div>
+      <div class="t-btn" id="m-place">PLACE</div>
+      <div class="t-btn" id="m-f5">F5 (P)</div>
+    </div>
   </div>
 
   <script>
     window.onload = function () {
-      // ============================================================================
-      // 1. SCENE, CAMERA & REALISTIC TONE-MAPPED RENDERER SETUP
-      // ============================================================================
-      const container = document.getElementById("canvas-container");
-      const scene = new THREE.Scene();
+      // =========================================================================
+      // 1. WEB AUDIO API SYNTHESIZER (NO EXTERNAL MP3S NEEDED)
+      // =========================================================================
+      let audioCtx = null;
+      let masterVolume = 0.7;
 
-      const camera = new THREE.PerspectiveCamera(
-        48,
-        container.clientWidth / container.clientHeight,
-        0.05,
-        20000
-      );
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
 
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: "high-performance"
+      function playSound(type) {
+        if (masterVolume <= 0.01) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (type === "break") {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(160 + Math.random() * 60, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.11);
+          gain.gain.setValueAtTime(0.22 * masterVolume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === "place") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.08);
+          gain.gain.setValueAtTime(0.24 * masterVolume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === "step") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(95 + Math.random() * 25, now);
+          osc.frequency.exponentialRampToValueAtTime(40, now + 0.05);
+          gain.gain.setValueAtTime(0.08 * masterVolume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === "click") {
+          osc.type = "square";
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.14 * masterVolume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === "mob") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+          gain.gain.setValueAtTime(0.12 * masterVolume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        }
+      }
+
+      document.querySelectorAll(".mc-btn").forEach(btn => {
+        btn.addEventListener("click", () => playSound("click"));
       });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.outputEncoding = THREE.sRGBEncoding;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
-      container.appendChild(renderer.domElement);
 
-      window.addEventListener("resize", () => {
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.clientWidth, container.clientHeight);
-      });
+      // =========================================================================
+      // 2. PROCEDURAL 16x16 PIXEL ART BLOCK TEXTURES
+      // =========================================================================
+      function makePixelTexture(baseColor, speckColors, pattern = "noise") {
+        const c = document.createElement("canvas");
+        c.width = 16;
+        c.height = 16;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 16, 16);
 
-      // ============================================================================
-      // 2. USER-PROVIDED SOLAR SYSTEM SCOPE TEXTURE URLS + FALLBACK GENERATORS
-      // ============================================================================
-      const TEXTURE_URLS = {
-        sun: "https://www.solarsystemscope.com/textures/download/8k_sun.jpg",
-        mercury: "https://www.solarsystemscope.com/textures/download/8k_mercury.jpg",
-        venus: "https://www.solarsystemscope.com/textures/download/8k_venus_surface.jpg",
-        earthDay: "https://www.solarsystemscope.com/textures/download/8k_earth_daymap.jpg",
-        earthNight: "https://www.solarsystemscope.com/textures/download/8k_earth_nightmap.jpg",
-        moon: "https://www.solarsystemscope.com/textures/download/8k_moon.jpg",
-        mars: "https://www.solarsystemscope.com/textures/download/8k_mars.jpg",
-        jupiter: "https://www.solarsystemscope.com/textures/download/8k_jupiter.jpg",
-        saturn: "https://www.solarsystemscope.com/textures/download/8k_saturn.jpg",
-        saturnRing: "https://www.solarsystemscope.com/textures/download/8k_saturn_ring_alpha.png",
-        uranus: "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg",
-        neptune: "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg",
-        milkyWay: "https://www.solarsystemscope.com/textures/download/8k_stars_milky_way.jpg"
-      };
-
-      const texStatusEl = document.getElementById("texture-status");
-      let loadedCount = 0;
-      const totalTextures = Object.keys(TEXTURE_URLS).length;
-
-      const textureLoader = new THREE.TextureLoader();
-      textureLoader.setCrossOrigin("anonymous");
-
-      function loadTextureWithFallback(url, fallbackFn, isSRGB = true) {
-        const fallbackTex = fallbackFn();
-        if (isSRGB) fallbackTex.encoding = THREE.sRGBEncoding;
-
-        const tex = textureLoader.load(
-          url,
-          (loadedTex) => {
-            if (isSRGB) loadedTex.encoding = THREE.sRGBEncoding;
-            loadedTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-            loadedTex.needsUpdate = true;
-            loadedCount++;
-            if (loadedCount >= totalTextures) {
-              texStatusEl.textContent = "✓ All 8K/2K textures active";
-              texStatusEl.style.color = "#4ade80";
-            } else {
-              texStatusEl.textContent = `Loaded ${loadedCount}/${totalTextures} planetary maps...`;
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (pattern === "planks" && (y % 4 === 0 || (x === 8 && y % 8 < 4))) {
+              ctx.fillStyle = "rgba(0,0,0,0.28)";
+              ctx.fillRect(x, y, 1, 1);
+            } else if (pattern === "bricks" && (y % 4 === 0 || ((x + (Math.floor(y / 4) % 2) * 4) % 8 === 0))) {
+              ctx.fillStyle = "#cbd5e1";
+              ctx.fillRect(x, y, 1, 1);
+            } else if (pattern === "log" && (x % 3 === 0)) {
+              ctx.fillStyle = "rgba(0,0,0,0.22)";
+              ctx.fillRect(x, y, 1, 1);
+            } else if (pattern === "glass") {
+              if (x === 0 || y === 0 || x === 15 || y === 15) {
+                ctx.fillStyle = "#e0f2fe";
+                ctx.fillRect(x, y, 1, 1);
+              } else if ((x === 3 && y === 3) || (x === 4 && y === 2)) {
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(x, y, 1, 1);
+              }
+            } else if (Math.random() < 0.42) {
+              ctx.fillStyle = speckColors[Math.floor(Math.random() * speckColors.length)];
+              ctx.fillRect(x, y, 1, 1);
             }
-          },
-          undefined,
-          () => {
-            // Keep procedural fallback seamlessly if external server blocks CORS
-            loadedCount++;
-            texStatusEl.textContent = `Using hybrid textures (${loadedCount}/${totalTextures})`;
           }
-        );
+        }
 
-        // Attach immediate fallback image data while 8K image downloads
-        tex.image = fallbackTex.image;
-        tex.needsUpdate = true;
-        if (isSRGB) tex.encoding = THREE.sRGBEncoding;
+        const tex = new THREE.CanvasTexture(c);
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
         return tex;
       }
 
-      // Procedural Fallback Generators (ensure instant display while 8K JPGs stream in)
-      function createFallbackPlanet(baseHex, bandHex, hasBands = false) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = baseHex;
-        ctx.fillRect(0, 0, 512, 256);
-
-        const c1 = new THREE.Color(baseHex);
-        const c2 = new THREE.Color(bandHex || baseHex);
-
-        if (hasBands) {
-          for (let y = 0; y < 256; y++) {
-            const t = (Math.sin(y * 0.14) + 1) * 0.5;
-            ctx.fillStyle = `#${c1.clone().lerp(c2, t).getHexString()}`;
-            ctx.fillRect(0, y, 512, 1);
-          }
-        }
-        return new THREE.CanvasTexture(canvas);
-      }
-
-      function createFallbackEarthDay() {
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#0e4382";
-        ctx.fillRect(0, 0, 512, 256);
-        ctx.fillStyle = "#2b7a3d";
-        [
-          [110, 80, 45, 35], [130, 140, 30, 55],
-          [250, 75, 45, 30], [260, 125, 35, 50],
-          [330, 75, 75, 45], [390, 165, 32, 22]
-        ].forEach(([cx, cy, rx, ry]) => {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, ry, 0.2, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        return new THREE.CanvasTexture(canvas);
-      }
-
-      function createFallbackEarthNight() {
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#01030a";
-        ctx.fillRect(0, 0, 512, 256);
-        ctx.fillStyle = "#ffbe3b";
-        for (let i = 0; i < 400; i++) {
-          ctx.fillRect(80 + Math.random() * 340, 55 + Math.random() * 130, 1.5, 1.5);
-        }
-        return new THREE.CanvasTexture(canvas);
-      }
-
-      function createFallbackRing() {
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 32;
-        const ctx = canvas.getContext("2d");
-        for (let x = 0; x < 256; x++) {
-          const norm = x / 256;
-          let alpha = norm > 0.15 && norm < 0.95 ? Math.sin((norm - 0.15) * Math.PI * 1.2) * 0.8 : 0;
-          if (norm > 0.62 && norm < 0.68) alpha *= 0.12;
-          ctx.fillStyle = `rgba(218, 198, 158, ${alpha})`;
-          ctx.fillRect(x, 0, 1, 32);
-        }
-        return new THREE.CanvasTexture(canvas);
-      }
-
-      // Preload all 13 textures
-      const loadedTextures = {
-        sun: loadTextureWithFallback(TEXTURE_URLS.sun, () => createFallbackPlanet("#fdb813", "#ff6b00", true)),
-        mercury: loadTextureWithFallback(TEXTURE_URLS.mercury, () => createFallbackPlanet("#9ca3af", "#6b7280", false)),
-        venus: loadTextureWithFallback(TEXTURE_URLS.venus, () => createFallbackPlanet("#d97706", "#f59e0b", true)),
-        earthDay: loadTextureWithFallback(TEXTURE_URLS.earthDay, createFallbackEarthDay),
-        earthNight: loadTextureWithFallback(TEXTURE_URLS.earthNight, createFallbackEarthNight),
-        moon: loadTextureWithFallback(TEXTURE_URLS.moon, () => createFallbackPlanet("#cbd5e1", "#94a3b8", false)),
-        mars: loadTextureWithFallback(TEXTURE_URLS.mars, () => createFallbackPlanet("#dc2626", "#7f1d1d", false)),
-        jupiter: loadTextureWithFallback(TEXTURE_URLS.jupiter, () => createFallbackPlanet("#d97706", "#fef3c7", true)),
-        saturn: loadTextureWithFallback(TEXTURE_URLS.saturn, () => createFallbackPlanet("#eab308", "#fde68a", true)),
-        saturnRing: loadTextureWithFallback(TEXTURE_URLS.saturnRing, createFallbackRing),
-        uranus: loadTextureWithFallback(TEXTURE_URLS.uranus, () => createFallbackPlanet("#38bdf8", "#bae6fd", true)),
-        neptune: loadTextureWithFallback(TEXTURE_URLS.neptune, () => createFallbackPlanet("#2563eb", "#60a5fa", true)),
-        milkyWay: loadTextureWithFallback(TEXTURE_URLS.milkyWay, () => createFallbackPlanet("#03050c", "#090d1f", false))
+      const BLOCK_TYPES = {
+        1: { name: "Grass Block", swatch: "#4ade80", solid: true, tex: makePixelTexture("#4d8c3a", ["#5ca644", "#3d702e", "#68b84f"]) },
+        2: { name: "Dirt", swatch: "#854d0e", solid: true, tex: makePixelTexture("#784b2a", ["#633c20", "#8c5832", "#523119"]) },
+        3: { name: "Stone", swatch: "#94a3b8", solid: true, tex: makePixelTexture("#7d858c", ["#687076", "#9098a0", "#596066"]) },
+        4: { name: "Oak Planks", swatch: "#d97706", solid: true, tex: makePixelTexture("#b88746", ["#a37439", "#c99653"], "planks") },
+        5: { name: "Cobblestone", swatch: "#64748b", solid: true, tex: makePixelTexture("#6b7280", ["#4b5563", "#9ca3af", "#374151"]) },
+        6: { name: "Oak Log", swatch: "#713f12", solid: true, tex: makePixelTexture("#5c3d24", ["#472e1a", "#704b2d"], "log") },
+        7: { name: "Oak Leaves", swatch: "#15803d", solid: true, tex: makePixelTexture("#2d6a27", ["#1e4d1a", "#3d8735", "#163813"]) },
+        8: { name: "Sand", swatch: "#fde047", solid: true, tex: makePixelTexture("#dfd399", ["#cfc286", "#ede2ab"]) },
+        9: { name: "Bricks", swatch: "#dc2626", solid: true, tex: makePixelTexture("#9e4338", ["#85352b", "#b55246"], "bricks") },
+        10: { name: "Diamond Block", swatch: "#22d3ee", solid: true, tex: makePixelTexture("#4ee2ec", ["#2bc4cf", "#8ff7ff"]) },
+        11: { name: "Gold Block", swatch: "#facc15", solid: true, tex: makePixelTexture("#f5cc27", ["#d9b114", "#ffe46b"]) },
+        12: { name: "Glass", swatch: "#bae6fd", solid: true, transparent: true, tex: makePixelTexture("rgba(186,230,253,0.32)", ["#e0f2fe"], "glass") }
       };
 
-      // ============================================================================
-      // 3. REALISTIC LIGHTING, MILKY WAY SKYBOX & SUN CORONA GLOW
-      // ============================================================================
-      // Milky Way 360-degree Celestial Sphere
-      const skyGeo = new THREE.SphereGeometry(9500, 64, 64);
-      const skyMat = new THREE.MeshBasicMaterial({
-        map: loadedTextures.milkyWay,
-        side: THREE.BackSide,
-        depthWrite: false
+      const BLOCK_MATERIALS = {};
+      Object.keys(BLOCK_TYPES).forEach(id => {
+        const b = BLOCK_TYPES[id];
+        BLOCK_MATERIALS[id] = new THREE.MeshLambertMaterial({
+          map: b.tex,
+          transparent: !!b.transparent,
+          opacity: b.transparent ? 0.65 : 1.0
+        });
       });
-      scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-      // Crisp 3D Starfield Overlay for Parallax Depth
-      const starGeo = new THREE.BufferGeometry();
-      const starCount = 4000;
-      const starPos = new Float32Array(starCount * 3);
-      for (let i = 0; i < starCount * 3; i += 3) {
-        const r = 2400 + Math.random() * 4500;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        starPos[i] = r * Math.sin(phi) * Math.cos(theta);
-        starPos[i + 1] = r * Math.cos(phi);
-        starPos[i + 2] = r * Math.sin(phi) * Math.sin(theta);
-      }
-      starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-      scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2.0, transparent: true, opacity: 0.85 })));
+      // =========================================================================
+      // 3. THREE.JS SCENE, LIGHTING & 50,000 x 50,000 WORLD ENGINE
+      // =========================================================================
+      const canvas = document.getElementById("game-canvas");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x78a7ff);
+      scene.fog = new THREE.Fog(0x78a7ff, 28, 75);
 
-      // Realistic Solar Lighting: Strong warm-white Sunlight from origin + subtle starlight fill
-      const sunLight = new THREE.PointLight(0xfff6e5, 2.8, 6000, 0.18);
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 200);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbe8, 0.85);
+      sunLight.position.set(60, 120, 40);
       scene.add(sunLight);
 
-      const hemiLight = new THREE.HemisphereLight(0x1e293b, 0x090d16, 0.28);
-      scene.add(hemiLight);
+      // World Constants: 50,000 x 50,000 (-25,000 to +25,000)
+      const WORLD_LIMIT = 25000;
+      const CHUNK_SIZE = 16;
+      let RENDER_RADIUS = 3;
 
-      // Radial Glow Sprite Generator for Sun Corona
-      function createGlowSprite(colorHex, size, opacity) {
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
-        grad.addColorStop(0, "rgba(255, 250, 230, 1)");
-        grad.addColorStop(0.22, colorHex);
-        grad.addColorStop(0.55, "rgba(255, 140, 20, 0.22)");
-        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 256);
+      const worldModifications = new Map(); // Stores player placed/broken blocks ("x,y,z" -> blockId or 0)
+      const activeChunks = new Map();       // Stores rendered Three.js chunk groups ("cx,cz" -> Group)
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 
-        const tex = new THREE.CanvasTexture(canvas);
-        const mat = new THREE.SpriteMaterial({
-          map: tex,
-          color: 0xffffff,
-          transparent: true,
-          opacity: opacity,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        });
-        const sprite = new THREE.Sprite(mat);
-        sprite.scale.set(size, size, 1);
-        return sprite;
+      // Deterministic terrain height function across 50,000 x 50,000
+      function getTerrainHeight(x, z) {
+        const h1 = Math.sin(x * 0.045) * Math.cos(z * 0.045) * 4.5;
+        const h2 = Math.sin(x * 0.11 + z * 0.08) * 1.8;
+        const base = 14 + Math.floor(h1 + h2);
+        return Math.max(4, Math.min(26, base));
       }
 
-      // Custom Day/Night Earth Shader (Sunlit Daymap + Ocean Specular + Night City Lights + Atmosphere Rim)
-      function createEarthDayNightMaterial(dayTex, nightTex) {
-        return new THREE.ShaderMaterial({
-          uniforms: {
-            dayTexture: { value: dayTex },
-            nightTexture: { value: nightTex },
-            sunPosition: { value: new THREE.Vector3(0, 0, 0) }
-          },
-          vertexShader: `
-            varying vec2 vUv;
-            varying vec3 vWorldNormal;
-            varying vec3 vWorldPosition;
-            void main() {
-              vUv = uv;
-              vec4 worldPos = modelMatrix * vec4(position, 1.0);
-              vWorldPosition = worldPos.xyz;
-              vWorldNormal = normalize(mat3(modelMatrix) * normal);
-              gl_Position = projectionMatrix * viewMatrix * worldPos;
-            }
-          `,
-          fragmentShader: `
-            uniform sampler2D dayTexture;
-            uniform sampler2D nightTexture;
-            uniform vec3 sunPosition;
-            varying vec2 vUv;
-            varying vec3 vWorldNormal;
-            varying vec3 vWorldPosition;
-
-            void main() {
-              vec3 normal = normalize(vWorldNormal);
-              vec3 lightDir = normalize(sunPosition - vWorldPosition);
-              vec3 viewDir = normalize(cameraPosition - vWorldPosition);
-
-              float sunDot = dot(normal, lightDir);
-              // Smooth twilight terminator transition
-              float dayFactor = smoothstep(-0.18, 0.22, sunDot);
-
-              vec3 daySample = texture2D(dayTexture, vUv).rgb;
-              vec3 nightSample = texture2D(nightTexture, vUv).rgb;
-
-              // Lambert diffuse lighting on day side
-              float diffuse = max(sunDot, 0.0) * 1.15 + 0.04;
-              vec3 dayColor = daySample * diffuse;
-
-              // Specular sunlight reflection over oceans (where blue channel dominates)
-              float oceanMask = clamp((daySample.b - max(daySample.r, daySample.g)) * 3.5, 0.0, 1.0);
-              vec3 halfVec = normalize(lightDir + viewDir);
-              float spec = pow(max(dot(normal, halfVec), 0.0), 42.0) * oceanMask * 0.65 * max(sunDot, 0.0);
-              dayColor += vec3(1.0, 0.96, 0.88) * spec;
-
-              // Glowing warm golden city lights on night side
-              vec3 nightColor = nightSample * vec3(1.45, 1.15, 0.75) * (1.0 - smoothstep(-0.25, 0.1, sunDot));
-
-              // Atmospheric blue Rayleigh scattering rim glow on sunlit limb
-              float rim = 1.0 - max(dot(viewDir, normal), 0.0);
-              float atmosphere = pow(rim, 3.5) * smoothstep(-0.3, 0.5, sunDot) * 0.65;
-              vec3 atmoColor = vec3(0.28, 0.62, 1.0) * atmosphere;
-
-              vec3 finalColor = mix(nightColor, dayColor, dayFactor) + atmoColor;
-              gl_FragColor = vec4(finalColor, 1.0);
-            }
-          `
-        });
+      // Deterministic tree placement
+      function hasTreeAt(x, z) {
+        const hash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453);
+        return (hash - Math.floor(hash)) < 0.014 && (Math.abs(x) > 3 || Math.abs(z) > 3);
       }
 
-      // Subtle Atmospheric Rim Shell for Planets with Atmospheres
-      function createAtmosphereMesh(radius, colorHex, intensity = 0.45) {
-        const geo = new THREE.SphereGeometry(radius * 1.032, 48, 48);
-        const mat = new THREE.ShaderMaterial({
-          uniforms: {
-            glowColor: { value: new THREE.Color(colorHex) },
-            intensity: { value: intensity },
-            sunPosition: { value: new THREE.Vector3(0, 0, 0) }
-          },
-          vertexShader: `
-            varying vec3 vNormal;
-            varying vec3 vWorldPos;
-            void main() {
-              vNormal = normalize(mat3(modelMatrix) * normal);
-              vec4 wp = modelMatrix * vec4(position, 1.0);
-              vWorldPos = wp.xyz;
-              gl_Position = projectionMatrix * viewMatrix * wp;
-            }
-          `,
-          fragmentShader: `
-            uniform vec3 glowColor;
-            uniform float intensity;
-            uniform vec3 sunPosition;
-            varying vec3 vNormal;
-            varying vec3 vWorldPos;
-            void main() {
-              vec3 viewDir = normalize(cameraPosition - vWorldPos);
-              vec3 sunDir = normalize(sunPosition - vWorldPos);
-              float sunSide = smoothstep(-0.35, 0.6, dot(vNormal, sunDir));
-              float fresnel = pow(1.0 - abs(dot(viewDir, vNormal)), 3.2);
-              gl_FragColor = vec4(glowColor, fresnel * sunSide * intensity);
-            }
-          `,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          side: THREE.FrontSide,
-          depthWrite: false
-        });
-        return new THREE.Mesh(geo, mat);
-      }
-
-      // ============================================================================
-      // 4. REAL KEPLERIAN ORBITAL ELEMENTS (J2000 EPOCH)
-      // ============================================================================
-      const SOLAR_SYSTEM_DATA = [
-        {
-          id: "sun",
-          name: "Sun",
-          type: "G2V Main-Sequence Star",
-          color: "#fdb813",
-          texKey: "sun",
-          visualRadius: 4.0,
-          realRadiusKm: 696340,
-          a: 0, e: 0, i: 0, L: 0, wBar: 0, Omega: 0,
-          period: 1,
-          rotHours: 609.12,
-          tilt: 7.25,
-          distanceText: "0 AU (Center)",
-          periodText: "230 Million Yrs (Galactic)",
-          moons: []
-        },
-        {
-          id: "mercury",
-          name: "Mercury",
-          type: "Terrestrial Planet",
-          color: "#a8a29e",
-          texKey: "mercury",
-          visualRadius: 0.52,
-          realRadiusKm: 2439.7,
-          a: 0.387098,
-          e: 0.205630,
-          i: 7.005,
-          L: 252.251,
-          wBar: 77.456,
-          Omega: 48.331,
-          period: 87.969,
-          rotHours: 1407.6,
-          tilt: 0.03,
-          distanceText: "0.39 AU (57.9M km)",
-          periodText: "88.0 Earth days",
-          moons: []
-        },
-        {
-          id: "venus",
-          name: "Venus",
-          type: "Terrestrial Planet",
-          color: "#eab308",
-          texKey: "venus",
-          atmoColor: "#fbbf24",
-          visualRadius: 0.76,
-          realRadiusKm: 6051.8,
-          a: 0.723332,
-          e: 0.006772,
-          i: 3.39458,
-          L: 181.979,
-          wBar: 131.533,
-          Omega: 76.680,
-          period: 224.701,
-          rotHours: -5832.5,
-          tilt: 177.36,
-          distanceText: "0.72 AU (108.2M km)",
-          periodText: "224.7 Earth days",
-          moons: []
-        },
-        {
-          id: "earth",
-          name: "Earth",
-          type: "Terrestrial Planet",
-          color: "#3b82f6",
-          isEarth: true,
-          visualRadius: 0.82,
-          realRadiusKm: 6371.0,
-          a: 1.000000,
-          e: 0.016708,
-          i: 0.00005,
-          L: 100.464,
-          wBar: 102.947,
-          Omega: -11.260,
-          period: 365.256,
-          rotHours: 23.934,
-          tilt: 23.44,
-          distanceText: "1.00 AU (149.6M km)",
-          periodText: "365.26 Earth days",
-          moons: [
-            { name: "Moon", texKey: "moon", visualRadius: 0.24, dist: 1.9, period: 27.32, e: 0.0549, i: 5.14, color: "#cbd5e1" }
-          ]
-        },
-        {
-          id: "mars",
-          name: "Mars",
-          type: "Terrestrial Planet",
-          color: "#ef4444",
-          texKey: "mars",
-          atmoColor: "#f97316",
-          visualRadius: 0.62,
-          realRadiusKm: 3389.5,
-          a: 1.523679,
-          e: 0.0934,
-          i: 1.850,
-          L: 355.453,
-          wBar: 336.041,
-          Omega: 49.578,
-          period: 686.980,
-          rotHours: 24.623,
-          tilt: 25.19,
-          distanceText: "1.52 AU (227.9M km)",
-          periodText: "687.0 Earth days",
-          moons: [
-            { name: "Phobos", visualRadius: 0.09, dist: 1.1, period: 0.319, e: 0.015, i: 1.09, color: "#a8a29e" },
-            { name: "Deimos", visualRadius: 0.07, dist: 1.5, period: 1.263, e: 0.0003, i: 0.93, color: "#d6d3d1" }
-          ]
-        },
-        {
-          id: "ceres",
-          name: "Ceres",
-          type: "Dwarf Planet (Asteroid Belt)",
-          color: "#94a3b8",
-          texKey: "mercury",
-          visualRadius: 0.34,
-          realRadiusKm: 473,
-          a: 2.7675,
-          e: 0.0758,
-          i: 10.593,
-          L: 95.989,
-          wBar: 73.597,
-          Omega: 80.305,
-          period: 1681.6,
-          rotHours: 9.07,
-          tilt: 4.0,
-          distanceText: "2.77 AU (414M km)",
-          periodText: "4.60 Earth years",
-          moons: []
-        },
-        {
-          id: "jupiter",
-          name: "Jupiter",
-          type: "Gas Giant",
-          color: "#d97706",
-          texKey: "jupiter",
-          atmoColor: "#fed7aa",
-          visualRadius: 2.2,
-          realRadiusKm: 69911,
-          a: 5.2044,
-          e: 0.0489,
-          i: 1.303,
-          L: 34.404,
-          wBar: 14.753,
-          Omega: 100.556,
-          period: 4332.59,
-          rotHours: 9.925,
-          tilt: 3.13,
-          distanceText: "5.20 AU (778.5M km)",
-          periodText: "11.86 Earth years",
-          moons: [
-            { name: "Io", visualRadius: 0.18, dist: 2.9, period: 1.769, e: 0.004, i: 0.05, color: "#fde047" },
-            { name: "Europa", visualRadius: 0.16, dist: 3.4, period: 3.551, e: 0.009, i: 0.47, color: "#f8fafc" },
-            { name: "Ganymede", visualRadius: 0.24, dist: 4.0, period: 7.155, e: 0.001, i: 0.20, color: "#94a3b8" },
-            { name: "Callisto", visualRadius: 0.21, dist: 4.7, period: 16.689, e: 0.007, i: 0.19, color: "#64748b" }
-          ]
-        },
-        {
-          id: "saturn",
-          name: "Saturn",
-          type: "Gas Giant",
-          color: "#eab308",
-          texKey: "saturn",
-          atmoColor: "#fef08a",
-          hasRings: true,
-          visualRadius: 1.85,
-          realRadiusKm: 58232,
-          a: 9.5826,
-          e: 0.0565,
-          i: 2.485,
-          L: 49.944,
-          wBar: 92.431,
-          Omega: 113.715,
-          period: 10759.22,
-          rotHours: 10.7,
-          tilt: 26.73,
-          distanceText: "9.58 AU (1.43B km)",
-          periodText: "29.45 Earth years",
-          moons: [
-            { name: "Enceladus", visualRadius: 0.11, dist: 4.1, period: 1.37, e: 0.0047, i: 0.02, color: "#ffffff" },
-            { name: "Titan", visualRadius: 0.25, dist: 5.0, period: 15.945, e: 0.0288, i: 0.35, color: "#f59e0b" }
-          ]
-        },
-        {
-          id: "uranus",
-          name: "Uranus",
-          type: "Ice Giant",
-          color: "#22d3ee",
-          texKey: "uranus",
-          atmoColor: "#67e8f9",
-          visualRadius: 1.3,
-          realRadiusKm: 25362,
-          a: 19.2184,
-          e: 0.0463,
-          i: 0.773,
-          L: 313.232,
-          wBar: 170.964,
-          Omega: 74.229,
-          period: 30688.5,
-          rotHours: -17.24,
-          tilt: 97.77,
-          distanceText: "19.22 AU (2.87B km)",
-          periodText: "84.02 Earth years",
-          moons: [
-            { name: "Titania", visualRadius: 0.14, dist: 2.3, period: 8.706, e: 0.001, i: 0.34, color: "#cbd5e1" },
-            { name: "Oberon", visualRadius: 0.13, dist: 2.8, period: 13.463, e: 0.001, i: 0.06, color: "#94a3b8" }
-          ]
-        },
-        {
-          id: "neptune",
-          name: "Neptune",
-          type: "Ice Giant",
-          color: "#2563eb",
-          texKey: "neptune",
-          atmoColor: "#60a5fa",
-          visualRadius: 1.25,
-          realRadiusKm: 24622,
-          a: 30.11,
-          e: 0.0094,
-          i: 1.770,
-          L: 304.880,
-          wBar: 44.971,
-          Omega: 131.721,
-          period: 60195.0,
-          rotHours: 16.11,
-          tilt: 28.32,
-          distanceText: "30.11 AU (4.50B km)",
-          periodText: "164.8 Earth years",
-          moons: [
-            { name: "Triton", visualRadius: 0.17, dist: 2.4, period: -5.877, e: 0.000016, i: 156.8, color: "#e2e8f0" }
-          ]
-        },
-        {
-          id: "pluto",
-          name: "Pluto",
-          type: "Dwarf Planet (Kuiper Belt)",
-          color: "#d6d3d1",
-          texKey: "moon",
-          visualRadius: 0.36,
-          realRadiusKm: 1188.3,
-          a: 39.482,
-          e: 0.2488,
-          i: 17.16,
-          L: 238.929,
-          wBar: 224.067,
-          Omega: 110.299,
-          period: 90560.0,
-          rotHours: -153.3,
-          tilt: 122.53,
-          distanceText: "39.48 AU (5.91B km)",
-          periodText: "247.9 Earth years",
-          moons: [
-            { name: "Charon", visualRadius: 0.17, dist: 0.95, period: 6.387, e: 0.0002, i: 0.08, color: "#94a3b8" }
-          ]
+      function getBlockAt(x, y, z) {
+        if (Math.abs(x) > WORLD_LIMIT || Math.abs(z) > WORLD_LIMIT || y < 0 || y > 64) return 0;
+        const key = `${x},${y},${z}`;
+        if (worldModifications.has(key)) {
+          return worldModifications.get(key);
         }
+        const surfaceY = getTerrainHeight(x, z);
+        if (y === 0) return 3;
+        if (y < surfaceY - 3) return 3; // Stone
+        if (y < surfaceY) return 2;     // Dirt
+        if (y === surfaceY) {
+          return surfaceY <= 11 ? 8 : 1; // Sand near low valleys, Grass elsewhere
+        }
+        // Check deterministic trees
+        for (let tx = x - 2; tx <= x + 2; tx++) {
+          for (let tz = z - 2; tz <= z + 2; tz++) {
+            const th = getTerrainHeight(tx, tz);
+            if (th > 11 && hasTreeAt(tx, tz)) {
+              // Trunk
+              if (tx === x && tz === z && y > th && y <= th + 4) return 6;
+              // Canopy
+              if (y >= th + 3 && y <= th + 5 && Math.abs(tx - x) <= 1 && Math.abs(tz - z) <= 1) {
+                if (!(tx === x && tz === z && y <= th + 4)) return 7;
+              }
+            }
+          }
+        }
+        return 0;
+      }
+
+      function isSolidBlock(x, y, z) {
+        const id = getBlockAt(Math.floor(x), Math.floor(y), Math.floor(z));
+        return id !== 0 && BLOCK_TYPES[id] && BLOCK_TYPES[id].solid;
+      }
+
+      function buildChunk(cx, cz) {
+        const chunkKey = `${cx},${cz}`;
+        if (activeChunks.has(chunkKey)) {
+          scene.remove(activeChunks.get(chunkKey));
+        }
+
+        const group = new THREE.Group();
+        const buckets = {};
+        Object.keys(BLOCK_TYPES).forEach(id => (buckets[id] = []));
+
+        const startX = cx * CHUNK_SIZE;
+        const startZ = cz * CHUNK_SIZE;
+
+        for (let dx = 0; dx < CHUNK_SIZE; dx++) {
+          for (let dz = 0; dz < CHUNK_SIZE; dz++) {
+            const wx = startX + dx;
+            const wz = startZ + dz;
+            if (Math.abs(wx) > WORLD_LIMIT || Math.abs(wz) > WORLD_LIMIT) continue;
+
+            const maxY = getTerrainHeight(wx, wz) + 7;
+            for (let wy = 0; wy <= maxY; wy++) {
+              const id = getBlockAt(wx, wy, wz);
+              if (!id) continue;
+
+              // Cull completely hidden interior blocks for smooth 60 FPS
+              const exposed =
+                !isSolidBlock(wx + 1, wy, wz) ||
+                !isSolidBlock(wx - 1, wy, wz) ||
+                !isSolidBlock(wx, wy + 1, wz) ||
+                !isSolidBlock(wx, wy - 1, wz) ||
+                !isSolidBlock(wx, wy, wz + 1) ||
+                !isSolidBlock(wx, wy, wz - 1);
+
+              if (exposed) {
+                buckets[id].push([wx, wy, wz]);
+              }
+            }
+          }
+        }
+
+        // Use InstancedMesh per block type inside chunk for super high FPS
+        const dummy = new THREE.Object3D();
+        Object.keys(buckets).forEach(id => {
+          const list = buckets[id];
+          if (list.length === 0) return;
+          const inst = new THREE.InstancedMesh(boxGeo, BLOCK_MATERIALS[id], list.length);
+          for (let i = 0; i < list.length; i++) {
+            dummy.position.set(list[i][0] + 0.5, list[i][1] + 0.5, list[i][2] + 0.5);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
+          }
+          inst.instanceMatrix.needsUpdate = true;
+          group.add(inst);
+        });
+
+        scene.add(group);
+        activeChunks.set(chunkKey, group);
+      }
+
+      function setBlockAt(x, y, z, id) {
+        if (Math.abs(x) > WORLD_LIMIT || Math.abs(z) > WORLD_LIMIT || y < 1 || y > 63) return;
+        worldModifications.set(`${x},${y},${z}`, id);
+        const cx = Math.floor(x / CHUNK_SIZE);
+        const cz = Math.floor(z / CHUNK_SIZE);
+        buildChunk(cx, cz);
+
+        // Rebuild neighboring chunks if block is on a chunk border
+        const localX = ((x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+        const localZ = ((z % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+        if (localX === 0) buildChunk(cx - 1, cz);
+        if (localX === CHUNK_SIZE - 1) buildChunk(cx + 1, cz);
+        if (localZ === 0) buildChunk(cx, cz - 1);
+        if (localZ === CHUNK_SIZE - 1) buildChunk(cx, cz + 1);
+      }
+
+      let lastPlayerChunkX = null;
+      let lastPlayerChunkZ = null;
+
+      function updateChunksAround(px, pz, force = false) {
+        const pcx = Math.floor(px / CHUNK_SIZE);
+        const pcz = Math.floor(pz / CHUNK_SIZE);
+        if (!force && pcx === lastPlayerChunkX && pcz === lastPlayerChunkZ) return;
+
+        lastPlayerChunkX = pcx;
+        lastPlayerChunkZ = pcz;
+
+        const needed = new Set();
+        for (let dx = -RENDER_RADIUS; dx <= RENDER_RADIUS; dx++) {
+          for (let dz = -RENDER_RADIUS; dz <= RENDER_RADIUS; dz++) {
+            const cx = pcx + dx;
+            const cz = pcz + dz;
+            const key = `${cx},${cz}`;
+            needed.add(key);
+            if (!activeChunks.has(key)) {
+              buildChunk(cx, cz);
+            }
+          }
+        }
+
+        // Unload distant chunks
+        for (const [key, group] of activeChunks.entries()) {
+          if (!needed.has(key)) {
+            scene.remove(group);
+            activeChunks.delete(key);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. PLAYER CHARACTER MODEL (VISIBLE IN [P] F5 CAMERA VIEWS) & SKINS
+      // =========================================================================
+      const SKINS = [
+        { name: "Nerd Classic", shirt: "#06b6d4", pants: "#3b82f6", head: "#f1c27d" },
+        { name: "Redstone Pro", shirt: "#dc2626", pants: "#1e293b", head: "#e0ac69" },
+        { name: "Creeper Hoodie", shirt: "#22c55e", pants: "#15803d", head: "#86efac" },
+        { name: "Enderman Suit", shirt: "#18181b", pants: "#09090b", head: "#27272a" },
+        { name: "Golden Knight", shirt: "#eab308", pants: "#ca8a04", head: "#fde047" },
+        { name: "Diamond Armor", shirt: "#38bdf8", pants: "#0284c7", head: "#bae6fd" }
+      ];
+      let currentSkinIndex = 0;
+
+      const playerMesh = new THREE.Group();
+      const headMat = new THREE.MeshLambertMaterial({ color: SKINS[0].head });
+      const bodyMat = new THREE.MeshLambertMaterial({ color: SKINS[0].shirt });
+      const legMat = new THREE.MeshLambertMaterial({ color: SKINS[0].pants });
+
+      const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), headMat);
+      pHead.position.y = 1.55;
+      const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.28), bodyMat);
+      pBody.position.y = 0.95;
+      const pLeftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.24), legMat);
+      pLeftLeg.position.set(-0.13, 0.3, 0);
+      const pRightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.24), legMat);
+      pRightLeg.position.set(0.13, 0.3, 0);
+      const pLeftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), headMat);
+      pLeftArm.position.set(-0.36, 0.95, 0);
+      const pRightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.65, 0.22), headMat);
+      pRightArm.position.set(0.36, 0.95, 0);
+
+      playerMesh.add(pHead, pBody, pLeftLeg, pRightLeg, pLeftArm, pRightArm);
+      scene.add(playerMesh);
+
+      function applyPlayerSkin(idx) {
+        currentSkinIndex = idx;
+        const s = SKINS[idx];
+        headMat.color.set(s.head);
+        bodyMat.color.set(s.shirt);
+        legMat.color.set(s.pants);
+        document.querySelectorAll(".skin-option").forEach((el, i) => {
+          el.classList.toggle("active", i === idx);
+        });
+      }
+
+      // =========================================================================
+      // 5. ROAMING VOXEL MOBS (PIGS, SHEEP & CREEPERS)
+      // =========================================================================
+      const mobs = [];
+      const MOB_TYPES = [
+        { name: "Pig", bodyColor: 0xf472b6, headColor: 0xf9a8d4, hostile: false },
+        { name: "Sheep", bodyColor: 0xf8fafc, headColor: 0xe2e8f0, hostile: false },
+        { name: "Creeper", bodyColor: 0x22c55e, headColor: 0x16a34a, hostile: true }
       ];
 
-      // ============================================================================
-      // 5. KEPLER EQUATION SOLVER & 3D ORBITAL COORDINATE MATH
-      // ============================================================================
-      const DEG2RAD = Math.PI / 180;
-      const AU_TO_SCENE = 28;
+      function spawnMobs(centerX, centerZ, count = 10) {
+        mobs.forEach(m => scene.remove(m.group));
+        mobs.length = 0;
 
-      function solveKepler(M, e) {
-        let E = M;
-        for (let iter = 0; iter < 10; iter++) {
-          const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
-          E -= dE;
-          if (Math.abs(dE) < 1e-8) break;
-        }
-        return E;
-      }
+        for (let i = 0; i < count; i++) {
+          const def = MOB_TYPES[i % MOB_TYPES.length];
+          const group = new THREE.Group();
 
-      function getKeplerianPosition(body, daysSinceJ2000) {
-        if (body.a === 0) return new THREE.Vector3(0, 0, 0);
+          const bGeo = def.hostile ? new THREE.BoxGeometry(0.6, 1.1, 0.4) : new THREE.BoxGeometry(0.7, 0.6, 1.0);
+          const bMat = new THREE.MeshLambertMaterial({ color: def.bodyColor });
+          const body = new THREE.Mesh(bGeo, bMat);
+          body.position.y = def.hostile ? 0.85 : 0.6;
 
-        const n = (2 * Math.PI) / body.period;
-        const M0 = (body.L - body.wBar) * DEG2RAD;
-        const M = M0 + n * daysSinceJ2000;
+          const hGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+          const hMat = new THREE.MeshLambertMaterial({ color: def.headColor });
+          const head = new THREE.Mesh(hGeo, hMat);
+          head.position.set(0, def.hostile ? 1.65 : 0.85, def.hostile ? 0 : 0.6);
 
-        const E = solveKepler(M, body.e);
+          group.add(body, head);
 
-        const xv = body.a * (Math.cos(E) - body.e);
-        const yv = body.a * Math.sqrt(1 - body.e * body.e) * Math.sin(E);
+          const mx = centerX + (Math.random() - 0.5) * 34;
+          const mz = centerZ + (Math.random() - 0.5) * 34;
+          const my = getTerrainHeight(Math.floor(mx), Math.floor(mz)) + 1;
+          group.position.set(mx, my, mz);
 
-        const v = Math.atan2(yv, xv);
-        const r = Math.hypot(xv, yv);
-
-        const Omega = body.Omega * DEG2RAD;
-        const i = body.i * DEG2RAD;
-        const omega = (body.wBar - body.Omega) * DEG2RAD;
-
-        const xh = r * (Math.cos(Omega) * Math.cos(omega + v) - Math.sin(Omega) * Math.sin(omega + v) * Math.cos(i));
-        const yh = r * (Math.sin(Omega) * Math.cos(omega + v) + Math.cos(Omega) * Math.sin(omega + v) * Math.cos(i));
-        const zh = r * (Math.sin(omega + v) * Math.sin(i));
-
-        return new THREE.Vector3(xh * AU_TO_SCENE, zh * AU_TO_SCENE, -yh * AU_TO_SCENE);
-      }
-
-      // ============================================================================
-      // 6. BUILD SUN, PLANETS, RINGS, MOONS, GRADIENT ORBITS & ASTEROID BELT
-      // ============================================================================
-      const planetEntities = [];
-      const orbitLines = [];
-      const labelsContainer = document.getElementById("labels-container");
-      const planetNav = document.getElementById("planet-nav");
-
-      SOLAR_SYSTEM_DATA.forEach((data) => {
-        const group = new THREE.Group();
-        scene.add(group);
-
-        const tiltGroup = new THREE.Group();
-        tiltGroup.rotation.z = data.tilt * DEG2RAD;
-        group.add(tiltGroup);
-
-        let material;
-        if (data.id === "sun") {
-          material = new THREE.MeshBasicMaterial({
-            map: loadedTextures.sun,
-            color: 0xffe8a3
-          });
-        } else if (data.isEarth) {
-          material = createEarthDayNightMaterial(loadedTextures.earthDay, loadedTextures.earthNight);
-        } else {
-          material = new THREE.MeshStandardMaterial({
-            map: loadedTextures[data.texKey],
-            roughness: 0.78,
-            metalness: 0.04
+          scene.add(group);
+          mobs.push({
+            def,
+            group,
+            dir: Math.random() * Math.PI * 2,
+            timer: Math.random() * 3,
+            vy: 0
           });
         }
+        document.getElementById("hud-mobs").textContent = mobs.length;
+      }
 
-        const geometry = new THREE.SphereGeometry(data.visualRadius, 64, 64);
-        const mesh = new THREE.Mesh(geometry, material);
-        tiltGroup.add(mesh);
-
-        // Multi-layered Realistic Sun Corona
-        if (data.id === "sun") {
-          group.add(createGlowSprite("rgba(255, 195, 65, 0.85)", data.visualRadius * 5.2, 0.92));
-          group.add(createGlowSprite("rgba(255, 120, 20, 0.45)", data.visualRadius * 10.5, 0.55));
-        }
-
-        // Atmospheric Fresnel Glow Shell for Planets
-        if (data.atmoColor) {
-          const atmoMesh = createAtmosphereMesh(data.visualRadius, data.atmoColor, 0.42);
-          tiltGroup.add(atmoMesh);
-        }
-
-        // Saturn's Rings with 8K Alpha Map
-        if (data.hasRings) {
-          const innerR = data.visualRadius * 1.25;
-          const outerR = data.visualRadius * 2.42;
-          const ringGeo = new THREE.RingGeometry(innerR, outerR, 128);
-          const pos = ringGeo.attributes.position;
-          const uv = ringGeo.attributes.uv;
-          const v3 = new THREE.Vector3();
-          for (let idx = 0; idx < pos.count; idx++) {
-            v3.fromBufferAttribute(pos, idx);
-            const dist = v3.length();
-            const u = (dist - innerR) / (outerR - innerR);
-            uv.setXY(idx, u, 0.5);
+      function updateMobs(dt) {
+        mobs.forEach(m => {
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            m.timer = 1.5 + Math.random() * 3.5;
+            m.dir = Math.random() * Math.PI * 2;
+            if (Math.random() < 0.25) playSound("mob");
           }
-          const ringMat = new THREE.MeshStandardMaterial({
-            map: loadedTextures.saturnRing,
-            alphaMap: loadedTextures.saturnRing,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.94,
-            roughness: 0.75,
-            depthWrite: false
-          });
-          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-          ringMesh.rotation.x = Math.PI / 2;
-          tiltGroup.add(ringMesh);
-        }
 
-        // High-Precision Elliptical 3D Orbit Path with Vertex Color Gradient
-        let orbitLine = null;
-        const orbitSegments = 360;
-        if (data.a > 0) {
-          const points = [];
-          const colors = [];
-          const baseCol = new THREE.Color(data.color);
-          for (let s = 0; s <= orbitSegments; s++) {
-            const sampleDay = (s / orbitSegments) * data.period;
-            points.push(getKeplerianPosition(data, sampleDay));
-            colors.push(baseCol.r, baseCol.g, baseCol.b);
+          const speed = m.def.hostile ? 2.1 : 1.5;
+          const nx = m.group.position.x + Math.sin(m.dir) * speed * dt;
+          const nz = m.group.position.z + Math.cos(m.dir) * speed * dt;
+
+          // Keep mobs near player
+          if (Math.hypot(nx - player.x, nz - player.z) > 45) {
+            m.dir = Math.atan2(player.x - m.group.position.x, player.z - m.group.position.z);
           }
-          const orbitGeo = new THREE.BufferGeometry().setFromPoints(points);
-          orbitGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-          const orbitMat = new THREE.LineBasicMaterial({
-            vertexColors: true,
-            transparent: true,
-            opacity: 0.55
-          });
-          orbitLine = new THREE.Line(orbitGeo, orbitMat);
-          scene.add(orbitLine);
-          orbitLines.push(orbitLine);
-        }
 
-        // Moons (including 8K Moon texture on Earth's Moon!)
-        const moonMeshes = [];
-        data.moons.forEach((m) => {
-          const mGeo = new THREE.SphereGeometry(m.visualRadius, 32, 32);
-          const mMat = m.texKey
-            ? new THREE.MeshStandardMaterial({ map: loadedTextures[m.texKey], roughness: 0.92 })
-            : new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.9 });
-          const mMesh = new THREE.Mesh(mGeo, mMat);
-          group.add(mMesh);
-          moonMeshes.push({ mesh: mMesh, data: m });
-        });
-
-        // HTML Floating Label
-        const labelEl = document.createElement("div");
-        labelEl.className = "body-label";
-        labelEl.textContent = data.name;
-        labelsContainer.appendChild(labelEl);
-
-        // Navigation Button
-        const navBtn = document.createElement("button");
-        navBtn.innerHTML = `<span class="dot" style="background:${data.color}"></span>${data.name}`;
-        navBtn.onclick = () => focusOnBody(data.id);
-        planetNav.appendChild(navBtn);
-
-        planetEntities.push({
-          data,
-          group,
-          mesh,
-          orbitLine,
-          orbitSegments,
-          moonMeshes,
-          labelEl,
-          navBtn
-        });
-      });
-
-      // Main Asteroid Belt (Kepler's 3rd Law orbital velocities)
-      const asteroidCount = 1800;
-      const asteroidGeo = new THREE.BufferGeometry();
-      const asteroidPositions = new Float32Array(asteroidCount * 3);
-      const asteroidData = [];
-      for (let i = 0; i < asteroidCount; i++) {
-        const a = 2.15 + Math.random() * 1.12;
-        const angle = Math.random() * Math.PI * 2;
-        const inc = (Math.random() - 0.5) * 0.24;
-        const speed = (2 * Math.PI) / (Math.pow(a, 1.5) * 365.25);
-        asteroidData.push({ a: a * AU_TO_SCENE, angle, inc, speed });
-        asteroidPositions[i * 3] = Math.cos(angle) * a * AU_TO_SCENE;
-        asteroidPositions[i * 3 + 1] = Math.sin(inc) * a * AU_TO_SCENE;
-        asteroidPositions[i * 3 + 2] = Math.sin(angle) * a * AU_TO_SCENE;
-      }
-      asteroidGeo.setAttribute("position", new THREE.BufferAttribute(asteroidPositions, 3));
-      const asteroidBelt = new THREE.Points(
-        asteroidGeo,
-        new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.42, transparent: true, opacity: 0.62 })
-      );
-      scene.add(asteroidBelt);
-
-      // ============================================================================
-      // 7. SMOOTH CAMERA CONTROLS (MOUSE + TOUCH ORBIT / ZOOM / TRACKING)
-      // ============================================================================
-      let focusedEntity = planetEntities[0];
-      let targetCamRadius = 115;
-      let camRadius = 115;
-      let camTheta = 0.65;
-      let camPhi = 1.02;
-      let isDragging = false;
-      let prevMouse = { x: 0, y: 0 };
-      let pinchStartDist = 0;
-
-      function focusOnBody(id) {
-        const found = planetEntities.find((p) => p.data.id === id);
-        if (!found) return;
-        focusedEntity = found;
-
-        planetEntities.forEach((p) => p.navBtn.classList.remove("active"));
-        found.navBtn.classList.add("active");
-
-        targetCamRadius = Math.max(found.data.visualRadius * 4.8, id === "sun" ? 105 : 6.5);
-
-        const infoPanel = document.getElementById("info-panel");
-        document.getElementById("info-name").textContent = found.data.name;
-        document.getElementById("info-stats").innerHTML = `
-          <div class="stat-row"><span class="stat-label">Class</span><span class="stat-val">${found.data.type}</span></div>
-          <div class="stat-row"><span class="stat-label">Semi-Major Axis</span><span class="stat-val">${found.data.distanceText}</span></div>
-          <div class="stat-row"><span class="stat-label">Eccentricity</span><span class="stat-val">${found.data.e}</span></div>
-          <div class="stat-row"><span class="stat-label">Inclination</span><span class="stat-val">${found.data.i}°</span></div>
-          <div class="stat-row"><span class="stat-label">Orbital Period</span><span class="stat-val">${found.data.periodText}</span></div>
-          <div class="stat-row"><span class="stat-label">Axial Tilt</span><span class="stat-val">${found.data.tilt}°</span></div>
-        `;
-        infoPanel.style.display = "block";
-      }
-
-      document.getElementById("close-info").onclick = () => {
-        document.getElementById("info-panel").style.display = "none";
-      };
-
-      renderer.domElement.addEventListener("mousedown", (e) => {
-        isDragging = true;
-        prevMouse = { x: e.clientX, y: e.clientY };
-      });
-      window.addEventListener("mouseup", () => (isDragging = false));
-      window.addEventListener("mousemove", (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - prevMouse.x;
-        const dy = e.clientY - prevMouse.y;
-        camTheta -= dx * 0.006;
-        camPhi = THREE.MathUtils.clamp(camPhi - dy * 0.006, 0.08, Math.PI - 0.08);
-        prevMouse = { x: e.clientX, y: e.clientY };
-      });
-      renderer.domElement.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        targetCamRadius *= e.deltaY > 0 ? 1.12 : 0.89;
-        targetCamRadius = THREE.MathUtils.clamp(targetCamRadius, 1.4, 3400);
-      }, { passive: false });
-
-      renderer.domElement.addEventListener("touchstart", (e) => {
-        if (e.touches.length === 1) {
-          isDragging = true;
-          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        } else if (e.touches.length === 2) {
-          pinchStartDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-        }
-      });
-      renderer.domElement.addEventListener("touchmove", (e) => {
-        e.preventDefault();
-        if (e.touches.length === 1 && isDragging) {
-          const dx = e.touches[0].clientX - prevMouse.x;
-          const dy = e.touches[0].clientY - prevMouse.y;
-          camTheta -= dx * 0.007;
-          camPhi = THREE.MathUtils.clamp(camPhi - dy * 0.007, 0.08, Math.PI - 0.08);
-          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        } else if (e.touches.length === 2) {
-          const dist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
-          if (pinchStartDist > 0) {
-            targetCamRadius *= pinchStartDist / dist;
-            targetCamRadius = THREE.MathUtils.clamp(targetCamRadius, 1.4, 3400);
+          if (!isSolidBlock(nx, m.group.position.y + 0.3, nz)) {
+            m.group.position.x = nx;
+            m.group.position.z = nz;
+          } else if (isSolidBlock(nx, m.group.position.y + 0.3, nz) && !isSolidBlock(nx, m.group.position.y + 1.3, nz)) {
+            m.vy = 6.2; // Auto-jump 1-block ledges
           }
-          pinchStartDist = dist;
-        }
-      }, { passive: false });
-      renderer.domElement.addEventListener("touchend", () => {
-        isDragging = false;
-        pinchStartDist = 0;
-      });
 
-      // ============================================================================
-      // 8. HUD BUTTONS & TIME CONTROLS
-      // ============================================================================
-      let isPaused = false;
-      let daysPerSecond = 5.0;
-      let showOrbits = true;
-      let showLabels = true;
-      let realisticScale = false;
-
-      const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
-      let simDays = (Date.now() - J2000_MS) / 86400000;
-
-      const btnPause = document.getElementById("btn-pause");
-      btnPause.onclick = () => {
-        isPaused = !isPaused;
-        btnPause.textContent = isPaused ? "▶ Play" : "⏸ Pause";
-        btnPause.classList.toggle("active", isPaused);
-      };
-
-      const speedSlider = document.getElementById("speed-slider");
-      const speedVal = document.getElementById("speed-val");
-      speedSlider.oninput = () => {
-        const exp = parseFloat(speedSlider.value);
-        daysPerSecond = Math.sign(exp) * Math.pow(10, Math.abs(exp));
-        if (Math.abs(exp) < 0.05) daysPerSecond = 0;
-        speedVal.textContent = `${daysPerSecond.toFixed(1)} days/s`;
-      };
-
-      const btnOrbits = document.getElementById("btn-orbits");
-      btnOrbits.onclick = () => {
-        showOrbits = !showOrbits;
-        orbitLines.forEach((line) => (line.visible = showOrbits));
-        btnOrbits.textContent = `Orbits: ${showOrbits ? "ON" : "OFF"}`;
-        btnOrbits.classList.toggle("active", showOrbits);
-      };
-
-      const btnLabels = document.getElementById("btn-labels");
-      btnLabels.onclick = () => {
-        showLabels = !showLabels;
-        labelsContainer.style.display = showLabels ? "block" : "none";
-        btnLabels.textContent = `Labels: ${showLabels ? "ON" : "OFF"}`;
-        btnLabels.classList.toggle("active", showLabels);
-      };
-
-      const btnScale = document.getElementById("btn-scale");
-      btnScale.onclick = () => {
-        realisticScale = !realisticScale;
-        btnScale.textContent = `Scale: ${realisticScale ? "True Relative" : "Visual"}`;
-        btnScale.classList.toggle("active", realisticScale);
-
-        planetEntities.forEach((p) => {
-          if (realisticScale) {
-            const scaleFactor = (p.data.realRadiusKm / 6371) * 0.16;
-            const ratio = scaleFactor / p.data.visualRadius;
-            p.mesh.scale.setScalar(ratio);
+          m.group.rotation.y = m.dir;
+          m.vy -= 20 * dt;
+          const ny = m.group.position.y + m.vy * dt;
+          if (isSolidBlock(m.group.position.x, ny, m.group.position.z)) {
+            m.group.position.y = Math.floor(ny) + 1;
+            m.vy = 0;
           } else {
-            p.mesh.scale.setScalar(1);
+            m.group.position.y = ny;
           }
         });
+      }
+
+      // =========================================================================
+      // 6. BLOCK HIGHLIGHT WIREFRAME & RAYCASTING
+      // =========================================================================
+      const highlightMesh = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(1.006, 1.006, 1.006)),
+        new THREE.LineBasicMaterial({ color: 0x000000 })
+      );
+      highlightMesh.visible = false;
+      scene.add(highlightMesh);
+
+      function raycastVoxel(maxDist = 6.5) {
+        const origin = new THREE.Vector3(player.x, player.y + 1.62, player.z);
+        const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
+
+        let prevPos = null;
+        const step = 0.05;
+        for (let d = 0; d <= maxDist; d += step) {
+          const pt = origin.clone().addScaledVector(dir, d);
+          const bx = Math.floor(pt.x);
+          const by = Math.floor(pt.y);
+          const bz = Math.floor(pt.z);
+
+          const id = getBlockAt(bx, by, bz);
+          if (id !== 0) {
+            return { block: { x: bx, y: by, z: bz }, place: prevPos };
+          }
+          prevPos = { x: bx, y: by, z: bz };
+        }
+        return null;
+      }
+
+      // =========================================================================
+      // 7. GAME STATE, HOTBAR, CHAT, MENUS & CUSTOM KEYBINDS (P, ENTER, O, F, N)
+      // =========================================================================
+      let gameState = "MENU"; // "MENU", "PLAYING", "MODAL", "CHAT"
+      let gameMode = "SURVIVAL";
+      let cameraMode = 0; // 0 = 1st Person, 1 = F5 3rd Person Back, 2 = F5 3rd Person Front
+      let mouseSensitivity = 1.0;
+      let isNight = false;
+
+      const player = {
+        x: 0.5,
+        y: 22,
+        z: 0.5,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: 0,
+        pitch: 0,
+        onGround: false,
+        walkCycle: 0
       };
 
-      // ============================================================================
-      // 9. MAIN ANIMATION LOOP
-      // ============================================================================
+      const hotbarSlots = [1, 2, 3, 4, 5, 6, 8, 9, 10];
+      let selectedSlot = 0;
+
+      function renderHotbar() {
+        const hb = document.getElementById("hotbar");
+        hb.innerHTML = "";
+        hotbarSlots.forEach((blockId, idx) => {
+          const b = BLOCK_TYPES[blockId];
+          const slot = document.createElement("div");
+          slot.className = "hotbar-slot" + (idx === selectedSlot ? " selected" : "");
+          slot.innerHTML = `
+            <span class="slot-num">${idx + 1}</span>
+            <div class="slot-swatch" style="background:${b.swatch}"></div>
+            <span class="slot-count">${gameMode === "CREATIVE" ? "∞" : "64"}</span>
+          `;
+          slot.onclick = () => {
+            selectedSlot = idx;
+            renderHotbar();
+          };
+          hb.appendChild(slot);
+        });
+        document.getElementById("held-label").textContent = BLOCK_TYPES[hotbarSlots[selectedSlot]].name;
+      }
+
+      function addChatMessage(text, color = "#ffffff") {
+        const box = document.getElementById("chat-messages");
+        const div = document.createElement("div");
+        div.className = "chat-msg";
+        div.style.color = color;
+        div.textContent = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        while (box.children.length > 10) {
+          box.removeChild(box.firstChild);
+        }
+      }
+
+      function handleChatCommand(raw) {
+        const username = document.getElementById("opt-username").value || "BloxNerdPlayer";
+        if (!raw.startsWith("/")) {
+          addChatMessage(`<${username}> ${raw}`);
+          return;
+        }
+        const parts = raw.trim().split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+
+        if (cmd === "/help") {
+          addChatMessage("Commands: /tp <x> <z>, /time day|night, /gamemode survival|creative, /spawnmobs", "#ffffa0");
+        } else if (cmd === "/tp" && parts.length >= 3) {
+          const tx = THREE.MathUtils.clamp(parseFloat(parts[1]) || 0, -WORLD_LIMIT + 5, WORLD_LIMIT - 5);
+          const tz = THREE.MathUtils.clamp(parseFloat(parts[2]) || 0, -WORLD_LIMIT + 5, WORLD_LIMIT - 5);
+          player.x = tx + 0.5;
+          player.z = tz + 0.5;
+          player.y = getTerrainHeight(Math.floor(tx), Math.floor(tz)) + 2;
+          updateChunksAround(player.x, player.z, true);
+          addChatMessage(`Teleported to ${Math.floor(tx)}, ${Math.floor(tz)}`, "#4ade80");
+        } else if (cmd === "/time") {
+          isNight = parts[1] === "night";
+          applySkyTime();
+          addChatMessage(`Set time to ${isNight ? "Night" : "Day"}`, "#4ade80");
+        } else if (cmd === "/gamemode") {
+          gameMode = parts[1] === "creative" ? "CREATIVE" : "SURVIVAL";
+          document.getElementById("hud-mode").textContent = gameMode === "CREATIVE" ? "Creative" : "Survival";
+          document.getElementById("survival-bars").style.visibility = gameMode === "CREATIVE" ? "hidden" : "visible";
+          renderHotbar();
+          addChatMessage(`Game mode set to ${gameMode}`, "#4ade80");
+        } else if (cmd === "/spawnmobs") {
+          spawnMobs(player.x, player.z, 12);
+          addChatMessage("Spawned 12 nearby mobs!", "#4ade80");
+        } else {
+          addChatMessage("Unknown command. Type /help for commands.", "#f87171");
+        }
+      }
+
+      function applySkyTime() {
+        const skyHex = isNight ? 0x0b1021 : 0x78a7ff;
+        scene.background.setHex(skyHex);
+        scene.fog.color.setHex(skyHex);
+        ambientLight.intensity = isNight ? 0.25 : 0.65;
+        sunLight.intensity = isNight ? 0.2 : 0.85;
+      }
+
+      function cycleCameraView() {
+        cameraMode = (cameraMode + 1) % 3;
+        const names = ["1st Person", "F5 3rd Person (Back)", "F5 3rd Person (Front)"];
+        document.getElementById("hud-cam").textContent = names[cameraMode];
+        addChatMessage(`Camera View: ${names[cameraMode]}`, "#38bdf8");
+      }
+
+      // Modal Helpers
+      function openModal(modalId) {
+        gameState = "MODAL";
+        if (document.pointerLockElement) document.exitPointerLock();
+        document.getElementById("lock-banner").style.display = "none";
+        document.querySelectorAll(".modal-overlay").forEach(m => (m.style.display = "none"));
+        document.getElementById(modalId).style.display = "flex";
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll(".modal-overlay").forEach(m => (m.style.display = "none"));
+        if (document.getElementById("main-menu").style.display === "none") {
+          gameState = "PLAYING";
+          requestLockSafe();
+        } else {
+          gameState = "MENU";
+        }
+      }
+
+      function requestLockSafe() {
+        if (canvas.requestPointerLock) {
+          canvas.requestPointerLock();
+        }
+      }
+
+      document.addEventListener("pointerlockchange", () => {
+        const locked = document.pointerLockElement === canvas;
+        if (gameState === "PLAYING") {
+          document.getElementById("lock-banner").style.display = locked ? "none" : "block";
+        }
+      });
+
+      document.getElementById("lock-banner").onclick = () => requestLockSafe();
+
+      // Start Game Function
+      function startGame(mode) {
+        ensureAudio();
+        gameMode = mode;
+        document.getElementById("main-menu").style.display = "none";
+        document.getElementById("hud").style.display = "block";
+        document.getElementById("hud-mode").textContent = mode === "CREATIVE" ? "Creative" : "Survival";
+        document.getElementById("survival-bars").style.visibility = mode === "CREATIVE" ? "hidden" : "visible";
+
+        player.x = 0.5;
+        player.z = 0.5;
+        player.y = getTerrainHeight(0, 0) + 2;
+        player.vy = 0;
+
+        renderHotbar();
+        updateChunksAround(player.x, player.z, true);
+        spawnMobs(player.x, player.z, 10);
+
+        gameState = "PLAYING";
+        addChatMessage("Welcome to BloxNerd (50,000 x 50,000)! Type /help in chat.", "#ffffa0");
+        requestLockSafe();
+      }
+
+      document.getElementById("btn-play-survival").onclick = () => startGame("SURVIVAL");
+      document.getElementById("btn-play-creative").onclick = () => startGame("CREATIVE");
+      document.getElementById("btn-menu-options").onclick = () => openModal("modal-settings");
+      document.getElementById("btn-menu-custom").onclick = () => openModal("modal-custom");
+      document.getElementById("btn-close-settings").onclick = closeAllModals;
+      document.getElementById("btn-close-custom").onclick = closeAllModals;
+      document.getElementById("btn-close-inv").onclick = closeAllModals;
+
+      document.getElementById("btn-save-quit").onclick = () => {
+        document.querySelectorAll(".modal-overlay").forEach(m => (m.style.display = "none"));
+        document.getElementById("hud").style.display = "none";
+        document.getElementById("lock-banner").style.display = "none";
+        document.getElementById("main-menu").style.display = "flex";
+        gameState = "MENU";
+      };
+
+      // Settings Controls
+      document.getElementById("opt-fov").oninput = e => {
+        camera.fov = parseInt(e.target.value, 10);
+        camera.updateProjectionMatrix();
+        document.getElementById("val-fov").textContent = camera.fov;
+      };
+      document.getElementById("opt-render").oninput = e => {
+        RENDER_RADIUS = parseInt(e.target.value, 10);
+        document.getElementById("val-render").textContent = RENDER_RADIUS;
+        if (gameState !== "MENU") updateChunksAround(player.x, player.z, true);
+      };
+      document.getElementById("opt-sens").oninput = e => {
+        mouseSensitivity = parseFloat(e.target.value);
+        document.getElementById("val-sens").textContent = mouseSensitivity.toFixed(1);
+      };
+      document.getElementById("opt-vol").oninput = e => {
+        masterVolume = parseInt(e.target.value, 10) / 100;
+        document.getElementById("val-vol").textContent = `${e.target.value}%`;
+      };
+      document.getElementById("btn-toggle-time").onclick = () => {
+        isNight = !isNight;
+        applySkyTime();
+      };
+      document.getElementById("btn-toggle-cam").onclick = cycleCameraView;
+
+      // Populate Skin Customizer Grid
+      const skinGrid = document.getElementById("skin-grid");
+      SKINS.forEach((s, idx) => {
+        const div = document.createElement("div");
+        div.className = "skin-option" + (idx === 0 ? " active" : "");
+        div.innerHTML = `
+          <div class="skin-preview-box" style="background: linear-gradient(to bottom, ${s.head} 35%, ${s.shirt} 35%, ${s.shirt} 70%, ${s.pants} 70%);"></div>
+          <div style="font-size:12px;">${s.name}</div>
+        `;
+        div.onclick = () => applyPlayerSkin(idx);
+        skinGrid.appendChild(div);
+      });
+
+      // Populate Block Selection Grid
+      const blockGrid = document.getElementById("block-grid");
+      Object.keys(BLOCK_TYPES).forEach(idStr => {
+        const id = parseInt(idStr, 10);
+        const b = BLOCK_TYPES[id];
+        const div = document.createElement("div");
+        div.className = "block-item";
+        div.innerHTML = `
+          <div style="width:28px; height:28px; background:${b.swatch}; margin:0 auto 5px; border:2px solid #000;"></div>
+          <div>${b.name}</div>
+        `;
+        div.onclick = () => {
+          hotbarSlots[selectedSlot] = id;
+          renderHotbar();
+          closeAllModals();
+        };
+        blockGrid.appendChild(div);
+      });
+
+      // =========================================================================
+      // 8. KEYBOARD, MOUSE & TOUCH INPUT HANDLERS
+      // =========================================================================
+      const keys = {};
+      const chatInput = document.getElementById("chat-input");
+
+      window.addEventListener("keydown", e => {
+        const code = e.code;
+
+        // Chat Input Mode
+        if (gameState === "CHAT") {
+          if (code === "Enter") {
+            e.preventDefault();
+            const msg = chatInput.value.trim();
+            if (msg) handleChatCommand(msg);
+            chatInput.value = "";
+            chatInput.style.display = "none";
+            gameState = "PLAYING";
+            requestLockSafe();
+          } else if (code === "Escape") {
+            chatInput.value = "";
+            chatInput.style.display = "none";
+            gameState = "PLAYING";
+            requestLockSafe();
+          }
+          return;
+        }
+
+        // Custom Hotkeys requested by user:
+        // P -> F5 Camera View
+        if (code === "KeyP" && gameState === "PLAYING") {
+          e.preventDefault();
+          cycleCameraView();
+          return;
+        }
+
+        // Enter -> Open Chat
+        if (code === "Enter" && gameState === "PLAYING") {
+          e.preventDefault();
+          gameState = "CHAT";
+          if (document.pointerLockElement) document.exitPointerLock();
+          document.getElementById("lock-banner").style.display = "none";
+          chatInput.style.display = "block";
+          chatInput.focus();
+          return;
+        }
+
+        // O or F -> Settings / Options Menu
+        if (code === "KeyO" || code === "KeyF") {
+          e.preventDefault();
+          if (document.getElementById("modal-settings").style.display === "flex") {
+            closeAllModals();
+          } else {
+            openModal("modal-settings");
+          }
+          return;
+        }
+
+        // N -> Customization Menu
+        if (code === "KeyN") {
+          e.preventDefault();
+          if (document.getElementById("modal-custom").style.display === "flex") {
+            closeAllModals();
+          } else {
+            openModal("modal-custom");
+          }
+          return;
+        }
+
+        // E -> Block Inventory
+        if (code === "KeyE" && (gameState === "PLAYING" || document.getElementById("modal-inventory").style.display === "flex")) {
+          e.preventDefault();
+          if (document.getElementById("modal-inventory").style.display === "flex") {
+            closeAllModals();
+          } else {
+            openModal("modal-inventory");
+          }
+          return;
+        }
+
+        // Number keys 1-9 for Hotbar
+        if (code.startsWith("Digit") && gameState === "PLAYING") {
+          const num = parseInt(code.replace("Digit", ""), 10);
+          if (num >= 1 && num <= 9) {
+            selectedSlot = num - 1;
+            renderHotbar();
+          }
+        }
+
+        keys[code] = true;
+      });
+
+      window.addEventListener("keyup", e => {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener("mousemove", e => {
+        if (gameState !== "PLAYING" || document.pointerLockElement !== canvas) return;
+        player.yaw -= e.movementX * 0.0022 * mouseSensitivity;
+        player.pitch = THREE.MathUtils.clamp(
+          player.pitch - e.movementY * 0.0022 * mouseSensitivity,
+          -Math.PI / 2 + 0.02,
+          Math.PI / 2 - 0.02
+        );
+      });
+
+      window.addEventListener("wheel", e => {
+        if (gameState !== "PLAYING") return;
+        selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : 8)) % 9;
+        renderHotbar();
+      });
+
+      function performBreakBlock() {
+        const hit = raycastVoxel();
+        if (hit && hit.block) {
+          setBlockAt(hit.block.x, hit.block.y, hit.block.z, 0);
+          playSound("break");
+        }
+      }
+
+      function performPlaceBlock() {
+        const hit = raycastVoxel();
+        if (hit && hit.place) {
+          const { x, y, z } = hit.place;
+          // Prevent placing block inside player's body
+          const overlapsPlayer =
+            Math.abs(x + 0.5 - player.x) < 0.72 &&
+            Math.abs(z + 0.5 - player.z) < 0.72 &&
+            y >= Math.floor(player.y) &&
+            y <= Math.floor(player.y + 1.75);
+          if (!overlapsPlayer) {
+            setBlockAt(x, y, z, hotbarSlots[selectedSlot]);
+            playSound("place");
+          }
+        }
+      }
+
+      canvas.addEventListener("mousedown", e => {
+        if (gameState !== "PLAYING") return;
+        if (document.pointerLockElement !== canvas) {
+          requestLockSafe();
+          return;
+        }
+        if (e.button === 0) performBreakBlock();
+        if (e.button === 2) performPlaceBlock();
+      });
+
+      window.addEventListener("contextmenu", e => e.preventDefault());
+
+      // Touch Controls Support for Mobile Browsers
+      if ("ontouchstart" in window) {
+        document.getElementById("mobile-controls").style.display = "block";
+        const bindTouch = (id, keyCode) => {
+          const el = document.getElementById(id);
+          el.addEventListener("touchstart", e => { e.preventDefault(); keys[keyCode] = true; });
+          el.addEventListener("touchend", e => { e.preventDefault(); keys[keyCode] = false; });
+        };
+        bindTouch("m-up", "KeyW");
+        bindTouch("m-down", "KeyS");
+        bindTouch("m-left", "KeyA");
+        bindTouch("m-right", "KeyD");
+        bindTouch("m-jump", "Space");
+        document.getElementById("m-break").addEventListener("touchstart", e => { e.preventDefault(); performBreakBlock(); });
+        document.getElementById("m-place").addEventListener("touchstart", e => { e.preventDefault(); performPlaceBlock(); });
+        document.getElementById("m-f5").addEventListener("touchstart", e => { e.preventDefault(); cycleCameraView(); });
+      }
+
+      // =========================================================================
+      // 9. PHYSICS, COLLISION & MAIN 60FPS GAME LOOP
+      // =========================================================================
+      function collidesAt(nx, ny, nz) {
+        const hw = 0.3;
+        const heights = [0.05, 0.9, 1.7];
+        for (const h of heights) {
+          if (
+            isSolidBlock(nx - hw, ny + h, nz - hw) ||
+            isSolidBlock(nx + hw, ny + h, nz - hw) ||
+            isSolidBlock(nx - hw, ny + h, nz + hw) ||
+            isSolidBlock(nx + hw, ny + h, nz + hw)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Preload initial panorama terrain around spawn so Main Menu has a live 3D background!
+      updateChunksAround(0, 0, true);
+
       let lastTime = performance.now();
-      const simDateEl = document.getElementById("sim-date");
-      const smoothedLookTarget = new THREE.Vector3(0, 0, 0);
+      let stepTimer = 0;
 
       function animate(now) {
         requestAnimationFrame(animate);
-
-        const dt = Math.min((now - lastTime) / 1000, 0.1);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
-        if (!isPaused) {
-          simDays += daysPerSecond * dt;
+        // Live rotating panorama camera while on Main Menu
+        if (gameState === "MENU") {
+          const angle = now * 0.00018;
+          camera.position.set(Math.cos(angle) * 18, 26, Math.sin(angle) * 18);
+          camera.lookAt(0, 15, 0);
+          playerMesh.visible = false;
+          highlightMesh.visible = false;
+          renderer.render(scene, camera);
+          return;
         }
 
-        const currentSimDate = new Date(J2000_MS + simDays * 86400000);
-        simDateEl.textContent = currentSimDate.toUTCString().slice(0, 16);
+        // Player Movement & Physics
+        const forward = (keys["KeyW"] ? 1 : 0) - (keys["KeyS"] ? 1 : 0);
+        const strafe = (keys["KeyD"] ? 1 : 0) - (keys["KeyA"] ? 1 : 0);
+        const sprinting = keys["ShiftLeft"] || keys["ShiftRight"];
+        const moveSpeed = (gameMode === "CREATIVE" ? 11.5 : 5.4) * (sprinting ? 1.45 : 1.0);
 
-        // Update Planets, Directional Orbit Gradients & Moons
-        planetEntities.forEach((entity) => {
-          const { data, group, mesh, orbitLine, orbitSegments, moonMeshes, labelEl } = entity;
+        const sinY = Math.sin(player.yaw);
+        const cosY = Math.cos(player.yaw);
 
-          const pos = getKeplerianPosition(data, simDays);
-          group.position.copy(pos);
+        let wishX = (-sinY * forward + cosY * strafe);
+        let wishZ = (-cosY * forward - sinY * strafe);
+        const len = Math.hypot(wishX, wishZ);
+        if (len > 0.001) {
+          wishX = (wishX / len) * moveSpeed;
+          wishZ = (wishZ / len) * moveSpeed;
+        }
 
-          const rotDays = data.rotHours / 24;
-          mesh.rotation.y = (simDays / rotDays) * Math.PI * 2;
-
-          // Update directional orbital trail brightness so the planet's current position glows brightest
-          if (orbitLine && showOrbits) {
-            const colorAttr = orbitLine.geometry.attributes.color;
-            const baseCol = new THREE.Color(data.color);
-            const currentPhase = (((simDays % data.period) + data.period) % data.period) / data.period;
-
-            for (let s = 0; s <= orbitSegments; s++) {
-              const segPhase = s / orbitSegments;
-              let trailDist = currentPhase - segPhase;
-              if (trailDist < 0) trailDist += 1.0;
-              // Bright head right behind the planet, smoothly fading along the orbit
-              const brightness = 0.25 + 0.95 * Math.pow(1.0 - trailDist, 2.2);
-              colorAttr.setXYZ(s, baseCol.r * brightness, baseCol.g * brightness, baseCol.b * brightness);
-            }
-            colorAttr.needsUpdate = true;
+        if (gameState === "PLAYING") {
+          // Horizontal X collision
+          const nextX = THREE.MathUtils.clamp(player.x + wishX * dt, -WORLD_LIMIT + 1, WORLD_LIMIT - 1);
+          if (!collidesAt(nextX, player.y, player.z)) {
+            player.x = nextX;
           }
 
-          // Update Moons
-          moonMeshes.forEach((mObj) => {
-            const m = mObj.data;
-            const mAngle = ((simDays / m.period) * Math.PI * 2) % (Math.PI * 2);
-            const incRad = m.i * DEG2RAD;
-            const mx = Math.cos(mAngle) * m.dist;
-            const mz = Math.sin(mAngle) * m.dist;
-            mObj.mesh.position.set(mx, Math.sin(mAngle) * Math.sin(incRad) * m.dist, mz);
-            mObj.mesh.rotation.y = mAngle;
-          });
+          // Horizontal Z collision
+          const nextZ = THREE.MathUtils.clamp(player.z + wishZ * dt, -WORLD_LIMIT + 1, WORLD_LIMIT - 1);
+          if (!collidesAt(player.x, player.y, nextZ)) {
+            player.z = nextZ;
+          }
 
-          // Project 3D position to 2D Screen for floating labels
-          if (showLabels) {
-            const tempV = pos.clone();
-            tempV.y += data.visualRadius * 1.15;
-            tempV.project(camera);
+          // Vertical movement (Creative flight vs Survival gravity)
+          if (gameMode === "CREATIVE") {
+            const flyV = (keys["Space"] ? 8.5 : 0) - (keys["KeyC"] ? 8.5 : 0);
+            const nextY = THREE.MathUtils.clamp(player.y + flyV * dt, 1, 62);
+            if (!collidesAt(player.x, nextY, player.z)) {
+              player.y = nextY;
+            }
+          } else {
+            if (keys["Space"] && player.onGround) {
+              player.vy = 8.4;
+              player.onGround = false;
+            }
+            player.vy -= 24.0 * dt;
+            const nextY = player.y + player.vy * dt;
 
-            if (tempV.z < 1) {
-              const x = (tempV.x * 0.5 + 0.5) * container.clientWidth;
-              const y = (tempV.y * -0.5 + 0.5) * container.clientHeight;
-              labelEl.style.display = "block";
-              labelEl.style.left = `${x}px`;
-              labelEl.style.top = `${y}px`;
+            if (collidesAt(player.x, nextY, player.z)) {
+              if (player.vy < 0) {
+                player.y = Math.floor(nextY) + 1;
+                player.onGround = true;
+              }
+              player.vy = 0;
             } else {
-              labelEl.style.display = "none";
+              player.y = nextY;
+              player.onGround = false;
             }
           }
-        });
 
-        // Update Asteroid Belt
-        const posAttr = asteroidBelt.geometry.attributes.position;
-        for (let i = 0; i < asteroidCount; i++) {
-          const ast = asteroidData[i];
-          const curAngle = ast.angle + ast.speed * simDays;
-          posAttr.setXYZ(
-            i,
-            Math.cos(curAngle) * ast.a,
-            Math.sin(ast.inc) * ast.a,
-            Math.sin(curAngle) * ast.a
-          );
+          // Footstep audio & limb animation
+          if (len > 0.01 && (player.onGround || gameMode === "CREATIVE")) {
+            player.walkCycle += dt * 11;
+            stepTimer -= dt;
+            if (stepTimer <= 0) {
+              playSound("step");
+              stepTimer = sprinting ? 0.28 : 0.38;
+            }
+          } else {
+            player.walkCycle = 0;
+          }
         }
-        posAttr.needsUpdate = true;
 
-        // Smooth camera zoom and tracking interpolation
-        camRadius += (targetCamRadius - camRadius) * Math.min(1, dt * 8);
-        const targetPos = focusedEntity ? focusedEntity.group.position : new THREE.Vector3(0, 0, 0);
-        smoothedLookTarget.lerp(targetPos, Math.min(1, dt * 10));
+        // Update 3D Player Avatar & Limb Swing
+        playerMesh.position.set(player.x, player.y, player.z);
+        playerMesh.rotation.y = player.yaw + Math.PI;
+        pHead.rotation.x = -player.pitch;
+        const swing = Math.sin(player.walkCycle) * 0.6;
+        pLeftLeg.rotation.x = swing;
+        pRightLeg.rotation.x = -swing;
+        pLeftArm.rotation.x = -swing;
+        pRightArm.rotation.x = swing;
 
-        camera.position.x = smoothedLookTarget.x + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
-        camera.position.y = smoothedLookTarget.y + camRadius * Math.cos(camPhi);
-        camera.position.z = smoothedLookTarget.z + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
-        camera.lookAt(smoothedLookTarget);
+        // Camera Positioning: 1st Person vs [P] F5 3rd Person Views
+        const eyePos = new THREE.Vector3(player.x, player.y + 1.62, player.z);
+        if (cameraMode === 0) {
+          playerMesh.visible = false;
+          camera.position.copy(eyePos);
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = player.yaw;
+          camera.rotation.x = player.pitch;
+        } else if (cameraMode === 1) {
+          // F5 Back View
+          playerMesh.visible = true;
+          const backVec = new THREE.Vector3(0, 0.4, 4.2).applyEuler(new THREE.Euler(player.pitch * 0.6, player.yaw, 0, "YXZ"));
+          camera.position.copy(eyePos).add(backVec);
+          camera.lookAt(eyePos);
+        } else {
+          // F5 Front View
+          playerMesh.visible = true;
+          const frontVec = new THREE.Vector3(0, 0.3, -4.2).applyEuler(new THREE.Euler(-player.pitch * 0.4, player.yaw, 0, "YXZ"));
+          camera.position.copy(eyePos).add(frontVec);
+          camera.lookAt(eyePos);
+        }
+
+        // Update targeted block outline
+        const hit = raycastVoxel();
+        if (hit && hit.block && gameState === "PLAYING") {
+          highlightMesh.visible = true;
+          highlightMesh.position.set(hit.block.x + 0.5, hit.block.y + 0.5, hit.block.z + 0.5);
+        } else {
+          highlightMesh.visible = false;
+        }
+
+        // Stream 50,000 x 50,000 chunks & update roaming mobs
+        updateChunksAround(player.x, player.z, false);
+        updateMobs(dt);
+
+        // Update HUD Coordinates
+        document.getElementById("hud-coords").textContent =
+          `${Math.floor(player.x)} / ${Math.floor(player.y)} / ${Math.floor(player.z)}`;
 
         renderer.render(scene, camera);
       }
 
-      focusOnBody("sun");
       animate(performance.now());
     };
   </script>
