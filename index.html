@@ -1,448 +1,1665 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apex GT-R | Pure HTML5 Racer</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      overflow: hidden;
-      background: #111622;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      user-select: none;
-    }
-    canvas { display: block; }
-    #hud {
-      position: absolute; top: 20px; left: 20px; color: #fff;
-      background: rgba(15, 20, 35, 0.8); padding: 15px 22px;
-      border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(8px); pointer-events: none;
-    }
-    #hud h1 { font-size: 16px; letter-spacing: 1.5px; color: #00f0ff; margin-bottom: 4px; }
-    #speedometer { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    #speedometer span { font-size: 14px; font-weight: 400; color: #aaa; }
-    #horn-badge {
-      display: inline-block; margin-top: 8px; padding: 3px 10px;
-      border-radius: 20px; background: #ff3b30; color: #fff;
-      font-size: 12px; font-weight: bold; opacity: 0; transition: opacity 0.1s;
-    }
-    #controls {
-      position: absolute; bottom: 20px; left: 20px; color: #ccc;
-      background: rgba(15, 20, 35, 0.75); padding: 10px 16px;
-      border-radius: 8px; font-size: 13px; pointer-events: none;
-    }
-    kbd {
-      background: #222a42; padding: 2px 7px; border-radius: 4px;
-      border: 1px solid #445; color: #fff; font-weight: bold;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Web Edition - Combat Update</title>
+    <!-- Three.js from allowed CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Retro pixel font from Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Press Start 2P', monospace;
+            background-color: #1a1a1a;
+            color: #ffffff;
+        }
+
+        #game-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+        }
+
+        /* --- MAIN MENU OVERLAY --- */
+        #main-menu {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(18, 22, 16, 0.72);
+            backdrop-filter: blur(4px);
+            padding: 20px;
+            text-align: center;
+        }
+
+        .mc-logo-container {
+            margin-bottom: 36px;
+            position: relative;
+        }
+
+        .mc-title {
+            font-size: clamp(28px, 6vw, 62px);
+            color: #d8d8d8;
+            text-shadow: 0 5px 0 #3f3f3f, 0 8px 16px rgba(0,0,0,0.85);
+            letter-spacing: 3px;
+            line-height: 1.2;
+        }
+
+        .mc-subtitle {
+            font-size: clamp(11px, 2vw, 16px);
+            color: #ffff55;
+            text-shadow: 2px 2px 0 #3f3f00;
+            margin-top: 10px;
+            animation: splashBounce 1.4s infinite ease-in-out;
+        }
+
+        @keyframes splashBounce {
+            0%, 100% { transform: scale(1) rotate(-3deg); }
+            50% { transform: scale(1.08) rotate(-3deg); }
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .mc-btn {
+            background: #727272;
+            border: 3px solid #000000;
+            box-shadow: inset 3px 3px 0 #a8a8a8, inset -3px -3px 0 #484848;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(12px, 2vw, 15px);
+            padding: 16px 20px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #2a2a2a;
+            transition: transform 0.05s, background 0.1s;
+        }
+
+        .mc-btn:hover {
+            background: #7c89b8;
+            box-shadow: inset 3px 3px 0 #b8c6ff, inset -3px -3px 0 #4a547a;
+            color: #ffffa0;
+        }
+
+        .mc-btn:active {
+            transform: translateY(2px);
+        }
+
+        .controls-panel {
+            margin-top: 28px;
+            background: rgba(0, 0, 0, 0.72);
+            border: 2px solid #555;
+            padding: 16px;
+            max-width: 520px;
+            width: 100%;
+            font-size: 10px;
+            line-height: 1.9;
+            color: #cccccc;
+            text-align: left;
+        }
+
+        .controls-panel span {
+            color: #55ff55;
+        }
+
+        /* --- IN-GAME HUD --- */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* Crosshair + 1.9+ Attack Cooldown Indicator */
+        #crosshair-wrapper {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #crosshair {
+            width: 18px;
+            height: 18px;
+            position: relative;
+        }
+
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            mix-blend-mode: difference;
+        }
+
+        #crosshair::before {
+            top: 8px;
+            left: 0;
+            width: 18px;
+            height: 2px;
+        }
+
+        #crosshair::after {
+            top: 0;
+            left: 8px;
+            width: 2px;
+            height: 18px;
+        }
+
+        /* Combat Update Cooldown Bar directly under Crosshair */
+        #attack-cooldown-container {
+            width: 34px;
+            height: 5px;
+            background: rgba(0, 0, 0, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        #attack-cooldown-fill {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+        }
+
+        /* Top Status Bar */
+        #top-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            font-size: 10px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .status-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            line-height: 1.7;
+        }
+
+        #pause-btn-hud {
+            pointer-events: auto;
+            padding: 8px 12px;
+            font-size: 10px;
+        }
+
+        /* Combat Feedback Banner (Crit / Sweep) */
+        #combat-popup {
+            position: fixed;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 13px;
+            color: #ffaa00;
+            text-shadow: 2px 2px 0 #000;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+
+        /* Bottom Hotbar & Hearts */
+        #bottom-hud {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #stats-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 4px;
+            font-size: 11px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        #hearts-display {
+            color: #ff3b3b;
+            letter-spacing: 2px;
+        }
+
+        #shield-status {
+            color: #66ccff;
+        }
+
+        #hotbar {
+            display: flex;
+            background: rgba(20, 20, 20, 0.85);
+            border: 3px solid #111;
+            padding: 3px;
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .hotbar-slot {
+            width: clamp(44px, 8vw, 54px);
+            height: clamp(44px, 8vw, 54px);
+            background: #585858;
+            border: 3px solid #303030;
+            box-shadow: inset 2px 2px 0 #262626, inset -2px -2px 0 #8a8a8a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .hotbar-slot.active {
+            border-color: #ffffff;
+            background: #767676;
+            transform: scale(1.06);
+            z-index: 2;
+        }
+
+        .slot-icon {
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .slot-label {
+            font-size: 7px;
+            margin-top: 4px;
+            color: #eee;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .slot-count {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 8px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* Mobile Touch Controls */
+        #mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 85px;
+            left: 16px;
+            right: 16px;
+            justify-content: space-between;
+            z-index: 60;
+            pointer-events: none;
+        }
+
+        @media (pointer: coarse) {
+            #mobile-controls {
+                display: flex;
+            }
+        }
+
+        .touch-group {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(2, 46px);
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .touch-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            background: rgba(255, 255, 255, 0.22);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .touch-btn:active {
+            background: rgba(255, 255, 255, 0.45);
+        }
+    </style>
 </head>
 <body>
-  <div id="hud">
-    <h1>APEX GT-R // PURE HTML5</h1>
-    <div id="speedometer">0 <span>KM/H</span></div>
-    <div id="horn-badge">📣 BEEP BEEP!</div>
-  </div>
-  <div id="controls">
-    <kbd>W</kbd> Gas &nbsp;|&nbsp;
-    <kbd>S</kbd> Brake / Reverse &nbsp;|&nbsp;
-    <kbd>A</kbd> <kbd>D</kbd> Steer &nbsp;|&nbsp;
-    <kbd>H</kbd> Horn
-  </div>
-  <canvas id="gameCanvas"></canvas>
 
-  <script>
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const speedEl = document.getElementById('speedometer');
-    const hornBadge = document.getElementById('horn-badge');
+    <!-- 3D WebGL Canvas -->
+    <canvas id="game-canvas"></canvas>
 
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
+    <!-- MAIN MENU -->
+    <div id="main-menu">
+        <div class="mc-logo-container">
+            <h1 class="mc-title">MINECRAFT</h1>
+            <div class="mc-subtitle">COMBAT UPDATE EDITION!</div>
+        </div>
 
-    // --- WEB AUDIO CAR HORN ---
-    let audioCtx = null;
-    let hornActive = false;
-    let osc1 = null, osc2 = null, hornGain = null;
+        <div class="menu-buttons">
+            <button class="mc-btn" id="btn-play">Singleplayer</button>
+            <button class="mc-btn" id="btn-new-world">Generate New Seed</button>
+            <button class="mc-btn" id="btn-toggle-sound">Audio: ON</button>
+        </div>
 
-    function startHorn() {
-      if (hornActive) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+        <div class="controls-panel">
+            <div><span>[WASD]</span> Move &nbsp;|&nbsp; <span>[SPACE]</span> Jump/Swim &nbsp;|&nbsp; <span>[SHIFT]</span> Sprint</div>
+            <div><span>[LEFT CLICK]</span> Attack / Mine (Wait for Cooldown Bar!)</div>
+            <div><span>[RIGHT CLICK]</span> Place Block / Raise Shield (Off-hand)</div>
+            <div><span>[1-7]</span> Hotbar &nbsp;|&nbsp; <span>JUMP + HIT</span> = Critical Hit (1.5x DMG)</div>
+        </div>
+    </div>
 
-      hornActive = true;
-      hornBadge.style.opacity = '1';
+    <!-- IN-GAME HUD -->
+    <div id="hud">
+        <div id="top-bar">
+            <div class="status-box" id="debug-info">
+                XYZ: 0 / 0 / 0<br>
+                Mobs: Pigs &amp; Cows
+            </div>
+            <button class="mc-btn" id="pause-btn-hud">Menu [ESC]</button>
+        </div>
 
-      osc1 = audioCtx.createOscillator();
-      osc2 = audioCtx.createOscillator();
-      hornGain = audioCtx.createGain();
+        <div id="combat-popup">CRITICAL HIT!</div>
 
-      osc1.type = 'sawtooth';
-      osc2.type = 'sawtooth';
-      osc1.frequency.setValueAtTime(410, audioCtx.currentTime);
-      osc2.frequency.setValueAtTime(515, audioCtx.currentTime);
-      hornGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        <div id="crosshair-wrapper">
+            <div id="crosshair"></div>
+            <div id="attack-cooldown-container">
+                <div id="attack-cooldown-fill"></div>
+            </div>
+        </div>
 
-      osc1.connect(hornGain);
-      osc2.connect(hornGain);
-      hornGain.connect(audioCtx.destination);
+        <!-- Mobile Controls -->
+        <div id="mobile-controls">
+            <div class="touch-group">
+                <div></div>
+                <button class="touch-btn" data-key="KeyW">W</button>
+                <div></div>
+                <button class="touch-btn" data-key="KeyA">A</button>
+                <button class="touch-btn" data-key="KeyS">S</button>
+                <button class="touch-btn" data-key="KeyD">D</button>
+            </div>
+            <div class="touch-actions">
+                <button class="touch-btn" id="touch-jump">JUMP</button>
+                <button class="touch-btn" id="touch-hit">HIT</button>
+                <button class="touch-btn" id="touch-place">USE</button>
+            </div>
+        </div>
 
-      osc1.start();
-      osc2.start();
-    }
+        <div id="bottom-hud">
+            <div id="stats-row">
+                <div id="hearts-display">♥♥♥♥♥♥♥♥♥♥</div>
+                <div id="shield-status">🛡️ Ready (RMB)</div>
+            </div>
+            <div id="hotbar">
+                <div class="hotbar-slot active" data-slot="0">
+                    <div class="slot-icon">🗡️</div>
+                    <div class="slot-label">Sword</div>
+                </div>
+                <div class="hotbar-slot" data-slot="1">
+                    <div class="slot-icon">🪓</div>
+                    <div class="slot-label">Axe</div>
+                </div>
+                <div class="hotbar-slot" data-slot="2">
+                    <div class="slot-icon">🟩</div>
+                    <div class="slot-label">Grass</div>
+                    <div class="slot-count" id="count-grass">64</div>
+                </div>
+                <div class="hotbar-slot" data-slot="3">
+                    <div class="slot-icon">🟫</div>
+                    <div class="slot-label">Dirt</div>
+                    <div class="slot-count" id="count-dirt">64</div>
+                </div>
+                <div class="hotbar-slot" data-slot="4">
+                    <div class="slot-icon">🪵</div>
+                    <div class="slot-label">Wood</div>
+                    <div class="slot-count" id="count-wood">64</div>
+                </div>
+                <div class="hotbar-slot" data-slot="5">
+                    <div class="slot-icon">🪨</div>
+                    <div class="slot-label">Stone</div>
+                    <div class="slot-count" id="count-stone">64</div>
+                </div>
+                <div class="hotbar-slot" data-slot="6">
+                    <div class="slot-icon">🥩</div>
+                    <div class="slot-label">Steak</div>
+                    <div class="slot-count" id="count-food">8</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    function stopHorn() {
-      if (!hornActive) return;
-      hornActive = false;
-      hornBadge.style.opacity = '0';
-      if (osc1) { osc1.stop(); osc1.disconnect(); }
-      if (osc2) { osc2.stop(); osc2.disconnect(); }
-    }
+<script>
+/**
+ * MINECRAFT WEB EDITION (COMBAT UPDATE)
+ * Built as a single-file Three.js engine with procedural pixel textures,
+ * smooth AABB voxel physics, animated first-person arms + off-hand shield,
+ * trees, water, wandering pigs & cows, and 1.9+ combat cooldown/crit/sweep mechanics.
+ */
 
-    // --- INPUTS ---
-    const keys = { w: false, a: false, s: false, d: false };
-    window.addEventListener('keydown', (e) => {
-      const k = e.key.toLowerCase();
-      if (k in keys) keys[k] = true;
-      if (k === 'h') startHorn();
-    });
-    window.addEventListener('keyup', (e) => {
-      const k = e.key.toLowerCase();
-      if (k in keys) keys[k] = false;
-      if (k === 'h') stopHorn();
-    });
-
-    // --- TRACK WAYPOINTS ---
-    const trackPoints = [
-      { x: 0, y: 0 },
-      { x: 0, y: -900 },
-      { x: 500, y: -1400 },
-      { x: 1300, y: -1400 },
-      { x: 1800, y: -800 },
-      { x: 1800, y: 200 },
-      { x: 1200, y: 800 },
-      { x: 400, y: 800 },
-      { x: 0, y: 400 }
-    ];
-
-    // --- CAR STATE & PHYSICS ---
-    const car = {
-      x: 0,
-      y: 0,
-      angle: -Math.PI / 2,
-      speed: 0,
-      maxSpeed: 16,
-      maxReverse: -6,
-      accel: 0.28,
-      friction: 0.12,
-      steerAngle: 0,
-      driftFactor: 0,
-      vx: 0,
-      vy: 0
-    };
-
-    const tireMarks = [];
-    const particles = [];
-
-    function updatePhysics() {
-      // Acceleration & Braking
-      if (keys.w) {
-        car.speed = Math.min(car.speed + car.accel, car.maxSpeed);
-      } else if (keys.s) {
-        car.speed = Math.max(car.speed - car.accel * 1.4, car.maxReverse);
-      } else {
-        if (Math.abs(car.speed) < car.friction) car.speed = 0;
-        else car.speed -= Math.sign(car.speed) * car.friction;
-      }
-
-      // Smooth Steering
-      const targetSteer = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-      car.steerAngle += (targetSteer * 0.45 - car.steerAngle) * 0.18;
-
-      // Turn rate scales with speed
-      if (Math.abs(car.speed) > 0.2) {
-        const dir = car.speed >= 0 ? 1 : -1;
-        const speedRatio = Math.min(Math.abs(car.speed) / 8, 1);
-        car.angle += car.steerAngle * 0.085 * dir * speedRatio;
-      }
-
-      // Momentum & Drift Physics
-      const targetVx = Math.cos(car.angle) * car.speed;
-      const targetVy = Math.sin(car.angle) * car.speed;
-      const grip = Math.abs(car.steerAngle) > 0.25 && Math.abs(car.speed) > 10 ? 0.08 : 0.22;
-
-      car.vx += (targetVx - car.vx) * grip;
-      car.vy += (targetVy - car.vy) * grip;
-
-      car.x += car.vx;
-      car.y += car.vy;
-
-      // Calculate lateral slip for drift marks & smoke
-      const forwardX = Math.cos(car.angle);
-      const forwardY = Math.sin(car.angle);
-      const rightX = -forwardY;
-      const rightY = forwardX;
-      const lateralSpeed = Math.abs(car.vx * rightX + car.vy * rightY);
-
-      if (lateralSpeed > 2.2 || (keys.s && car.speed > 4)) {
-        const rearOffset = -28;
-        const trackWidth = 16;
-        const rx = car.x + forwardX * rearOffset;
-        const ry = car.y + forwardY * rearOffset;
-
-        tireMarks.push(
-          { x: rx + rightX * trackWidth, y: ry + rightY * trackWidth, alpha: 0.45 },
-          { x: rx - rightX * trackWidth, y: ry - rightY * trackWidth, alpha: 0.45 }
-        );
-        if (tireMarks.length > 400) tireMarks.splice(0, 2);
-
-        // Tire smoke particles
-        particles.push({
-          x: rx + (Math.random() - 0.5) * 24,
-          y: ry + (Math.random() - 0.5) * 24,
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: (Math.random() - 0.5) * 1.5,
-          size: 6 + Math.random() * 8,
-          alpha: 0.45,
-          color: '220, 225, 235'
-        });
-      }
-
-      // Exhaust flames on high acceleration
-      if (keys.w && car.speed > 5) {
-        const exhaustX = car.x - forwardX * 36;
-        const exhaustY = car.y - forwardY * 36;
-        particles.push({
-          x: exhaustX + rightX * (Math.random() > 0.5 ? 10 : -10),
-          y: exhaustY + rightY * (Math.random() > 0.5 ? 10 : -10),
-          vx: -forwardX * 3 + (Math.random() - 0.5),
-          vy: -forwardY * 3 + (Math.random() - 0.5),
-          size: 4 + Math.random() * 4,
-          alpha: 0.9,
-          color: '0, 230, 255'
-        });
-      }
-
-      // Update particles
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.size += 0.25;
-        p.alpha -= 0.025;
-        if (p.alpha <= 0) particles.splice(i, 1);
-      }
-
-      // Update HUD
-      const kmh = Math.round(Math.hypot(car.vx, car.vy) * 15);
-      speedEl.innerHTML = `${kmh} <span>KM/H</span>`;
-    }
-
-    // --- DRAWING FUNCTIONS ---
-    function drawTrack() {
-      // Asphalt Outer Border (Curbs)
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      ctx.beginPath();
-      trackPoints.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.closePath();
-      ctx.lineWidth = 260;
-      ctx.strokeStyle = '#e63946';
-      ctx.stroke();
-
-      // Dashed White Curb overlay
-      ctx.setLineDash([45, 45]);
-      ctx.strokeStyle = '#f1faee';
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Main Asphalt Road
-      ctx.lineWidth = 230;
-      ctx.strokeStyle = '#232733';
-      ctx.stroke();
-
-      // Center Racing Line
-      ctx.lineWidth = 4;
-      ctx.setLineDash([30, 30]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Start/Finish Checkered Line
-      ctx.save();
-      ctx.translate(0, -100);
-      const sqSize = 18;
-      for (let row = 0; row < 2; row++) {
-        for (let col = -6; col < 6; col++) {
-          ctx.fillStyle = (row + col) % 2 === 0 ? '#fff' : '#111';
-          ctx.fillRect(col * sqSize, row * sqSize, sqSize, sqSize);
+// --- WEB AUDIO SYNTHESIZER (Retro SFX without external asset dependencies) ---
+const SoundFX = {
+    enabled: true,
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         }
-      }
-      ctx.restore();
+    },
+    play(type) {
+        if (!this.enabled) return;
+        this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'swing') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(280, now);
+            osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === 'sweep') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(180, now + 0.22);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
+        } else if (type === 'crit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(660, now + 0.06);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.18);
+        } else if (type === 'block') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        } else if (type === 'shield') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.linearRampToValueAtTime(220, now + 0.1);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } else if (type === 'eat') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.setValueAtTime(480, now + 0.08);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        }
+    }
+};
+
+// --- PROCEDURAL PIXEL-ART TEXTURE GENERATOR ---
+function createPixelTexture(baseColor, noiseColors, pattern = 'noise') {
+    const size = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, size, size);
+
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            if (pattern === 'grass_side') {
+                if (y < 4 || (y === 4 && (x % 2 === 0)) || (y === 5 && (x % 4 === 1))) {
+                    ctx.fillStyle = noiseColors[Math.floor(Math.random() * 2)];
+                } else {
+                    ctx.fillStyle = noiseColors[2 + Math.floor(Math.random() * 2)];
+                }
+                ctx.fillRect(x, y, 1, 1);
+            } else if (pattern === 'wood_bark') {
+                if (x % 3 === 0) {
+                    ctx.fillStyle = noiseColors[0];
+                    ctx.fillRect(x, y, 1, 1);
+                } else if (Math.random() > 0.5) {
+                    ctx.fillStyle = noiseColors[1];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            } else {
+                if (Math.random() > 0.35) {
+                    ctx.fillStyle = noiseColors[Math.floor(Math.random() * noiseColors.length)];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
     }
 
-    function drawDetailedCar() {
-      ctx.save();
-      ctx.translate(car.x, car.y);
-      ctx.rotate(car.angle);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    return tex;
+}
 
-      // Dynamic Ground Shadow (shifts slightly for 2.5D depth)
-      ctx.save();
-      ctx.translate(-6, 8);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.beginPath();
-      ctx.roundRect(-38, -21, 76, 42, 10);
-      ctx.fill();
-      ctx.restore();
+const Textures = {
+    grassTop: createPixelTexture('#59a336', ['#4d912d', '#68b543', '#438226']),
+    grassSide: createPixelTexture('#79553a', ['#59a336', '#4d912d', '#6b4930', '#876043'], 'grass_side'),
+    dirt: createPixelTexture('#79553a', ['#6b4930', '#876043', '#5e3f29']),
+    stone: createPixelTexture('#7d7d7d', ['#6e6e6e', '#8c8c8c', '#616161']),
+    wood: createPixelTexture('#675032', ['#523e25', '#785e3c'], 'wood_bark'),
+    leaves: createPixelTexture('#3b7a24', ['#2d611a', '#488f2e', '#245214']),
+    water: createPixelTexture('#2b65ec', ['#1e52d1', '#3b76ff']),
+    skin: createPixelTexture('#c68c65', ['#b87e58', '#d19871'])
+};
 
-      // Headlight Beams
-      const beamGrad = ctx.createLinearGradient(35, 0, 260, 0);
-      beamGrad.addColorStop(0, 'rgba(255, 255, 230, 0.32)');
-      beamGrad.addColorStop(1, 'rgba(255, 255, 230, 0)');
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.moveTo(34, -13);
-      ctx.lineTo(260, -75);
-      ctx.lineTo(260, 75);
-      ctx.lineTo(34, 13);
-      ctx.closePath();
-      ctx.fill();
+const Materials = {
+    grass: [
+        new THREE.MeshLambertMaterial({ map: Textures.grassSide }),
+        new THREE.MeshLambertMaterial({ map: Textures.grassSide }),
+        new THREE.MeshLambertMaterial({ map: Textures.grassTop }),
+        new THREE.MeshLambertMaterial({ map: Textures.dirt }),
+        new THREE.MeshLambertMaterial({ map: Textures.grassSide }),
+        new THREE.MeshLambertMaterial({ map: Textures.grassSide })
+    ],
+    dirt: new THREE.MeshLambertMaterial({ map: Textures.dirt }),
+    stone: new THREE.MeshLambertMaterial({ map: Textures.stone }),
+    wood: new THREE.MeshLambertMaterial({ map: Textures.wood }),
+    leaves: new THREE.MeshLambertMaterial({ map: Textures.leaves }),
+    water: new THREE.MeshLambertMaterial({
+        map: Textures.water,
+        transparent: true,
+        opacity: 0.72
+    })
+};
 
-      // Wheels (Front wheels rotate with steering!)
-      function drawWheel(wx, wy, steer = 0) {
-        ctx.save();
-ctx.translate(wx, wy);
-ctx.rotate(steer);
-ctx.fillStyle = '#0d0d10';
-ctx.beginPath();
-ctx.roundRect(-9, -4.5, 18, 9, 3);
-ctx.fill();
-// Brake caliper accent
-ctx.fillStyle = '#ff2a55';
-ctx.fillRect(-3, -2, 6, 4);
-ctx.restore();
+// --- SCENE, CAMERA & RENDERER SETUP ---
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 22, 65);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+scene.add(camera);
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xfffbe6, 0.65);
+sunLight.position.set(30, 60, 20);
+scene.add(sunLight);
+
+// --- VOXEL WORLD DATA & GENERATION ---
+const WORLD_SIZE = 34; // 34x34 blocks around origin (-17 to +17)
+const WATER_LEVEL = 3;
+const worldBlocks = new Map(); // Key: "x,y,z" -> { type, mesh }
+const blockMeshes = []; // Raycast targets for solid blocks
+const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+let worldSeed = Math.random() * 1000;
+
+function pseudoNoise(x, z) {
+    const s = worldSeed;
+    const n1 = Math.sin(x * 0.14 + s) * Math.cos(z * 0.14 + s);
+    const n2 = Math.sin((x + z) * 0.08 - s) * 1.5;
+    return Math.floor(5 + n1 * 2.5 + n2);
 }
-drawWheel(22, -19, car.steerAngle);  // Front Left
-drawWheel(22, 19, car.steerAngle);   // Front Right
-drawWheel(-22, -19, 0);              // Rear Left
-drawWheel(-22, 19, 0);               // Rear Right
-// Front Carbon Splitter
-ctx.fillStyle = '#181a20';
-ctx.beginPath();
-ctx.roundRect(30, -19, 10, 38, 4);
-ctx.fill();
-// Main Sculpted Chassis Body (Metallic Crimson Gradient)
-const bodyGrad = ctx.createLinearGradient(0, -20, 0, 20);
-bodyGrad.addColorStop(0, '#b80d2c');
-bodyGrad.addColorStop(0.3, '#ff1e42');
-bodyGrad.addColorStop(0.5, '#ff4d6d');
-bodyGrad.addColorStop(0.7, '#ff1e42');
-bodyGrad.addColorStop(1, '#9e0822');
-ctx.fillStyle = bodyGrad;
-ctx.beginPath();
-ctx.roundRect(-36, -18, 72, 36, 9);
-ctx.fill();
-// Hood Vents & Racing Stripes
-ctx.fillStyle = '#15171e';
-ctx.fillRect(14, -10, 12, 4);
-ctx.fillRect(14, 6, 12, 4);
-ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-ctx.fillRect(-34, -3, 68, 2);
-ctx.fillRect(-34, 1, 68, 2);
-// Side Mirrors
-ctx.fillStyle = '#ff1e42';
-ctx.beginPath();
-ctx.roundRect(8, -22, 6, 4, 2);
-ctx.roundRect(8, 18, 6, 4, 2);
-ctx.fill();
-// Tinted Glass Cabin & Windshield
-const glassGrad = ctx.createLinearGradient(-15, 0, 20, 0);
-glassGrad.addColorStop(0, '#090d16');
-glassGrad.addColorStop(0.5, '#1d2b44');
-glassGrad.addColorStop(1, '#090d16');
-ctx.fillStyle = glassGrad;
-ctx.beginPath();
-ctx.roundRect(-18, -14, 34, 28, 7);
-ctx.fill();
-// Roof Panel
-ctx.fillStyle = '#d91638';
-ctx.beginPath();
-ctx.roundRect(-14, -11, 18, 22, 4);
-ctx.fill();
-// Carbon Fiber Rear Spoiler Wing
-ctx.fillStyle = '#14161c';
-ctx.beginPath();
-ctx.roundRect(-39, -20, 8, 40, 2);
-ctx.fill();
-// LED Headlights
-ctx.fillStyle = '#ffffff';
-ctx.shadowColor = '#00f0ff';
-ctx.shadowBlur = 10;
-ctx.fillRect(33, -15, 3, 6);
-ctx.fillRect(33, 9, 3, 6);
-ctx.shadowBlur = 0;
-// LED Taillights (Brighter when braking with S)
-ctx.fillStyle = keys.s ? '#ff0033' : '#990011';
-if (keys.s) {
-ctx.shadowColor = '#ff0033';
-ctx.shadowBlur = 15;
+
+function getKey(x, y, z) {
+    return `${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
 }
-ctx.fillRect(-37, -15, 2.5, 8);
-ctx.fillRect(-37, 7, 2.5, 8);
-ctx.shadowBlur = 0;
-ctx.restore();
+
+function addBlock(x, y, z, type) {
+    x = Math.round(x);
+    y = Math.round(y);
+    z = Math.round(z);
+    const key = getKey(x, y, z);
+    if (worldBlocks.has(key)) return;
+
+    const mat = Materials[type];
+    if (!mat) return;
+
+    const mesh = new THREE.Mesh(unitBoxGeo, mat);
+    mesh.position.set(x, y, z);
+    mesh.userData = { bx: x, by: y, bz: z, type };
+    scene.add(mesh);
+
+    worldBlocks.set(key, { type, mesh });
+    if (type !== 'water') {
+        blockMeshes.push(mesh);
+    }
 }
-function drawBackgroundGrid() {
-const gridSize = 120;
-const startX = Math.floor((car.x - canvas.width) / gridSize) * gridSize;
-const endX = car.x + canvas.width;
-const startY = Math.floor((car.y - canvas.height) / gridSize) * gridSize;
-const endY = car.y + canvas.height;
-ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)';
-ctx.lineWidth = 1;
-ctx.beginPath();
-for (let x = startX; x < endX; x += gridSize) {
-ctx.moveTo(x, startY);
-ctx.lineTo(x, endY);
+
+function removeBlock(x, y, z) {
+    const key = getKey(x, y, z);
+    const entry = worldBlocks.get(key);
+    if (!entry) return false;
+
+    scene.remove(entry.mesh);
+    const idx = blockMeshes.indexOf(entry.mesh);
+    if (idx !== -1) blockMeshes.splice(idx, 1);
+    worldBlocks.delete(key);
+    return entry.type;
 }
-for (let y = startY; y < endY; y += gridSize) {
-ctx.moveTo(startX, y);
-ctx.lineTo(endX, y);
+
+function isSolidBlock(x, y, z) {
+    const entry = worldBlocks.get(getKey(x, y, z));
+    return entry && entry.type !== 'water';
 }
-ctx.stroke();
+
+function isWaterBlock(x, y, z) {
+    const entry = worldBlocks.get(getKey(x, y, z));
+    return entry && entry.type === 'water';
 }
-// --- MAIN RENDER LOOP ---
-function loop() {
-updatePhysics();
-ctx.fillStyle = '#111622';
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-ctx.save();
-// Smooth camera follow centered on car
-ctx.translate(canvas.width / 2 - car.x, canvas.height / 2 - car.y);
-drawBackgroundGrid();
-drawTrack();
-// Draw Drift Tire Marks
-for (let i = 0; i < tireMarks.length; i++) {
-const m = tireMarks[i];
-ctx.fillStyle = rgba(10, 12, 16, ${m.alpha});
-ctx.fillRect(m.x - 2, m.y - 2, 4, 4);
+
+function spawnTree(tx, ty, tz) {
+    const trunkHeight = 4;
+    for (let h = 1; h <= trunkHeight; h++) {
+        addBlock(tx, ty + h, tz, 'wood');
+    }
+    // Canopy
+    for (let lx = -2; lx <= 2; lx++) {
+        for (let lz = -2; lz <= 2; lz++) {
+            for (let ly = trunkHeight; ly <= trunkHeight + 1; ly++) {
+                if (Math.abs(lx) === 2 && Math.abs(lz) === 2) continue;
+                if (lx === 0 && lz === 0 && ly === trunkHeight) continue;
+                addBlock(tx + lx, ty + ly, tz + lz, 'leaves');
+            }
+        }
+    }
+    // Top crown
+    for (let lx = -1; lx <= 1; lx++) {
+        for (let lz = -1; lz <= 1; lz++) {
+            if (Math.abs(lx) + Math.abs(lz) <= 1) {
+                addBlock(tx + lx, ty + trunkHeight + 2, tz + lz, 'leaves');
+            }
+        }
+    }
 }
-// Draw Smoke & Exhaust Particles
-for (let i = 0; i < particles.length; i++) {
-const p = particles[i];
-ctx.fillStyle = rgba(${p.color}, ${p.alpha});
-ctx.beginPath();
-ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-ctx.fill();
+
+// --- MOBS: PIGS & COWS ---
+const mobs = [];
+
+function createMob(species, x, y, z) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const isPig = species === 'pig';
+    const bodyColor = isPig ? 0xf29cb0 : 0x4a3525;
+    const headColor = isPig ? 0xf5a6b8 : 0x5c4330;
+
+    const bodyMat = new THREE.MeshLambertMaterial({ color: bodyColor });
+    const headMat = new THREE.MeshLambertMaterial({ color: headColor });
+    const snoutMat = new THREE.MeshLambertMaterial({ color: isPig ? 0xd9738a : 0xd9c5b2 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+    // Body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.95), bodyMat);
+    body.position.y = 0.55;
+    group.add(body);
+
+    // Cow white spots
+    if (!isPig) {
+        const spotMat = new THREE.MeshLambertMaterial({ color: 0xeeeeee });
+        const spot = new THREE.Mesh(new THREE.BoxGeometry(0.67, 0.25, 0.35), spotMat);
+        spot.position.set(0, 0.6, 0.1);
+        group.add(spot);
+    }
+
+    // Head
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), headMat);
+    head.position.set(0, 0.72, 0.62);
+    group.add(head);
+
+    // Snout
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.12), snoutMat);
+    snout.position.set(0, 0.64, 0.88);
+    group.add(snout);
+
+    // Eyes
+    const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+    leftEye.position.set(0.14, 0.78, 0.86);
+    const rightEye = leftEye.clone();
+    rightEye.position.x = -0.14;
+    group.add(leftEye, rightEye);
+
+    // 4 Legs
+    const legGeo = new THREE.BoxGeometry(0.2, 0.35, 0.2);
+    const legPositions = [
+        [-0.2, 0.175, 0.3],
+        [0.2, 0.175, 0.3],
+        [-0.2, 0.175, -0.3],
+        [0.2, 0.175, -0.3]
+    ];
+    const legs = legPositions.map(pos => {
+        const leg = new THREE.Mesh(legGeo, bodyMat);
+        leg.position.set(...pos);
+        group.add(leg);
+        return leg;
+    });
+
+    scene.add(group);
+
+    const mobObj = {
+        species,
+        group,
+        legs,
+        body,
+        head,
+        hp: isPig ? 10 : 10,
+        maxHp: 10,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        yaw: Math.random() * Math.PI * 2,
+        moveTimer: 1 + Math.random() * 2,
+        isMoving: false,
+        hurtTimer: 0,
+        walkPhase: 0
+    };
+    mobs.push(mobObj);
+    return mobObj;
 }
-drawDetailedCar();
-ctx.restore();
-requestAnimationFrame(loop);
+
+function generateWorld() {
+    // Clear existing world
+    for (const entry of worldBlocks.values()) {
+        scene.remove(entry.mesh);
+    }
+    worldBlocks.clear();
+    blockMeshes.length = 0;
+
+    for (const m of mobs) {
+        scene.remove(m.group);
+    }
+    mobs.length = 0;
+
+    const half = Math.floor(WORLD_SIZE / 2);
+    const treeCandidates = [];
+
+    for (let x = -half; x <= half; x++) {
+        for (let z = -half; z <= half; z++) {
+            const h = pseudoNoise(x, z);
+
+            // Base stone & dirt
+            for (let y = 0; y < h; y++) {
+                if (y <= 1) {
+                    addBlock(x, y, z, 'stone');
+                } else {
+                    addBlock(x, y, z, 'dirt');
+                }
+            }
+
+            if (h <= WATER_LEVEL) {
+                // Underwater dirt floor + water blocks up to WATER_LEVEL
+                addBlock(x, h, z, 'dirt');
+                for (let wy = h + 1; wy <= WATER_LEVEL; wy++) {
+                    addBlock(x, wy, z, 'water');
+                }
+            } else {
+                // Grass surface
+                addBlock(x, h, z, 'grass');
+
+                // Candidate for trees away from spawn (0,0)
+                if (Math.abs(x) > 3 || Math.abs(z) > 3) {
+                    if (Math.random() < 0.032) {
+                        treeCandidates.push({ x, y: h, z });
+                    }
+                }
+            }
+        }
+    }
+
+    // Spawn spaced-out trees
+    const placedTrees = [];
+    for (const c of treeCandidates) {
+        const tooClose = placedTrees.some(t => Math.hypot(t.x - c.x, t.z - c.z) < 4.5);
+        if (!tooClose) {
+            spawnTree(c.x, c.y, c.z);
+            placedTrees.push(c);
+        }
+    }
+
+    // Spawn Pigs & Cows on dry land
+    for (let i = 0; i < 10; i++) {
+        const mx = Math.floor((Math.random() - 0.5) * (WORLD_SIZE - 6));
+        const mz = Math.floor((Math.random() - 0.5) * (WORLD_SIZE - 6));
+        const mh = pseudoNoise(mx, mz);
+        if (mh > WATER_LEVEL) {
+            const species = i % 2 === 0 ? 'pig' : 'cow';
+            createMob(species, mx + 0.5, mh + 0.55, mz + 0.5);
+        }
+    }
+
+    // Reset player to safe spawn above center
+    const spawnH = Math.max(pseudoNoise(0, 0), WATER_LEVEL) + 2;
+    player.pos.set(0.5, spawnH, 0.5);
+    player.vel.set(0, 0, 0);
 }
-loop();
+
+// --- FIRST-PERSON ANIMATED HAND, WEAPONS & OFF-HAND SHIELD ---
+const rightHandPivot = new THREE.Group();
+rightHandPivot.position.set(0.42, -0.34, -0.55);
+camera.add(rightHandPivot);
+
+// Bare Minecraft Arm
+const armMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.52, 0.18),
+    new THREE.MeshLambertMaterial({ map: Textures.skin })
+);
+armMesh.position.set(0, -0.05, 0);
+armMesh.rotation.set(0.55, -0.25, 0.15);
+rightHandPivot.add(armMesh);
+
+// Sword Mesh
+const swordGroup = new THREE.Group();
+const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.52, 0.08),
+    new THREE.MeshLambertMaterial({ color: 0x3ce6d8 }) // Diamond/Cyan blade
+);
+blade.position.y = 0.28;
+const guard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.06, 0.24),
+    new THREE.MeshLambertMaterial({ color: 0x268c83 })
+);
+const hilt = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.16, 0.06),
+    new THREE.MeshLambertMaterial({ color: 0x5c3c24 })
+);
+hilt.position.y = -0.1;
+swordGroup.add(blade, guard, hilt);
+swordGroup.position.set(-0.02, 0.12, -0.08);
+swordGroup.rotation.set(0.35, 0, -0.15);
+rightHandPivot.add(swordGroup);
+
+// Axe Mesh
+const axeGroup = new THREE.Group();
+const axeHandle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.52, 0.05),
+    new THREE.MeshLambertMaterial({ color: 0x5c3c24 })
+);
+axeHandle.position.y = 0.15;
+const axeHead = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.2, 0.22),
+    new THREE.MeshLambertMaterial({ color: 0xd9d9d9 })
+);
+axeHead.position.set(0, 0.34, -0.06);
+axeGroup.add(axeHandle, axeHead);
+axeGroup.position.set(-0.02, 0.12, -0.08);
+axeGroup.rotation.set(0.35, 0, -0.15);
+axeGroup.visible = false;
+rightHandPivot.add(axeGroup);
+
+// Held Block Mesh
+const heldBlockMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.24, 0.24),
+    Materials.grass
+);
+heldBlockMesh.position.set(-0.02, 0.1, -0.08);
+heldBlockMesh.rotation.set(0.2, 0.5, 0);
+heldBlockMesh.visible = false;
+rightHandPivot.add(heldBlockMesh);
+
+// Off-Hand Shield (1.9 Combat Update)
+const leftShieldPivot = new THREE.Group();
+leftShieldPivot.position.set(-0.46, -0.34, -0.5);
+camera.add(leftShieldPivot);
+
+const shieldWood = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.52, 0.32),
+    new THREE.MeshLambertMaterial({ color: 0x855e3b })
+);
+const shieldRim = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.56, 0.36),
+    new THREE.MeshLambertMaterial({ color: 0x999999 })
+);
+shieldRim.position.x = -0.006;
+leftShieldPivot.add(shieldWood, shieldRim);
+leftShieldPivot.rotation.set(0.1, 0.55, -0.08);
+
+// --- PLAYER STATE & COMBAT UPDATE MECHANICS ---
+const player = {
+    pos: new THREE.Vector3(0.5, 10, 0.5),
+    vel: new THREE.Vector3(0, 0, 0),
+    yaw: 0,
+    pitch: 0,
+    onGround: false,
+    inWater: false,
+    hp: 20,
+    maxHp: 20,
+    selectedSlot: 0,
+    inventory: {
+        grass: 64,
+        dirt: 64,
+        wood: 64,
+        stone: 64,
+        food: 8
+    },
+    // Combat Update state
+    attackCooldown: 1.0, // 0.0 to 1.0 (1.0 = 100% charged)
+    swingTimer: 0,
+    walkBob: 0,
+    isBlocking: false,
+    shieldDisableTimer: 0
+};
+
+const HOTBAR_ITEMS = [
+    { id: 'sword', damage: 7, speed: 1.6 }, // Fast recovery, sweep attack at 100%
+    { id: 'axe', damage: 9, speed: 0.9 },   // High damage, slower cooldown, disables shields
+    { id: 'grass', blockType: 'grass' },
+    { id: 'dirt', blockType: 'dirt' },
+    { id: 'wood', blockType: 'wood' },
+    { id: 'stone', blockType: 'stone' },
+    { id: 'food' }
+];
+
+function updateHeldVisuals() {
+    const item = HOTBAR_ITEMS[player.selectedSlot];
+    armMesh.visible = false;
+    swordGroup.visible = false;
+    axeGroup.visible = false;
+    heldBlockMesh.visible = false;
+
+    if (item.id === 'sword') {
+        swordGroup.visible = true;
+    } else if (item.id === 'axe') {
+        axeGroup.visible = true;
+    } else if (item.blockType) {
+        heldBlockMesh.visible = true;
+        heldBlockMesh.material = Materials[item.blockType];
+    } else {
+        armMesh.visible = true;
+    }
+
+    document.querySelectorAll('.hotbar-slot').forEach((el, idx) => {
+        el.classList.toggle('active', idx === player.selectedSlot);
+    });
+}
+
+function updateHUD() {
+    // Hearts
+    const fullHearts = Math.ceil(player.hp / 2);
+    let heartStr = '';
+    for (let i = 0; i < 10; i++) {
+        heartStr += i < fullHearts ? '♥' : '♡';
+    }
+    document.getElementById('hearts-display').textContent = heartStr;
+
+    // Counts
+    document.getElementById('count-grass').textContent = player.inventory.grass;
+    document.getElementById('count-dirt').textContent = player.inventory.dirt;
+    document.getElementById('count-wood').textContent = player.inventory.wood;
+    document.getElementById('count-stone').textContent = player.inventory.stone;
+    document.getElementById('count-food').textContent = player.inventory.food;
+
+    // Shield status
+    const shieldEl = document.getElementById('shield-status');
+    if (player.shieldDisableTimer > 0) {
+        shieldEl.textContent = `🛡️ Disabled (${player.shieldDisableTimer.toFixed(1)}s)`;
+        shieldEl.style.color = '#ff5555';
+    } else if (player.isBlocking) {
+        shieldEl.textContent = '🛡️ BLOCKING';
+        shieldEl.style.color = '#55ff55';
+    } else {
+        shieldEl.textContent = '🛡️ Ready (RMB)';
+        shieldEl.style.color = '#66ccff';
+    }
+}
+
+let popupTimeout = null;
+function showCombatPopup(text, color = '#ffaa00') {
+    const el = document.getElementById('combat-popup');
+    el.textContent = text;
+    el.style.color = color;
+    el.style.opacity = '1';
+    el.style.transform = 'translate(-50%, -65%)';
+    clearTimeout(popupTimeout);
+    popupTimeout = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, -50%)';
+    }, 650);
+}
+
+// --- BLOCK HIGHLIGHT WIREFRAME ---
+const highlightBox = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01)),
+    new THREE.LineBasicMaterial({ color: 0x000000 })
+);
+highlightBox.visible = false;
+scene.add(highlightBox);
+
+const raycaster = new THREE.Raycaster();
+raycaster.far = 5.0;
+
+// --- COMBAT & INTERACTION ACTIONS ---
+function performPrimaryAction() {
+    if (player.isBlocking) return;
+
+    // Trigger First-Person Hand/Weapon Swing Animation
+    player.swingTimer = 1.0;
+
+    const held = HOTBAR_ITEMS[player.selectedSlot];
+    const charge = player.attackCooldown;
+    // Minecraft 1.9+ Damage Scaling Formula: 0.2 + charge^2 * 0.8
+    const damageMultiplier = 0.2 + (charge * charge * 0.8);
+    const isFullCharge = charge >= 0.98;
+    const isCritical = isFullCharge && !player.onGround && player.vel.y < -0.05 && !player.inWater;
+
+    // Reset cooldown after swing
+    player.attackCooldown = 0;
+
+    // 1. Check Mob Hit First
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const mobHitboxes = mobs.map(m => m.body);
+    const mobHits = raycaster.intersectObjects(mobHitboxes, false);
+
+    if (mobHits.length > 0 && mobHits[0].distance <= 3.8) {
+        const hitBody = mobHits[0].object;
+        const targetMob = mobs.find(m => m.body === hitBody);
+
+        if (targetMob) {
+            const baseDmg = held.damage || 1.5;
+            let finalDmg = baseDmg * damageMultiplier;
+            if (isCritical) finalDmg *= 1.5;
+
+            // Apply damage & knockback
+            damageMob(targetMob, finalDmg, isCritical);
+
+            // Sword Sweep Attack at 100% Charge when on ground
+            if (held.id === 'sword' && isFullCharge && !isCritical) {
+                let sweptCount = 0;
+                for (const other of mobs) {
+                    if (other !== targetMob && other.group.position.distanceTo(targetMob.group.position) < 2.2) {
+                        damageMob(other, 2, false);
+                        sweptCount++;
+                    }
+                }
+                if (sweptCount > 0) {
+                    SoundFX.play('sweep');
+                    showCombatPopup('SWEEP ATTACK!', '#55ffff');
+                }
+            }
+            return;
+        }
+    }
+
+    SoundFX.play('swing');
+
+    // 2. Otherwise Mine Targeted Block
+    const blockHits = raycaster.intersectObjects(blockMeshes, false);
+    if (blockHits.length > 0) {
+        const { bx, by, bz } = blockHits[0].object.userData;
+        const removedType = removeBlock(bx, by, bz);
+        if (removedType) {
+            SoundFX.play('block');
+            if (removedType === 'leaves') {
+                if (Math.random() < 0.35) player.inventory.food++;
+            } else if (player.inventory[removedType] !== undefined) {
+                player.inventory[removedType]++;
+            }
+            updateHUD();
+        }
+    }
+}
+
+function damageMob(mob, amount, isCrit) {
+    mob.hp -= amount;
+    mob.hurtTimer = 0.35;
+
+    // Knockback away from player
+    const push = new THREE.Vector3().subVectors(mob.group.position, player.pos).setY(0).normalize();
+    mob.vx = push.x * 6.5;
+    mob.vz = push.z * 6.5;
+    mob.vy = 4.2;
+
+    if (isCrit) {
+        SoundFX.play('crit');
+        showCombatPopup(`CRIT! -${amount.toFixed(1)} HP`, '#ffaa00');
+    } else {
+        SoundFX.play('block');
+    }
+
+    if (mob.hp <= 0) {
+        scene.remove(mob.group);
+        const idx = mobs.indexOf(mob);
+        if (idx !== -1) mobs.splice(idx, 1);
+
+        // Drop Steak / Porkchop into hotbar
+        player.inventory.food += 2;
+        showCombatPopup('+2 Cooked Meat!', '#55ff55');
+        updateHUD();
+    }
+}
+
+function performSecondaryAction() {
+    const held = HOTBAR_ITEMS[player.selectedSlot];
+
+    // Eat Steak if holding food
+    if (held.id === 'food' && player.inventory.food > 0 && player.hp < player.maxHp) {
+        player.inventory.food--;
+        player.hp = Math.min(player.maxHp, player.hp + 6);
+        player.swingTimer = 0.8;
+        SoundFX.play('eat');
+        showCombatPopup('+3 Hearts!', '#ff5555');
+        updateHUD();
+        return;
+    }
+
+    // Place Block if holding a block slot
+    if (held.blockType && player.inventory[held.blockType] > 0) {
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const hits = raycaster.intersectObjects(blockMeshes, false);
+        if (hits.length > 0) {
+            const hit = hits[0];
+            const normal = hit.face.normal;
+            const nx = Math.round(hit.object.position.x + normal.x);
+            const ny = Math.round(hit.object.position.y + normal.y);
+            const nz = Math.round(hit.object.position.z + normal.z);
+
+            // Prevent placing inside player's own hitbox
+            const dx = Math.abs((nx) - player.pos.x);
+            const dz = Math.abs((nz) - player.pos.z);
+            const dyFeet = ny - player.pos.y;
+            if (dx < 0.75 && dz < 0.75 && dyFeet >= -0.4 && dyFeet <= 1.6) {
+                return;
+            }
+
+            if (!isSolidBlock(nx, ny, nz)) {
+                addBlock(nx, ny, nz, held.blockType);
+                player.inventory[held.blockType]--;
+                player.swingTimer = 0.7;
+                SoundFX.play('block');
+                updateHUD();
+            }
+        }
+    }
+}
+
+// --- SMOOTH AABB COLLISION & PHYSICS ---
+const PLAYER_RADIUS = 0.3;
+const PLAYER_HEIGHT = 1.75;
+const EYE_HEIGHT = 1.58;
+
+function checkPlayerCollision(px, py, pz) {
+    const minX = Math.floor(px - PLAYER_RADIUS + 0.5);
+    const maxX = Math.floor(px + PLAYER_RADIUS + 0.5);
+    const minY = Math.floor(py + 0.5);
+    const maxY = Math.floor(py + PLAYER_HEIGHT + 0.5);
+    const minZ = Math.floor(pz - PLAYER_RADIUS + 0.5);
+    const maxZ = Math.floor(pz + PLAYER_RADIUS + 0.5);
+
+    for (let x = minX; x <= maxX; x++) {
+        for (let y = minY; y <= maxY; y++) {
+            for (let z = minZ; z <= maxZ; z++) {
+                if (isSolidBlock(x, y, z)) return true;
+            }
+        }
+    }
+    return false;
+}
+
+// --- INPUT HANDLING & POINTER LOCK ---
+const keys = {};
+let isPlaying = false;
+
+const mainMenu = document.getElementById('main-menu');
+const hud = document.getElementById('hud');
+
+function startGame() {
+    mainMenu.style.display = 'none';
+    hud.style.display = 'block';
+    isPlaying = true;
+    updateHeldVisuals();
+    updateHUD();
+    if (canvas.requestPointerLock) {
+        canvas.requestPointerLock();
+    }
+}
+
+function pauseGame() {
+    isPlaying = false;
+    player.isBlocking = false;
+    hud.style.display = 'none';
+    mainMenu.style.display = 'flex';
+    if (document.exitPointerLock) {
+        document.exitPointerLock();
+    }
+}
+
+document.getElementById('btn-play').addEventListener('click', startGame);
+document.getElementById('btn-new-world').addEventListener('click', () => {
+    worldSeed = Math.random() * 1000;
+    generateWorld();
+    startGame();
+});
+document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
+    SoundFX.enabled = !SoundFX.enabled;
+    e.target.textContent = `Audio: ${SoundFX.enabled ? 'ON' : 'OFF'}`;
+});
+document.getElementById('pause-btn-hud').addEventListener('click', pauseGame);
+
+document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement !== canvas && isPlaying) {
+        // Keep game playable on touch/non-pointerlock devices, or allow ESC menu
+    }
+});
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Escape' && isPlaying) {
+        pauseGame();
+    }
+    if (e.code.startsWith('Digit')) {
+        const num = parseInt(e.code.replace('Digit', ''), 10) - 1;
+        if (num >= 0 && num < HOTBAR_ITEMS.length) {
+            player.selectedSlot = num;
+            updateHeldVisuals();
+        }
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (!isPlaying) return;
+    if (document.pointerLockElement === canvas) {
+        const sensitivity = 0.0022;
+        player.yaw -= e.movementX * sensitivity;
+        player.pitch -= e.movementY * sensitivity;
+        player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, player.pitch));
+    }
+});
+
+window.addEventListener('mousedown', (e) => {
+    if (!isPlaying) return;
+    if (document.pointerLockElement !== canvas && !('ontouchstart' in window)) {
+        canvas.requestPointerLock();
+        return;
+    }
+
+    if (e.button === 0) {
+        performPrimaryAction();
+    } else if (e.button === 2) {
+        // Raise Off-Hand Shield if holding weapon or empty hand
+        const held = HOTBAR_ITEMS[player.selectedSlot];
+        if ((held.id === 'sword' || held.id === 'axe') && player.shieldDisableTimer <= 0) {
+            player.isBlocking = true;
+            SoundFX.play('shield');
+            updateHUD();
+        } else {
+            performSecondaryAction();
+        }
+    }
+});
+
+window.addEventListener('mouseup', (e) => {
+    if (e.button === 2 && player.isBlocking) {
+        player.isBlocking = false;
+        updateHUD();
+    }
+});
+
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+window.addEventListener('wheel', (e) => {
+    if (!isPlaying) return;
+    if (e.deltaY > 0) {
+        player.selectedSlot = (player.selectedSlot + 1) % HOTBAR_ITEMS.length;
+    } else {
+        player.selectedSlot = (player.selectedSlot - 1 + HOTBAR_ITEMS.length) % HOTBAR_ITEMS.length;
+    }
+    updateHeldVisuals();
+});
+
+// Hotbar click selection
+document.querySelectorAll('.hotbar-slot').forEach((slotEl) => {
+    slotEl.addEventListener('click', () => {
+        player.selectedSlot = parseInt(slotEl.dataset.slot, 10);
+        updateHeldVisuals();
+    });
+});
+
+// Mobile touch bindings
+document.querySelectorAll('.touch-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+});
+document.getElementById('touch-jump').addEventListener('touchstart', (e) => { e.preventDefault(); keys['Space'] = true; });
+document.getElementById('touch-jump').addEventListener('touchend', (e) => { e.preventDefault(); keys['Space'] = false; });
+document.getElementById('touch-hit').addEventListener('touchstart', (e) => { e.preventDefault(); performPrimaryAction(); });
+document.getElementById('touch-place').addEventListener('touchstart', (e) => { e.preventDefault(); performSecondaryAction(); });
+
+// Touch drag camera look
+let lastTouchX = 0, lastTouchY = 0;
+canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+    }
+});
+canvas.addEventListener('touchmove', (e) => {
+    if (!isPlaying || e.touches.length === 0) return;
+    const dx = e.touches[0].clientX - lastTouchX;
+    const dy = e.touches[0].clientY - lastTouchY;
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+    player.yaw -= dx * 0.005;
+    player.pitch -= dy * 0.005;
+    player.pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, player.pitch));
+});
+
+// --- MAIN GAME LOOP ---
+let lastTime = performance.now();
+
+function updateMobs(dt) {
+    for (const mob of mobs) {
+        // Hurt flash recovery
+        if (mob.hurtTimer > 0) {
+            mob.hurtTimer -= dt;
+            mob.body.material.emissive.setHex(0x660000);
+        } else {
+            mob.body.material.emissive.setHex(0x000000);
+        }
+
+        // Wander AI timer
+        mob.moveTimer -= dt;
+        if (mob.moveTimer <= 0) {
+            mob.isMoving = !mob.isMoving;
+            mob.moveTimer = mob.isMoving ? (1.5 + Math.random() * 2.5) : (1.0 + Math.random() * 2.0);
+            if (mob.isMoving) {
+                mob.yaw = Math.random() * Math.PI * 2;
+            }
+        }
+
+        const speed = mob.isMoving ? 1.6 : 0;
+        const targetVx = Math.sin(mob.yaw) * speed;
+        const targetVz = Math.cos(mob.yaw) * speed;
+
+        // Smooth velocity blend (preserves knockback)
+        mob.vx += (targetVx - mob.vx) * Math.min(1, dt * 6);
+        mob.vz += (targetVz - mob.vz) * Math.min(1, dt * 6);
+        mob.vy -= 22 * dt; // Gravity
+
+        // Horizontal movement & auto-step up 1-block ledges
+        const nextX = mob.group.position.x + mob.vx * dt;
+        const nextZ = mob.group.position.z + mob.vz * dt;
+        const footY = Math.floor(mob.group.position.y + 0.1);
+
+        if (isSolidBlock(nextX, footY, nextZ)) {
+            if (!isSolidBlock(nextX, footY + 1, nextZ)) {
+                mob.vy = 6.2; // Hop onto ledge
+            } else {
+                mob.yaw += Math.PI * 0.75; // Turn around
+            }
+        } else {
+            mob.group.position.x = nextX;
+            mob.group.position.z = nextZ;
+        }
+
+        // Keep inside world bounds
+        const limit = WORLD_SIZE / 2 - 1.5;
+        if (Math.abs(mob.group.position.x) > limit) {
+            mob.group.position.x = Math.sign(mob.group.position.x) * limit;
+            mob.yaw += Math.PI;
+        }
+        if (Math.abs(mob.group.position.z) > limit) {
+            mob.group.position.z = Math.sign(mob.group.position.z) * limit;
+            mob.yaw += Math.PI;
+        }
+
+        // Vertical ground resolution
+        mob.group.position.y += mob.vy * dt;
+        const groundCheckY = Math.floor(mob.group.position.y);
+        if (isSolidBlock(mob.group.position.x, groundCheckY, mob.group.position.z) && mob.vy <= 0) {
+            mob.group.position.y = groundCheckY + 0.5;
+            mob.vy = 0;
+        }
+
+        // Smooth rotation & leg walk animation
+        mob.group.rotation.y = mob.yaw;
+        if (mob.isMoving || Math.hypot(mob.vx, mob.vz) > 0.5) {
+            mob.walkPhase += dt * 10;
+            const swing = Math.sin(mob.walkPhase) * 0.55;
+            mob.legs[0].rotation.x = swing;
+            mob.legs[3].rotation.x = swing;
+            mob.legs[1].rotation.x = -swing;
+            mob.legs[2].rotation.x = -swing;
+        } else {
+            mob.legs.forEach(l => l.rotation.x *= 0.8);
+        }
+    }
+}
+
+function updatePlayer(dt) {
+    // Check if in water
+    player.inWater = isWaterBlock(player.pos.x, player.pos.y + 0.4, player.pos.z);
+
+    // Movement vector relative to camera yaw
+    const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    const moveDir = new THREE.Vector3();
+
+    if (keys['KeyW']) moveDir.add(forward);
+    if (keys['KeyS']) moveDir.sub(forward);
+    if (keys['KeyD']) moveDir.add(right);
+    if (keys['KeyA']) moveDir.sub(right);
+    if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+    let speed = keys['ShiftLeft'] ? 7.2 : 4.8;
+    if (player.isBlocking) speed *= 0.45;
+    if (player.inWater) speed *= 0.6;
+
+    // Smooth horizontal acceleration
+    player.vel.x += (moveDir.x * speed - player.vel.x) * Math.min(1, dt * 14);
+    player.vel.z += (moveDir.z * speed - player.vel.z) * Math.min(1, dt * 14);
+
+    // Gravity & Jumping / Swimming
+    if (player.inWater) {
+        player.vel.y -= 7.5 * dt;
+        if (keys['Space']) {
+            player.vel.y = 4.2;
+        }
+    } else {
+        player.vel.y -= 24.0 * dt;
+        if (keys['Space'] && player.onGround) {
+            player.vel.y = 8.4;
+            player.onGround = false;
+        }
+    }
+
+    // Resolve X axis
+    const nextX = player.pos.x + player.vel.x * dt;
+    if (!checkPlayerCollision(nextX, player.pos.y, player.pos.z)) {
+        player.pos.x = nextX;
+    } else {
+        player.vel.x = 0;
+    }
+
+    // Resolve Z axis
+    const nextZ = player.pos.z + player.vel.z * dt;
+    if (!checkPlayerCollision(player.pos.x, player.pos.y, nextZ)) {
+        player.pos.z = nextZ;
+    } else {
+        player.vel.z = 0;
+    }
+
+    // Resolve Y axis
+    const nextY = player.pos.y + player.vel.y * dt;
+    if (!checkPlayerCollision(player.pos.x, nextY, player.pos.z)) {
+        player.pos.y = nextY;
+        player.onGround = false;
+    } else {
+        if (player.vel.y < 0) player.onGround = true;
+        player.vel.y = 0;
+    }
+
+    // Respawn if fallen out of world
+    if (player.pos.y < -10) {
+        player.pos.set(0.5, 12, 0.5);
+        player.vel.set(0, 0, 0);
+    }
+
+    // Update Camera Transform
+    camera.position.set(player.pos.x, player.pos.y + EYE_HEIGHT, player.pos.z);
+    const euler = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
+    camera.quaternion.setFromEuler(euler);
+
+    // --- FIRST-PERSON HAND & SHIELD ANIMATION ---
+    const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+    if (horizSpeed > 0.2 && (player.onGround || player.inWater)) {
+        player.walkBob += dt * horizSpeed * 2.2;
+    } else {
+        player.walkBob += dt * 1.5; // Gentle breathing idle sway
+    }
+
+    const bobAmp = (horizSpeed > 0.2 && player.onGround) ? 0.025 : 0.005;
+    const bobX = Math.cos(player.walkBob * 0.5) * bobAmp;
+    const bobY = Math.abs(Math.sin(player.walkBob)) * bobAmp;
+
+    // Swing animation decay
+    if (player.swingTimer > 0) {
+        player.swingTimer = Math.max(0, player.swingTimer - dt * 4.5);
+    }
+    const swingAngle = Math.sin(player.swingTimer * Math.PI);
+
+    // Lower hand slightly when cooldown is recharging (1.9 Combat Update visual cue)
+    const cooldownDip = (1 - player.attackCooldown) * 0.14;
+
+    rightHandPivot.position.set(
+        0.42 + bobX - swingAngle * 0.18,
+        -0.34 - bobY - cooldownDip - swingAngle * 0.12,
+        -0.55 - swingAngle * 0.16
+    );
+    rightHandPivot.rotation.set(
+        -swingAngle * 1.15,
+        swingAngle * 0.45,
+        swingAngle * 0.35
+    );
+
+    // Off-Hand Shield Animation (Raises smoothly when Right-Click held)
+    const targetShieldX = player.isBlocking ? -0.24 : -0.46;
+    const targetShieldY = player.isBlocking ? -0.22 : -0.34;
+    const targetShieldRotY = player.isBlocking ? 0.12 : 0.55;
+
+    leftShieldPivot.position.x += (targetShieldX + bobX * 0.5 - leftShieldPivot.position.x) * Math.min(1, dt * 16);
+    leftShieldPivot.position.y += (targetShieldY - bobY * 0.5 - leftShieldPivot.position.y) * Math.min(1, dt * 16);
+    leftShieldPivot.rotation.y += (targetShieldRotY - leftShieldPivot.rotation.y) * Math.min(1, dt * 16);
+
+    // --- 1.9+ ATTACK COOLDOWN RECHARGE ---
+    const held = HOTBAR_ITEMS[player.selectedSlot];
+    const rechargeRate = held.speed || 2.5;
+    if (player.attackCooldown < 1.0) {
+        player.attackCooldown = Math.min(1.0, player.attackCooldown + dt * rechargeRate);
+    }
+
+    const cooldownBar = document.getElementById('attack-cooldown-container');
+    const cooldownFill = document.getElementById('attack-cooldown-fill');
+    if (player.attackCooldown < 1.0) {
+        cooldownBar.style.opacity = '1';
+        cooldownFill.style.width = `${player.attackCooldown * 100}%`;
+    } else {
+        cooldownBar.style.opacity = '0';
+    }
+
+    // Block Highlight Raycast
+    raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+    const hits = raycaster.intersectObjects(blockMeshes, false);
+    if (hits.length > 0) {
+        highlightBox.visible = true;
+        highlightBox.position.copy(hits[0].object.position);
+    } else {
+        highlightBox.visible = false;
+    }
+
+    // Update Coordinates HUD
+    document.getElementById('debug-info').innerHTML =
+        `XYZ: ${player.pos.x.toFixed(1)} / ${player.pos.y.toFixed(1)} / ${player.pos.z.toFixed(1)}<br>` +
+        `Mobs Alive: ${mobs.length} (Pigs &amp; Cows)`;
+}
+
+function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (isPlaying) {
+        updatePlayer(dt);
+        updateMobs(dt);
+    } else {
+        // Orbit camera slowly above the world while on the Main Menu
+        const angle = now * 0.00025;
+        camera.position.set(Math.cos(angle) * 18, 13, Math.sin(angle) * 18);
+        camera.lookAt(0, 5, 0);
+        updateMobs(dt);
+    }
+
+    renderer.render(scene, camera);
+}
+
+// Handle Window Resize
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Initialize World & Start Render Loop
+generateWorld();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
