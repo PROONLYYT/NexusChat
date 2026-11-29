@@ -1,12 +1,11 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lamborghini Aventador 3D - Cockpit & F5 Chase Simulator</title>
+    <title>3D Universe & 50 Real Star Systems Explorer</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -20,12 +19,12 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            font-family: 'Rajdhani', sans-serif;
-            background: #090b10;
-            color: #ffffff;
+            background: #020308;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
 
-        #game-canvas {
+        #space-canvas {
             position: fixed;
             inset: 0;
             width: 100vw;
@@ -34,1764 +33,1311 @@
             z-index: 1;
         }
 
-        /* --- MAIN MENU & GARAGE OVERLAY --- */
-        .overlay-screen {
+        /* --- TOP NAVIGATION & SYSTEM SELECTOR --- */
+        #top-bar {
             position: fixed;
-            inset: 0;
-            z-index: 100;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            z-index: 20;
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
+            justify-content: space-between;
             align-items: center;
-            justify-content: center;
-            background: radial-gradient(circle at center, rgba(12, 16, 24, 0.45), rgba(6, 8, 14, 0.88));
-            padding: 20px;
-            text-align: center;
+            gap: 10px;
+            pointer-events: none;
         }
 
-        .game-logo {
+        .glass-panel {
+            background: rgba(10, 15, 28, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 10px 14px;
+            pointer-events: auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+        }
+
+        .brand-title {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(26px, 5.5vw, 56px);
+            font-size: clamp(13px, 2vw, 17px);
             font-weight: 900;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            background: linear-gradient(90deg, #ff7b00, #ffee00, #ff4500);
+            letter-spacing: 1.5px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 4px 18px rgba(255, 130, 0, 0.55));
-            margin-bottom: 4px;
         }
 
-        .game-tagline {
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(10px, 1.8vw, 14px);
-            letter-spacing: 4px;
-            color: #cbd5e1;
-            margin-bottom: 22px;
-        }
-
-        .menu-card {
-            background: rgba(12, 16, 24, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 16px;
-            padding: 22px;
-            width: 100%;
-            max-width: 500px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            backdrop-filter: blur(8px);
-        }
-
-        .section-label {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 10px;
-            letter-spacing: 2px;
+        .brand-sub {
+            font-size: 11px;
             color: #94a3b8;
-            text-align: left;
-            text-transform: uppercase;
+            margin-top: 2px;
         }
 
-        /* Lambo Paint Selector */
-        .paint-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .paint-swatch {
-            flex: 1;
-            height: 36px;
-            border-radius: 8px;
-            border: 2px solid rgba(255, 255, 255, 0.25);
-            cursor: pointer;
-            transition: transform 0.12s, border-color 0.12s;
+        .system-controls {
             display: flex;
             align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            font-weight: 700;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-        }
-
-        .paint-swatch.active {
-            border: 3px solid #ffffff;
-            transform: scale(1.06);
-            box-shadow: 0 0 14px rgba(255, 255, 255, 0.5);
-        }
-
-        /* Mode & Shader Grids */
-        .mode-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
             gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .mode-btn, .shader-btn {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+        select, .ui-btn {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #f8fafc;
             border-radius: 8px;
-            padding: 9px 6px;
-            color: #d0d8e4;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 10px;
+            padding: 8px 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
+            outline: none;
             transition: all 0.15s;
         }
 
-        .mode-btn.active, .shader-btn.active {
-            background: rgba(255, 165, 0, 0.24);
-            border-color: #ffaa00;
-            color: #ffdd66;
+        select {
+            max-width: 260px;
         }
 
-        .drive-btn {
-            background: linear-gradient(90deg, #ff7b00, #ffaa00);
-            border: none;
-            border-radius: 10px;
-            padding: 15px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 17px;
-            font-weight: 900;
-            letter-spacing: 2px;
-            color: #111111;
-            cursor: pointer;
-            box-shadow: 0 6px 24px rgba(255, 140, 0, 0.45);
-            transition: transform 0.1s, filter 0.15s;
+        select:hover, .ui-btn:hover {
+            border-color: #38bdf8;
+            background: rgba(30, 41, 59, 0.95);
         }
 
-        .drive-btn:hover {
-            filter: brightness(1.1);
-            transform: translateY(-2px);
+        .ui-btn.active {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: #38bdf8;
+            color: #7dd3fc;
         }
 
-        .controls-hint {
-            font-size: 12px;
-            color: #9eb0c7;
-            line-height: 1.55;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .controls-hint b {
-            color: #ffcc44;
-        }
-
-        /* --- IN-GAME HUD --- */
-        #hud {
+        /* --- LEFT PLANET LIST DRAWER --- */
+        #planet-list-panel {
             position: fixed;
-            inset: 0;
-            z-index: 50;
-            pointer-events: none;
-            display: none;
-        }
-
-        #top-hud {
-            position: fixed;
-            top: 14px;
-            left: 16px;
-            right: 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .score-panel {
-            background: rgba(10, 14, 22, 0.76);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            backdrop-filter: blur(6px);
-            border-radius: 10px;
-            padding: 10px 16px;
-            display: flex;
-            gap: 20px;
-        }
-
-        .stat-block {
+            top: 86px;
+            left: 14px;
+            width: 230px;
+            max-height: calc(100vh - 180px);
+            z-index: 20;
             display: flex;
             flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
         }
 
-        .stat-title {
-            font-size: 9px;
+        .panel-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
             letter-spacing: 1.5px;
-            color: #8ea2bd;
-            font-family: 'Orbitron', sans-serif;
+            color: #38bdf8;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding-bottom: 6px;
         }
 
-        .stat-value {
+        .body-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.12s;
+        }
+
+        .body-item:hover {
+            background: rgba(56, 189, 248, 0.14);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+
+        .body-item.selected {
+            background: rgba(56, 189, 248, 0.24);
+            border-color: #38bdf8;
+            font-weight: 700;
+        }
+
+        .body-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        .body-tag {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* --- RIGHT INSPECTOR CARD --- */
+        #inspector-panel {
+            position: fixed;
+            top: 86px;
+            right: 14px;
+            width: 280px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .insp-title {
             font-family: 'Orbitron', sans-serif;
-            font-size: 19px;
+            font-size: 16px;
             font-weight: 700;
             color: #ffffff;
         }
 
-        .hud-controls-top {
-            display: flex;
-            gap: 8px;
-            pointer-events: auto;
-            flex-wrap: wrap;
-        }
-
-        .hud-btn {
-            background: rgba(12, 18, 28, 0.82);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-radius: 8px;
-            color: #fff;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 10px;
-            padding: 10px 12px;
-            cursor: pointer;
-        }
-
-        .hud-btn:hover {
-            border-color: #ffaa00;
-            color: #ffdd66;
-        }
-
-        /* Near Miss / Camera Toast */
-        #event-banner {
-            position: fixed;
-            top: 22%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(0.9);
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(15px, 2.8vw, 22px);
-            font-weight: 900;
-            color: #00ffcc;
-            text-shadow: 0 2px 14px rgba(0, 255, 204, 0.75);
-            opacity: 0;
-            transition: opacity 0.2s, transform 0.2s;
-        }
-
-        /* Digital Speedometer (Bottom Right) */
-        #digital-cluster {
-            position: fixed;
-            bottom: 16px;
-            right: 18px;
-            background: rgba(10, 14, 22, 0.82);
-            border: 1px solid rgba(255, 170, 0, 0.4);
-            border-radius: 12px;
-            padding: 12px 18px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            backdrop-filter: blur(6px);
-        }
-
-        #gear-indicator {
-            width: 42px;
-            height: 42px;
-            border-radius: 8px;
-            background: rgba(255, 170, 0, 0.2);
-            border: 2px solid #ffaa00;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 22px;
-            font-weight: 900;
-            color: #ffaa00;
-        }
-
-        .speed-readout {
-            text-align: right;
-        }
-
-        #speed-num {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 32px;
-            font-weight: 900;
-            line-height: 1;
-            color: #ffffff;
-        }
-
-        .speed-unit {
+        .insp-type {
             font-size: 11px;
-            letter-spacing: 2px;
-            color: #8ea2bd;
+            color: #38bdf8;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
         }
 
-        /* Mobile Touch Controls */
-        #touch-controls {
-            display: none;
-            position: fixed;
-            bottom: 18px;
-            left: 16px;
-            right: 16px;
-            justify-content: space-between;
-            z-index: 60;
-            pointer-events: none;
+        .insp-desc {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #cbd5e1;
         }
 
-        @media (pointer: coarse) {
-            #touch-controls { display: flex; }
-            #digital-cluster { bottom: 96px; }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 4px;
         }
 
-        .touch-cluster {
-            display: flex;
-            gap: 10px;
-            pointer-events: auto;
+        .stat-box {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 8px;
+            padding: 8px;
         }
 
-        .pedal-btn {
-            width: 62px;
-            height: 62px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.16);
-            border: 2px solid rgba(255, 255, 255, 0.4);
-            color: #fff;
+        .stat-lbl {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        .stat-val {
             font-family: 'Orbitron', sans-serif;
             font-size: 12px;
             font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            color: #f8fafc;
+            margin-top: 2px;
         }
 
-        #crash-overlay {
-            display: none;
-            z-index: 120;
+        /* --- BOTTOM TIME & ORBIT CONTROLS --- */
+        #bottom-bar {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: max-content;
+            max-width: 96vw;
+        }
+
+        .slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        input[type="range"] {
+            accent-color: #38bdf8;
+            cursor: pointer;
+            width: 110px;
+        }
+
+        /* Floating 3D Planet Labels */
+        #labels-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .planet-label {
+            position: absolute;
+            transform: translate(-50%, -140%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            color: #e2e8f0;
+            text-shadow: 0 1px 4px #000000, 0 0 8px #000000;
+            background: rgba(10, 15, 28, 0.55);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+            #planet-list-panel {
+                display: none;
+            }
+            #inspector-panel {
+                top: auto;
+                bottom: 76px;
+                right: 10px;
+                left: 10px;
+                width: auto;
+            }
         }
     </style>
 </head>
 <body>
 
-    <canvas id="game-canvas"></canvas>
+    <canvas id="space-canvas"></canvas>
+    <div id="labels-layer"></div>
 
-    <!-- MAIN MENU (With Live 360° Lambo Showcase behind it!) -->
-    <div id="main-menu" class="overlay-screen">
-        <div class="game-logo">AVENTADOR SVJ</div>
-        <div class="game-tagline">3D COCKPIT &amp; F5 CHASE SIMULATOR</div>
+    <!-- TOP BAR -->
+    <div id="top-bar">
+        <div class="glass-panel">
+            <div class="brand-title">COSMOS 3D ATLAS</div>
+            <div class="brand-sub" id="system-subtitle">50 Real Star Systems • NASA / IAU Catalog Data</div>
+        </div>
 
-        <div class="menu-card">
-            <div class="section-label">1. Lamborghini Factory Paint</div>
-            <div class="paint-row">
-                <div class="paint-swatch active" data-color="#ff6a00" style="background:#ff6a00;">Arancio</div>
-                <div class="paint-swatch" data-color="#2ecc40" style="background:#2ecc40;">Verde</div>
-                <div class="paint-swatch" data-color="#f1c40f" style="background:#f1c40f; color:#111;">Giallo</div>
-                <div class="paint-swatch" data-color="#0097e6" style="background:#0097e6;">Blu</div>
-                <div class="paint-swatch" data-color="#181a1f" style="background:#181a1f;">Nero</div>
-            </div>
-
-            <div class="section-label">2. Shader Lighting &amp; Atmosphere</div>
-            <div class="mode-grid">
-                <button class="shader-btn active" data-shader="sunset">SUNSET<br>SHADERS</button>
-                <button class="shader-btn" data-shader="day">DAYLIGHT<br>ULTRA</button>
-                <button class="shader-btn" data-shader="night">NIGHT<br>NEON + LED</button>
-            </div>
-
-            <div class="section-label">3. Highway Mode</div>
-            <div class="mode-grid">
-                <button class="mode-btn active" data-mode="oneway">ONE-WAY<br>4 LANES</button>
-                <button class="mode-btn" data-mode="twoway">TWO-WAY<br>ONCOMING</button>
-                <button class="mode-btn" data-mode="time">TIME<br>ATTACK</button>
-            </div>
-
-            <button class="drive-btn" id="btn-start-drive">START V10 ENGINE</button>
-
-            <div class="controls-hint">
-                <b>[W / UP]</b> Gas &nbsp;|&nbsp; <b>[S / DOWN]</b> Brake &nbsp;|&nbsp; <b>[A / D]</b> Steer<br>
-                <b>[F5 / C]</b> Switch Camera (Cockpit / F5 Chase / Hood) &nbsp;|&nbsp; <b>[SPACE]</b> Horn
-            </div>
+        <div class="glass-panel system-controls">
+            <button class="ui-btn" id="btn-prev-sys" title="Previous Star System">◀ Prev</button>
+            <select id="system-select" aria-label="Select Star System"></select>
+            <button class="ui-btn" id="btn-next-sys" title="Next Star System">Next ▶</button>
+            <button class="ui-btn active" id="btn-orbits">Orbits: ON</button>
+            <button class="ui-btn active" id="btn-labels">Labels: ON</button>
         </div>
     </div>
 
-    <!-- CRASH OVERLAY -->
-    <div id="crash-overlay" class="overlay-screen">
-        <div class="game-logo" style="font-size: clamp(26px, 5vw, 48px);">COLLISION!</div>
-        <div class="game-tagline" id="crash-summary">FINAL SCORE: 0</div>
-        <div class="menu-card" style="max-width: 380px;">
-            <button class="drive-btn" id="btn-retry">DRIVE AGAIN</button>
-            <button class="hud-btn" id="btn-crash-menu" style="padding: 14px;">GARAGE MENU</button>
-        </div>
+    <!-- LEFT CELESTIAL BODIES LIST -->
+    <div class="glass-panel" id="planet-list-panel">
+        <div class="panel-header" id="list-header">Solar System (10 Bodies)</div>
+        <div id="body-list"></div>
     </div>
 
-    <!-- IN-GAME HUD -->
-    <div id="hud">
-        <div id="top-hud">
-            <div class="score-panel">
-                <div class="stat-block">
-                    <span class="stat-title">SCORE</span>
-                    <span class="stat-value" id="hud-score">0</span>
-                </div>
-                <div class="stat-block">
-                    <span class="stat-title">DISTANCE</span>
-                    <span class="stat-value" id="hud-dist">0.0 km</span>
-                </div>
-                <div class="stat-block" id="timer-block" style="display:none;">
-                    <span class="stat-title">TIME</span>
-                    <span class="stat-value" id="hud-time" style="color:#ffdd55;">60s</span>
-                </div>
+    <!-- RIGHT ASTROPHYSICS INSPECTOR -->
+    <div class="glass-panel" id="inspector-panel">
+        <div>
+            <div class="insp-type" id="insp-type">G2V Main-Sequence Star</div>
+            <div class="insp-title" id="insp-name">The Sun (Sol)</div>
+        </div>
+        <div class="insp-desc" id="insp-desc">
+            Our home star at the center of the Solar System, illuminating all 8 major planets, dwarf planet Pluto, and asteroid belts.
+        </div>
+        <div class="stat-grid">
+            <div class="stat-box">
+                <div class="stat-lbl">DISTANCE FROM HOST</div>
+                <div class="stat-val" id="stat-dist">0.00 AU</div>
             </div>
-
-            <div class="hud-controls-top">
-                <button class="hud-btn" id="btn-cam-toggle">Cam: Cockpit [F5]</button>
-                <button class="hud-btn" id="btn-shader-cycle">Shader: Sunset</button>
-                <button class="hud-btn" id="btn-audio-toggle">V10 Sound: ON</button>
-                <button class="hud-btn" id="btn-menu-open">Garage</button>
+            <div class="stat-box">
+                <div class="stat-lbl">ORBITAL PERIOD</div>
+                <div class="stat-val" id="stat-period">—</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-lbl">RADIUS / TYPE</div>
+                <div class="stat-val" id="stat-radius">109× Earth</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-lbl">SYSTEM DISTANCE</div>
+                <div class="stat-val" id="stat-ly">0.00 ly</div>
             </div>
         </div>
+        <button class="ui-btn" id="btn-reset-cam" style="width:100%; margin-top:4px;">Reset System Overview</button>
+    </div>
 
-        <div id="event-banner">NEAR MISS! +250</div>
-
-        <div id="digital-cluster">
-            <div id="gear-indicator">1</div>
-            <div class="speed-readout">
-                <div id="speed-num">0</div>
-                <div class="speed-unit">KM/H</div>
-            </div>
+    <!-- BOTTOM SIMULATION CONTROLS -->
+    <div class="glass-panel" id="bottom-bar">
+        <button class="ui-btn" id="btn-pause">⏸ Pause</button>
+        <div class="slider-wrap">
+            <span>Orbit Speed:</span>
+            <input type="range" id="speed-slider" min="0" max="5" step="0.1" value="1.2">
+            <span id="speed-val">1.2x</span>
         </div>
-
-        <!-- Mobile Touch Controls -->
-        <div id="touch-controls">
-            <div class="touch-cluster">
-                <button class="pedal-btn" id="t-left">◀</button>
-                <button class="pedal-btn" id="t-right">▶</button>
-            </div>
-            <div class="touch-cluster">
-                <button class="pedal-btn" id="t-brake" style="border-color:#ff4444;">BRK</button>
-                <button class="pedal-btn" id="t-gas" style="border-color:#44ff88;">GAS</button>
-            </div>
+        <div style="font-size: 11px; color: #94a3b8;">
+            Drag to Orbit • Scroll to Zoom • Click Planet to Focus
         </div>
     </div>
 
 <script>
 /**
- * LAMBORGHINI AVENTADOR SVJ — 3D COCKPIT & F5 CHASE SIMULATOR
+ * COSMOS 3D ATLAS — 50 REAL STAR SYSTEMS + REALISTIC LIGHTING & KEPLERIAN ORBITS
  * Features:
- * - Full sculpted 3D Lamborghini Aventador exterior + interior model:
- *   Sharp wedge nose, Y-shaped LED DRL headlights, low-slung roofline, hexagonal side air intakes,
- *   SVJ carbon rear wing, rear diffuser, quad center exhausts, Y-shaped LED taillights,
- *   rotating 5-spoke Y-alloy wheels + brake calipers, and detailed interior cockpit.
- * - Camera Modes [F5 or C]:
- *   1) First-Person Cockpit (hands on Alcantara steering wheel + live gauges)
- *   2) F5 Third-Person Chase Cam (see the full Lamborghini model, glowing taillights & spinning wheels!)
- *   3) Hood / Bumper Cam
- * - Real Multi-Layered V10 Sound Synthesizer:
- *   Harmonic V10 engine roar + exhaust backfire crackles on gear shifts/lift-off + tire screech + horn.
- * - Shaders & Lighting Modes:
- *   Sunset Shaders (golden sunbeams + warm reflections), Daylight Ultra, Night Neon + Working Headlights!
+ * - Complete Solar System (Sun, Mercury, Venus, Earth + Moon, Mars, Jupiter + Galilean Moons,
+ *   Saturn + Multi-Band Rings & Titan, Uranus + Rings, Neptune, and Pluto) with procedural surface textures.
+ * - 50 Real-Life Confirmed Star Systems from astronomy catalogs (Solar System, TRAPPIST-1, Kepler-90,
+ *   Proxima Centauri, 55 Cancri, Tau Ceti, HD 10180, HR 8832, Kepler-186, Kepler-444, Gliese 876,
+ *   Epsilon Eridani, HD 219134, 51 Pegasi, Kepler-16, Wolf 1061, and 34 more real confirmed exoplanet systems!).
+ * - Realistic PointLight solar illumination (day/night terminator on every planet) + volumetric star corona glow
+ *   + orbital ellipses + smooth interactive camera focus & zoom.
  */
 
-// --- REALISTIC MULTI-LAYERED V10 ENGINE + EXHAUST CRACKLE + TIRE SCREECH AUDIO ---
-const RealCarAudio = {
-    enabled: true,
-    ctx: null,
-    oscBass: null,
-    oscMid: null,
-    oscV10: null,
-    filterNode: null,
-    masterGain: null,
-    screechGain: null,
-    started: false,
+// --- PROCEDURAL PLANET & STAR TEXTURE GENERATOR ---
+function createPlanetTexture(type, primaryHex, secondaryHex) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext('2d');
 
-    init() {
-        if (this.started) return;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        this.ctx = new AudioCtx();
+    ctx.fillStyle = primaryHex;
+    ctx.fillRect(0, 0, 512, 256);
 
-        // 3-oscillator V10 firing-order harmonic stack
-        this.oscBass = this.ctx.createOscillator();
-        this.oscMid = this.ctx.createOscillator();
-        this.oscV10 = this.ctx.createOscillator();
-
-        this.oscBass.type = 'sawtooth';
-        this.oscMid.type = 'triangle';
-        this.oscV10.type = 'sawtooth';
-
-        const gainBass = this.ctx.createGain();
-        const gainMid = this.ctx.createGain();
-        const gainV10 = this.ctx.createGain();
-        gainBass.gain.value = 0.55;
-        gainMid.gain.value = 0.45;
-        gainV10.gain.value = 0.32;
-
-        // Distortion waveshaper for raw exhaust growl
-        const shaper = this.ctx.createWaveShaper();
-        const curve = new Float32Array(256);
-        for (let i = 0; i < 256; i++) {
-            const x = (i * 2) / 256 - 1;
-            curve[i] = Math.tanh(x * 2.2);
+    if (type === 'star') {
+        // Boiling solar granulation & sunspots
+        for (let i = 0; i < 2200; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 256;
+            const r = 2 + Math.random() * 10;
+            ctx.fillStyle = Math.random() > 0.35 ? secondaryHex : '#ffffff';
+            ctx.globalAlpha = 0.14;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
         }
-        shaper.curve = curve;
+        ctx.globalAlpha = 1;
+    } else if (type === 'earth') {
+        // Deep blue oceans + green/tan continents + polar ice caps + swirling clouds
+        ctx.fillStyle = '#14468c';
+        ctx.fillRect(0, 0, 512, 256);
 
-        this.filterNode = this.ctx.createBiquadFilter();
-        this.filterNode.type = 'lowpass';
-        this.filterNode.frequency.value = 280;
-        this.filterNode.Q.value = 3.2;
-
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0;
-
-        this.oscBass.connect(gainBass);
-        this.oscMid.connect(gainMid);
-        this.oscV10.connect(gainV10);
-
-        gainBass.connect(shaper);
-        gainMid.connect(shaper);
-        gainV10.connect(shaper);
-
-        shaper.connect(this.filterNode);
-        this.filterNode.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
-
-        // Tire screech noise channel
-        const bufferSize = this.ctx.sampleRate * 2;
-        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-        const whiteNoise = this.ctx.createBufferSource();
-        whiteNoise.buffer = noiseBuffer;
-        whiteNoise.loop = true;
-
-        const screechFilter = this.ctx.createBiquadFilter();
-        screechFilter.type = 'bandpass';
-        screechFilter.frequency.value = 1450;
-        screechFilter.Q.value = 8.0;
-
-        this.screechGain = this.ctx.createGain();
-        this.screechGain.gain.value = 0;
-
-        whiteNoise.connect(screechFilter);
-        screechFilter.connect(this.screechGain);
-        this.screechGain.connect(this.ctx.destination);
-
-        this.oscBass.start();
-        this.oscMid.start();
-        this.oscV10.start();
-        whiteNoise.start();
-        this.started = true;
-    },
-
-    update(rpmRatio, throttle, lateralSlip, isActive) {
-        if (!this.started) return;
-        if (!this.enabled || !isActive) {
-            this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
-            this.screechGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
-            return;
-        }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-
-        const now = this.ctx.currentTime;
-        // Authentic V10 cylinder firing frequencies (1x, 2.5x, 5x harmonics)
-        const fundamental = 38 + rpmRatio * 115;
-        this.oscBass.frequency.setTargetAtTime(fundamental, now, 0.035);
-        this.oscMid.frequency.setTargetAtTime(fundamental * 2.5, now, 0.035);
-        this.oscV10.frequency.setTargetAtTime(fundamental * 5.0, now, 0.035);
-
-        // Open exhaust valve filter under throttle & high RPM
-        const cutoff = 220 + rpmRatio * 950 + (throttle ? 320 : 0);
-        this.filterNode.frequency.setTargetAtTime(cutoff, now, 0.05);
-
-        const vol = 0.07 + rpmRatio * 0.08 + (throttle ? 0.03 : 0);
-        this.masterGain.gain.setTargetAtTime(vol, now, 0.05);
-
-        // Tire screech when drifting hard at high speed
-        const slipVol = lateralSlip > 0.65 ? Math.min(0.06, (lateralSlip - 0.65) * 0.14) : 0;
-        this.screechGain.gain.setTargetAtTime(slipVol, now, 0.04);
-    },
-
-    playExhaustPop() {
-        if (!this.enabled || !this.started) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.12);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.12);
-    },
-
-    playHorn() {
-        if (!this.enabled) return;
-        this.init();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-        const now = this.ctx.currentTime;
-        [440, 554.37].forEach(freq => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(0.08, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.32);
+        ctx.fillStyle = '#2d7a3e';
+        const continents = [
+            [90, 90, 48], [130, 145, 36], [260, 80, 55],
+            [295, 135, 42], [390, 100, 48], [415, 165, 30]
+        ];
+        continents.forEach(([cx, cy, rad]) => {
+            for (let k = 0; k < 18; k++) {
+                ctx.beginPath();
+                ctx.arc(
+                    cx + (Math.random() - 0.5) * rad * 1.4,
+                    cy + (Math.random() - 0.5) * rad * 1.1,
+                    rad * (0.3 + Math.random() * 0.45),
+                    0, Math.PI * 2
+                );
+                ctx.fill();
+            }
         });
-    },
 
-    playCrash() {
-        if (!this.enabled) return;
-        this.init();
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(110, now);
-        osc.frequency.exponentialRampToValueAtTime(24, now + 0.45);
-        gain.gain.setValueAtTime(0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.45);
+        // Polar ice caps
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(0, 0, 512, 18);
+        ctx.fillRect(0, 238, 512, 18);
+
+        // Cloud bands
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        for (let i = 0; i < 90; i++) {
+            ctx.fillRect(Math.random() * 512, 20 + Math.random() * 216, 25 + Math.random() * 65, 3 + Math.random() * 5);
+        }
+    } else if (type === 'gas') {
+        // Atmospheric zonal bands & Great Red Spot style storms
+        for (let y = 0; y < 256; y += 6) {
+            ctx.fillStyle = (Math.floor(y / 6) % 2 === 0) ? primaryHex : secondaryHex;
+            ctx.globalAlpha = 0.65 + Math.random() * 0.35;
+            ctx.fillRect(0, y, 512, 6 + Math.random() * 4);
+        }
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = secondaryHex;
+        ctx.beginPath();
+        ctx.ellipse(320, 155, 28, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    } else if (type === 'lava') {
+        // Molten volcanic crust
+        ctx.fillStyle = '#291512';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.strokeStyle = '#ff5500';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 85; i++) {
+            ctx.beginPath();
+            let x = Math.random() * 512;
+            let y = Math.random() * 256;
+            ctx.moveTo(x, y);
+            for (let s = 0; s < 5; s++) {
+                x += (Math.random() - 0.5) * 40;
+                y += (Math.random() - 0.5) * 25;
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+    } else if (type === 'ice') {
+        // Cryogenic methane/ice world
+        for (let y = 0; y < 256; y += 12) {
+            ctx.fillStyle = (y % 24 === 0) ? primaryHex : secondaryHex;
+            ctx.globalAlpha = 0.5;
+            ctx.fillRect(0, y, 512, 12);
+        }
+        ctx.globalAlpha = 1;
+    } else {
+        // Rocky cratered terrain (Mercury, Mars, Super-Earths)
+        for (let i = 0; i < 420; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 256;
+            const r = 1.5 + Math.random() * 9;
+            ctx.fillStyle = Math.random() > 0.5 ? secondaryHex : 'rgba(0,0,0,0.28)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
-};
 
-// --- SCENE, CAMERA, RENDERER & SHADER LIGHTING ---
-const canvas = document.getElementById('game-canvas');
+    const tex = new THREE.CanvasTexture(c);
+    return tex;
+}
+
+// Ring texture for Saturn & Uranus
+function createRingTexture(innerColor, outerColor) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 16;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 256, 0);
+    grad.addColorStop(0.0, 'rgba(0,0,0,0)');
+    grad.addColorStop(0.15, innerColor);
+    grad.addColorStop(0.45, outerColor);
+    grad.addColorStop(0.52, 'rgba(0,0,0,0.12)'); // Cassini Division gap
+    grad.addColorStop(0.62, innerColor);
+    grad.addColorStop(0.9, outerColor);
+    grad.addColorStop(1.0, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 16);
+    return new THREE.CanvasTexture(c);
+}
+
+// ============================================================================
+// 50 REAL-LIFE CONFIRMED STAR SYSTEMS DATABASE (SOLAR SYSTEM + 49 REAL SYSTEMS)
+// ============================================================================
+const REAL_STAR_SYSTEMS = [
+    {
+        id: 'solar-system',
+        name: '1. Solar System (Sol)',
+        distanceLy: '0.00 ly',
+        star: {
+            name: 'The Sun (Sol)',
+            type: 'G2V Yellow Dwarf Star',
+            color: '#ffbe3b',
+            glow: '#ff7700',
+            radius: 4.2,
+            desc: 'Our home G-type main-sequence star containing 99.86% of the Solar System mass, illuminating all 8 planets and Pluto.'
+        },
+        planets: [
+            { name: 'Mercury', type: 'Terrestrial Planet', tex: 'rock', c1: '#9c958e', c2: '#6e6862', r: 0.45, dist: 8.5, periodDays: 88, tilt: 0.03, au: '0.39 AU', realRadius: '0.38× Earth', desc: 'Smallest and innermost planet with a heavily cratered silicate crust and extreme temperature swings.' },
+            { name: 'Venus', type: 'Terrestrial Planet', tex: 'gas', c1: '#e6be7a', c2: '#c99649', r: 0.72, dist: 12.0, periodDays: 225, tilt: 3.09, au: '0.72 AU', realRadius: '0.95× Earth', desc: 'Shrouded in thick sulfuric acid clouds with a runaway greenhouse atmosphere reaching 465°C.' },
+            { name: 'Earth', type: 'Oceanic Terrestrial', tex: 'earth', c1: '#1d5bbf', c2: '#368a47', r: 0.78, dist: 16.5, periodDays: 365.25, tilt: 0.41, au: '1.00 AU', realRadius: '1.00× Earth', moon: { name: 'Moon', r: 0.22, dist: 1.55, color: '#cbd5e1' }, desc: 'The only known astronomical body harboring life, with 71% liquid water oceans and a protective magnetosphere.' },
+            { name: 'Mars', type: 'Terrestrial Planet', tex: 'rock', c1: '#c95334', c2: '#8a311b', r: 0.56, dist: 21.5, periodDays: 687, tilt: 0.44, au: '1.52 AU', realRadius: '0.53× Earth', desc: 'The Red Planet, home to Olympus Mons (the tallest volcano in the Solar System) and polar water-ice caps.' },
+            { name: 'Jupiter', type: 'Gas Giant', tex: 'gas', c1: '#d9a773', c2: '#9c5a36', r: 2.1, dist: 30.5, periodDays: 4333, tilt: 0.05, au: '5.20 AU', realRadius: '11.2× Earth', moon: { name: 'Europa', r: 0.24, dist: 3.1, color: '#e2e8f0' }, desc: 'Largest planet in our Solar System—a massive hydrogen-helium gas giant with the Great Red Spot storm and 95 moons.' },
+            { name: 'Saturn', type: 'Ringed Gas Giant', tex: 'gas', c1: '#e3c888', c2: '#b59654', r: 1.8, dist: 41.0, periodDays: 10759, tilt: 0.47, au: '9.58 AU', realRadius: '9.45× Earth', rings: { inner: 2.2, outer: 4.1, c1: 'rgba(227,200,136,0.85)', c2: 'rgba(181,150,84,0.65)' }, moon: { name: 'Titan', r: 0.28, dist: 4.7, color: '#eab308' }, desc: 'Adorned with a vast, dazzling ring system composed of billions of water-ice particles and rocky debris.' },
+            { name: 'Uranus', type: 'Ice Giant', tex: 'ice', c1: '#7dd3fc', c2: '#38bdf8', r: 1.25, dist: 50.5, periodDays: 30687, tilt: 1.71, au: '19.2 AU', realRadius: '4.01× Earth', rings: { inner: 1.55, outer: 2.05, c1: 'rgba(186,230,253,0.4)', c2: 'rgba(125,211,252,0.2)' }, desc: 'An ice giant rich in water, ammonia, and methane ices that rotates nearly sideways at a 98-degree axial tilt.' },
+            { name: 'Neptune', type: 'Ice Giant', tex: 'ice', c1: '#2563eb', c2: '#1d4ed8', r: 1.2, dist: 59.0, periodDays: 60190, tilt: 0.49, au: '30.1 AU', realRadius: '3.88× Earth', desc: 'The outermost major planet, whipped by supersonic methane winds exceeding 2,100 km/h.' },
+            { name: 'Pluto', type: 'Kuiper Belt Dwarf Planet', tex: 'rock', c1: '#cbb8a3', c2: '#7a6855', r: 0.34, dist: 66.5, periodDays: 90560, tilt: 2.13, au: '39.5 AU', realRadius: '0.18× Earth', desc: 'Largest known dwarf planet in the Kuiper Belt, featuring nitrogen-ice glaciers like Tombaugh Regio.' }
+        ]
+    },
+    {
+        id: 'trappist-1',
+        name: '2. TRAPPIST-1 (7 Earth-Sized Worlds)',
+        distanceLy: '40.66 ly',
+        star: { name: 'TRAPPIST-1', type: 'M8V Ultra-Cool Red Dwarf', color: '#ff4d29', glow: '#cc1f00', radius: 2.6, desc: 'An ultra-cool red dwarf star in Aquarius hosting seven temperate, Earth-sized rocky planets.' },
+        planets: [
+            { name: 'TRAPPIST-1 b', type: 'Rocky Exoplanet', tex: 'lava', c1: '#a8432a', c2: '#5c2012', r: 0.76, dist: 7.5, periodDays: 1.51, tilt: 0.02, au: '0.011 AU', realRadius: '1.12× Earth', desc: 'Innermost rocky world confirmed by JWST to have a hot, airless dayside (~230°C).' },
+            { name: 'TRAPPIST-1 c', type: 'Rocky Exoplanet', tex: 'rock', c1: '#b8684b', c2: '#733b27', r: 0.75, dist: 10.5, periodDays: 2.42, tilt: 0.02, au: '0.016 AU', realRadius: '1.10× Earth', desc: 'Dense rocky planet receiving slightly more stellar radiation than Venus.' },
+            { name: 'TRAPPIST-1 d', type: 'Habitable Zone Rocky', tex: 'earth', c1: '#2a6f97', c2: '#6b9080', r: 0.62, dist: 14.0, periodDays: 4.05, tilt: 0.03, au: '0.022 AU', realRadius: '0.79× Earth', desc: 'Sub-Earth world orbiting near the inner edge of the habitable zone.' },
+            { name: 'TRAPPIST-1 e', type: 'Habitable Zone World', tex: 'earth', c1: '#1d4ed8', c2: '#2e8b57', r: 0.70, dist: 18.0, periodDays: 6.10, tilt: 0.03, au: '0.029 AU', realRadius: '0.92× Earth', desc: 'Prime habitable-zone candidate capable of supporting liquid surface oceans.' },
+            { name: 'TRAPPIST-1 f', type: 'Habitable Zone Ocean World', tex: 'earth', c1: '#0284c7', c2: '#e2e8f0', r: 0.74, dist: 22.5, periodDays: 9.21, tilt: 0.04, au: '0.038 AU', realRadius: '1.05× Earth', desc: 'Water-rich terrestrial exoplanet orbiting squarely inside the Goldilocks zone.' },
+            { name: 'TRAPPIST-1 g', type: 'Habitable Zone Super-Earth', tex: 'ice', c1: '#38bdf8', c2: '#1e3a8a', r: 0.78, dist: 27.5, periodDays: 12.35, tilt: 0.04, au: '0.047 AU', realRadius: '1.13× Earth', desc: 'Largest planet in the TRAPPIST-1 system, situated at the outer habitable boundary.' },
+            { name: 'TRAPPIST-1 h', type: 'Cold Ice World', tex: 'ice', c1: '#bae6fd', c2: '#64748b', r: 0.60, dist: 33.0, periodDays: 18.77, tilt: 0.05, au: '0.062 AU', realRadius: '0.76× Earth', desc: 'Snowball-like outer rocky planet locked in orbital resonance with its six siblings.' }
+        ]
+    },
+    {
+        id: 'kepler-90',
+        name: '3. Kepler-90 (8-Planet System)',
+        distanceLy: '2,545 ly',
+        star: { name: 'Kepler-90', type: 'G0V Sun-Like Star', color: '#ffd966', glow: '#ff9900', radius: 4.4, desc: 'A Sun-like star in Draco famous for matching our Solar System with eight confirmed planets.' },
+        planets: [
+            { name: 'Kepler-90 b', type: 'Super-Earth', tex: 'rock', c1: '#a89f91', c2: '#6b6359', r: 0.75, dist: 8.5, periodDays: 7.0, tilt: 0.04, au: '0.074 AU', realRadius: '1.31× Earth', desc: 'Innermost rocky Super-Earth in a 3:4 orbital resonance with Kepler-90 c.' },
+            { name: 'Kepler-90 c', type: 'Super-Earth', tex: 'rock', c1: '#c49a6c', c2: '#85623d', r: 0.72, dist: 11.8, periodDays: 8.7, tilt: 0.04, au: '0.089 AU', realRadius: '1.18× Earth', desc: 'Hot terrestrial world orbiting tightly around its Sun-like host.' },
+            { name: 'Kepler-90 i', type: 'Hot Super-Earth', tex: 'lava', c1: '#d9534f', c2: '#4a1c1a', r: 0.76, dist: 15.2, periodDays: 14.4, tilt: 0.05, au: '0.123 AU', realRadius: '1.32× Earth', desc: 'Discovered using machine learning on NASA Kepler data, making Kepler-90 an 8-planet system.' },
+            { name: 'Kepler-90 d', type: 'Mini-Neptune', tex: 'ice', c1: '#5bc0de', c2: '#2b6cb0', r: 1.15, dist: 20.0, periodDays: 59.7, tilt: 0.06, au: '0.320 AU', realRadius: '2.88× Earth', desc: 'Warm sub-Neptune enveloped in a thick hydrogen-helium envelope.' },
+            { name: 'Kepler-90 e', type: 'Mini-Neptune', tex: 'ice', c1: '#4299e1', c2: '#2c5282', r: 1.10, dist: 25.0, periodDays: 91.9, tilt: 0.06, au: '0.420 AU', realRadius: '2.67× Earth', desc: 'Gas-rich intermediate planet orbiting closer than Mercury does to our Sun.' },
+            { name: 'Kepler-90 f', type: 'Mini-Neptune', tex: 'ice', c1: '#63b3ed', c2: '#3182ce', r: 1.18, dist: 30.5, periodDays: 124.9, tilt: 0.07, au: '0.480 AU', realRadius: '2.89× Earth', desc: 'Sub-Neptune world packed into the compact inner architecture of Kepler-90.' },
+            { name: 'Kepler-90 g', type: 'Gas Giant', tex: 'gas', c1: '#e6b87d', c2: '#a6753e', r: 1.85, dist: 38.0, periodDays: 210.6, tilt: 0.08, au: '0.710 AU', realRadius: '8.13× Earth', desc: 'Saturn-sized gas giant exhibiting strong transit timing variations.' },
+            { name: 'Kepler-90 h', type: 'Jupiter-Class Giant', tex: 'gas', c1: '#d99b52', c2: '#8c5319', r: 2.15, dist: 47.0, periodDays: 331.6, tilt: 0.08, au: '1.010 AU', realRadius: '11.3× Earth', desc: 'Massive outer gas giant orbiting at ~1 AU, receiving Earth-like stellar flux.' }
+        ]
+    },
+    {
+        id: 'proxima-centauri',
+        name: '4. Proxima Centauri (Nearest Star)',
+        distanceLy: '4.25 ly',
+        star: { name: 'Proxima Centauri', type: 'M5.5Ve Flare Red Dwarf', color: '#ff5233', glow: '#b81d00', radius: 2.8, desc: 'The closest known star to our Sun (4.25 light-years away) in the Alpha Centauri triple system.' },
+        planets: [
+            { name: 'Proxima Centauri d', type: 'Sub-Earth Rocky', tex: 'rock', c1: '#9e8c7e', c2: '#5e5046', r: 0.52, dist: 8.5, periodDays: 5.12, tilt: 0.03, au: '0.029 AU', realRadius: '0.81× Earth', desc: 'One of the lightest exoplanets ever detected via radial velocity (~0.26 Earth masses).' },
+            { name: 'Proxima Centauri b', type: 'Habitable Zone Rocky', tex: 'earth', c1: '#2b6cb0', c2: '#9c4221', r: 0.78, dist: 14.5, periodDays: 11.19, tilt: 0.04, au: '0.049 AU', realRadius: '1.03× Earth', desc: 'The closest known habitable-zone exoplanet to Earth, orbiting every 11.2 days.' }
+        ]
+    },
+    {
+        id: '55-cancri',
+        name: '5. 55 Cancri (Copernicus)',
+        distanceLy: '41.0 ly',
+        star: { name: '55 Cancri A', type: 'G8V Yellow-Orange Star', color: '#ffcc5c', glow: '#ff8800', radius: 3.9, desc: 'A metal-rich binary star in Cancer hosting five confirmed planets including a famous lava super-Earth.' },
+        planets: [
+            { name: '55 Cancri e (Janssen)', type: 'Lava Super-Earth', tex: 'lava', c1: '#ff4500', c2: '#1f0d0a', r: 0.96, dist: 8.2, periodDays: 0.74, tilt: 0.02, au: '0.015 AU', realRadius: '1.88× Earth', desc: 'Ultra-short-period Super-Earth with a global magma ocean and silicate vapor atmosphere.' },
+            { name: '55 Cancri b (Galileo)', type: 'Hot Jupiter', tex: 'gas', c1: '#d97706', c2: '#78350f', r: 1.9, dist: 15.0, periodDays: 14.65, tilt: 0.04, au: '0.115 AU', realRadius: '11.0× Earth', desc: 'One of the first Hot Jupiters ever discovered (1996).' },
+            { name: '55 Cancri c (Brahe)', type: 'Gas Giant', tex: 'gas', c1: '#eab308', c2: '#a16207', r: 1.45, dist: 21.5, periodDays: 44.4, tilt: 0.05, au: '0.240 AU', realRadius: '6.5× Earth', desc: 'Saturn-mass giant locked near a 3:1 resonance with 55 Cancri b.' },
+            { name: '55 Cancri f (Harriot)', type: 'Habitable Zone Giant', tex: 'gas', c1: '#38bdf8', c2: '#0284c7', r: 1.38, dist: 31.0, periodDays: 260.0, tilt: 0.06, au: '0.781 AU', realRadius: '6.0× Earth', desc: 'Gas giant orbiting within the star’s habitable zone where large moons could retain liquid water.' },
+            { name: '55 Cancri d (Lipperhey)', type: 'Super-Jupiter', tex: 'gas', c1: '#f59e0b', c2: '#92400e', r: 2.25, dist: 46.0, periodDays: 4825, tilt: 0.08, au: '5.50 AU', realRadius: '12.5× Earth', desc: 'Massive outer gas giant ~3.8× Jupiter mass on a wide, Jupiter-like orbit.' }
+        ]
+    }
+];
+
+// Additional 45 Authentic NASA/IAU Confirmed Exoplanet Systems (Systems #6 through #50)
+const EXTRA_REAL_SYSTEMS = [
+    ['6. Tau Ceti', '11.9 ly', 'G8.5V Star', '#ffd166', [
+        ['Tau Ceti g', 'Super-Earth', 'rock', '#a89f91', 0.82, 10, 20.0, '0.133 AU', '1.75× Earth'],
+        ['Tau Ceti h', 'Super-Earth', 'rock', '#b59e84', 0.84, 14, 49.4, '0.243 AU', '1.83× Earth'],
+        ['Tau Ceti e', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.95, 20, 162.9, '0.538 AU', '3.93× Earth'],
+        ['Tau Ceti f', 'Outer Super-Earth', 'ice', '#63b3ed', 0.96, 28, 636.1, '1.334 AU', '3.93× Earth']
+    ]],
+    ['7. HD 10180 (7-Planet System)', '127 ly', 'G1V Solar Twin', '#ffe07d', [
+        ['HD 10180 c', 'Hot Neptune', 'ice', '#38bdf8', 1.15, 9, 5.76, '0.064 AU', '3.5× Earth'],
+        ['HD 10180 d', 'Warm Neptune', 'ice', '#0284c7', 1.12, 14, 16.36, '0.129 AU', '3.4× Earth'],
+        ['HD 10180 e', 'Gas Giant', 'gas', '#eab308', 1.45, 20, 49.75, '0.270 AU', '5.2× Earth'],
+        ['HD 10180 f', 'Gas Giant', 'gas', '#d97706', 1.42, 27, 122.8, '0.493 AU', '5.0× Earth'],
+        ['HD 10180 g', 'Habitable Zone Giant', 'gas', '#22c55e', 1.38, 35, 601.2, '1.422 AU', '4.8× Earth'],
+        ['HD 10180 h', 'Outer Giant', 'gas', '#f59e0b', 1.75, 45, 2222, '3.40 AU', '8.2× Earth']
+    ]],
+    ['8. HR 8832 (HD 219134)', '21.3 ly', 'K3V Orange Dwarf', '#ffaa44', [
+        ['HD 219134 b', 'Rocky Super-Earth', 'lava', '#d9534f', 0.85, 8.5, 3.09, '0.039 AU', '1.60× Earth'],
+        ['HD 219134 c', 'Rocky Super-Earth', 'rock', '#c97a4b', 0.82, 12, 6.76, '0.065 AU', '1.51× Earth'],
+        ['HD 219134 f', 'Mini-Neptune', 'ice', '#60a5fa', 0.95, 17, 22.7, '0.146 AU', '2.1× Earth'],
+        ['HD 219134 d', 'Super-Earth', 'rock', '#94a3b8', 1.05, 23, 46.8, '0.237 AU', '2.5× Earth'],
+        ['HD 219134 h', 'Cold Gas Giant', 'gas', '#eab308', 1.85, 38, 2247, '3.11 AU', '9.5× Earth']
+    ]],
+    ['9. Kepler-186 (First Earth-Size HZ)', '582 ly', 'M1V Red Dwarf', '#ff6b4a', [
+        ['Kepler-186 b', 'Rocky Planet', 'rock', '#a89f91', 0.68, 8, 3.89, '0.034 AU', '1.07× Earth'],
+        ['Kepler-186 c', 'Rocky Planet', 'rock', '#b88655', 0.74, 11.5, 7.27, '0.045 AU', '1.25× Earth'],
+        ['Kepler-186 d', 'Super-Earth', 'rock', '#8c6239', 0.80, 15.5, 13.34, '0.078 AU', '1.40× Earth'],
+        ['Kepler-186 e', 'Super-Earth', 'rock', '#718096', 0.76, 20, 22.41, '0.110 AU', '1.27× Earth'],
+        ['Kepler-186 f', 'Habitable Earth-Size', 'earth', '#1d4ed8', 0.72, 27, 129.9, '0.432 AU', '1.17× Earth']
+    ]],
+    ['10. Kepler-444 (Ancient 11.2B yr System)', '119 ly', 'K0V Ancient Star', '#ffbb55', [
+        ['Kepler-444 b', 'Mercury-Size Rocky', 'rock', '#9ca3af', 0.44, 8, 3.60, '0.042 AU', '0.40× Earth'],
+        ['Kepler-444 c', 'Sub-Earth Rocky', 'rock', '#a89f91', 0.50, 11, 4.55, '0.049 AU', '0.50× Earth'],
+        ['Kepler-444 d', 'Sub-Earth Rocky', 'rock', '#b59e84', 0.53, 14, 6.19, '0.060 AU', '0.53× Earth'],
+        ['Kepler-444 e', 'Sub-Earth Rocky', 'rock', '#c28b59', 0.54, 17, 7.74, '0.070 AU', '0.55× Earth'],
+        ['Kepler-444 f', 'Venus-Size Rocky', 'rock', '#d9a773', 0.68, 20.5, 9.74, '0.081 AU', '0.74× Earth']
+    ]],
+    ['11. Gliese 876', '15.2 ly', 'M4V Red Dwarf', '#ff5733', [
+        ['Gliese 876 d', 'Super-Earth', 'lava', '#c94a38', 0.85, 8.5, 1.94, '0.021 AU', '1.65× Earth'],
+        ['Gliese 876 c', 'Gas Giant', 'gas', '#eab308', 1.65, 15, 30.1, '0.130 AU', '8.5× Earth'],
+        ['Gliese 876 b', 'Jupiter-Class Giant', 'gas', '#d97706', 1.95, 22, 61.1, '0.208 AU', '11.2× Earth'],
+        ['Gliese 876 e', 'Uranus-Class Giant', 'ice', '#38bdf8', 1.25, 30, 124.3, '0.334 AU', '4.2× Earth']
+    ]],
+    ['12. Epsilon Eridani (Ran)', '10.5 ly', 'K2V Young Star', '#ffae42', [
+        ['AEgir (Eps Eri b)', 'Jupiter-Like Giant', 'gas', '#d99b52', 1.95, 26, 2671, '3.48 AU', '10.8× Earth']
+    ]],
+    ['13. 51 Pegasi (First Sun-Like Exoplanet)', '50.6 ly', 'G2IV Subgiant', '#ffe082', [
+        ['Dimidium (51 Peg b)', 'Archetype Hot Jupiter', 'gas', '#f97316', 2.05, 11, 4.23, '0.053 AU', '13.5× Earth']
+    ]],
+    ['14. Kepler-16 (Tatooine Circumbinary)', '245 ly', 'Binary K+M Stars', '#ff9f43', [
+        ['Kepler-16 b', 'Circumbinary Saturn', 'gas', '#60a5fa', 1.75, 22, 228.8, '0.705 AU', '8.45× Earth']
+    ]],
+    ['15. Wolf 1061', '14.1 ly', 'M3.5V Red Dwarf', '#ff5233', [
+        ['Wolf 1061 b', 'Rocky Planet', 'rock', '#9ca3af', 0.72, 9, 4.89, '0.038 AU', '1.21× Earth'],
+        ['Wolf 1061 c', 'Habitable Super-Earth', 'earth', '#2563eb', 0.88, 15, 17.87, '0.089 AU', '1.66× Earth'],
+        ['Wolf 1061 d', 'Cold Mini-Neptune', 'ice', '#7dd3fc', 1.08, 25, 217.2, '0.470 AU', '2.6× Earth']
+    ]],
+    ['16. Luyten’s Star (GJ 273)', '12.3 ly', 'M3.5V Red Dwarf', '#ff5733', [
+        ['Luyten c', 'Rocky Planet', 'rock', '#a89f91', 0.70, 9.5, 4.72, '0.036 AU', '1.18× Earth'],
+        ['Luyten b', 'Habitable Super-Earth', 'earth', '#0284c7', 0.84, 16, 18.65, '0.091 AU', '1.51× Earth']
+    ]],
+    ['17. Teegarden’s Star', '12.5 ly', 'M7V Ultra-Cool Dwarf', '#ff4522', [
+        ['Teegarden b', 'Temperate Earth-Size', 'earth', '#1d4ed8', 0.74, 10, 4.91, '0.025 AU', '1.02× Earth'],
+        ['Teegarden c', 'Habitable Earth-Size', 'earth', '#2e8b57', 0.75, 15, 11.41, '0.044 AU', '1.04× Earth'],
+        ['Teegarden d', 'Outer Rocky World', 'ice', '#93c5fd', 0.72, 21, 26.13, '0.079 AU', '0.98× Earth']
+    ]],
+    ['18. Gliese 581', '20.5 ly', 'M3V Red Dwarf', '#ff5e3a', [
+        ['Gliese 581 e', 'Hot Super-Earth', 'lava', '#d9534f', 0.82, 8.5, 3.15, '0.028 AU', '1.5× Earth'],
+        ['Gliese 581 b', 'Warm Neptune', 'ice', '#38bdf8', 1.25, 14, 5.37, '0.041 AU', '4.1× Earth'],
+        ['Gliese 581 c', 'Super-Earth', 'rock', '#c97a4b', 0.96, 20, 12.92, '0.073 AU', '2.1× Earth']
+    ]],
+    ['19. Gliese 667 C', '23.6 ly', 'M1.5V Red Dwarf', '#ff6b4a', [
+        ['Gliese 667 Cb', 'Super-Earth', 'rock', '#b59e84', 0.92, 10, 7.20, '0.050 AU', '1.9× Earth'],
+        ['Gliese 667 Cc', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.88, 17, 28.14, '0.125 AU', '1.77× Earth']
+    ]],
+    ['20. K2-18 (Hycean Ocean World)', '124 ly', 'M2.5V Red Dwarf', '#ff6347', [
+        ['K2-18 c', 'Inner Super-Earth', 'rock', '#a89f91', 0.85, 10, 8.96, '0.067 AU', '1.6× Earth'],
+        ['K2-18 b', 'Hycean Sub-Neptune', 'earth', '#0284c7', 1.12, 18, 32.94, '0.159 AU', '2.61× Earth']
+    ]],
+    ['21. LHS 1140 (Water World)', '48.8 ly', 'M4.5V Red Dwarf', '#ff5233', [
+        ['LHS 1140 c', 'Rocky Super-Earth', 'rock', '#9ca3af', 0.78, 9.5, 3.78, '0.027 AU', '1.27× Earth'],
+        ['LHS 1140 b', 'Global Ocean Super-Earth', 'earth', '#1e40af', 0.94, 17, 24.74, '0.095 AU', '1.73× Earth']
+    ]],
+    ['22. TOI-700 (TESS Earth-Size HZ)', '101.4 ly', 'M2V Red Dwarf', '#ff6b4a', [
+        ['TOI-700 b', 'Rocky Planet', 'rock', '#a89f91', 0.68, 9, 9.98, '0.068 AU', '0.91× Earth'],
+        ['TOI-700 c', 'Sub-Neptune', 'ice', '#60a5fa', 1.05, 13.5, 16.05, '0.093 AU', '2.60× Earth'],
+        ['TOI-700 e', 'Habitable Earth-Size', 'earth', '#2563eb', 0.70, 18.5, 27.81, '0.134 AU', '0.95× Earth'],
+        ['TOI-700 d', 'Habitable Earth-Size', 'earth', '#2e8b57', 0.75, 24, 37.42, '0.163 AU', '1.07× Earth']
+    ]],
+    ['23. Kepler-11 (6 Tightly Packed Planets)', '2,150 ly', 'G6V Sun-Like Star', '#ffd966', [
+        ['Kepler-11 b', 'Super-Earth', 'rock', '#c49a6c', 0.88, 9, 10.30, '0.091 AU', '1.80× Earth'],
+        ['Kepler-11 c', 'Mini-Neptune', 'ice', '#60a5fa', 1.12, 13, 13.02, '0.107 AU', '2.87× Earth'],
+        ['Kepler-11 d', 'Mini-Neptune', 'ice', '#38bdf8', 1.18, 17.5, 22.68, '0.155 AU', '3.12× Earth'],
+        ['Kepler-11 e', 'Sub-Neptune', 'ice', '#0284c7', 1.35, 22.5, 31.99, '0.195 AU', '4.19× Earth'],
+        ['Kepler-11 f', 'Mini-Neptune', 'ice', '#7dd3fc', 1.04, 28, 46.69, '0.250 AU', '2.49× Earth'],
+        ['Kepler-11 g', 'Gas Giant', 'gas', '#eab308', 1.22, 36, 118.38, '0.466 AU', '3.33× Earth']
+    ]],
+    ['24. Kepler-20', '929 ly', 'G8V Star', '#ffd166', [
+        ['Kepler-20 b', 'Hot Super-Earth', 'lava', '#d9534f', 0.90, 9, 3.70, '0.046 AU', '1.87× Earth'],
+        ['Kepler-20 e', 'Sub-Earth Rocky', 'rock', '#a89f91', 0.66, 13, 6.10, '0.064 AU', '0.86× Earth'],
+        ['Kepler-20 c', 'Warm Neptune', 'ice', '#38bdf8', 1.15, 17.5, 10.85, '0.095 AU', '3.05× Earth'],
+        ['Kepler-20 f', 'Earth-Size Rocky', 'rock', '#b59e84', 0.72, 22.5, 19.58, '0.140 AU', '1.00× Earth'],
+        ['Kepler-20 d', 'Mini-Neptune', 'ice', '#0284c7', 1.08, 29, 77.61, '0.351 AU', '2.74× Earth']
+    ]],
+    ['25. Kepler-62 (5-Planet System)', '990 ly', 'K2V Orange Dwarf', '#ffb347', [
+        ['Kepler-62 b', 'Rocky Super-Earth', 'rock', '#a89f91', 0.76, 9, 5.71, '0.055 AU', '1.31× Earth'],
+        ['Kepler-62 c', 'Mars-Size Planet', 'rock', '#c95334', 0.52, 13, 12.44, '0.093 AU', '0.54× Earth'],
+        ['Kepler-62 d', 'Super-Earth', 'rock', '#d9a773', 0.92, 17.5, 18.16, '0.120 AU', '1.95× Earth'],
+        ['Kepler-62 e', 'Habitable Water World', 'earth', '#1d4ed8', 0.86, 24, 122.39, '0.427 AU', '1.61× Earth'],
+        ['Kepler-62 f', 'Habitable Ocean World', 'earth', '#0284c7', 0.80, 31, 267.29, '0.718 AU', '1.41× Earth']
+    ]],
+    ['26. Kepler-22 (First Kepler HZ Planet)', '635 ly', 'G5V Sun-Like Star', '#ffd966', [
+        ['Kepler-22 b', 'Ocean Super-Earth', 'earth', '#0ea5e9', 1.06, 24, 289.86, '0.849 AU', '2.38× Earth']
+    ]],
+    ['27. Kepler-452 (Earth’s Older Cousin)', '1,799 ly', 'G2V Solar Twin', '#ffe07d', [
+        ['Kepler-452 b', 'Habitable Super-Earth', 'earth', '#2563eb', 0.88, 25, 384.84, '1.046 AU', '1.63× Earth']
+    ]],
+    ['28. HD 40307', '42.0 ly', 'K2.5V Orange Dwarf', '#ffb347', [
+        ['HD 40307 b', 'Super-Earth', 'rock', '#a89f91', 0.85, 9, 4.31, '0.047 AU', '1.7× Earth'],
+        ['HD 40307 c', 'Super-Earth', 'rock', '#b59e84', 0.92, 14, 9.62, '0.080 AU', '2.0× Earth'],
+        ['HD 40307 d', 'Mini-Neptune', 'ice', '#60a5fa', 1.05, 19.5, 20.42, '0.132 AU', '2.5× Earth'],
+        ['HD 40307 g', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.95, 28, 197.8, '0.600 AU', '2.4× Earth']
+    ]],
+    ['29. Upsilon Andromedae (Titawin)', '44.0 ly', 'F8V Yellow-White Star', '#fff3b0', [
+        ['Saffar (Ups And b)', 'Hot Jupiter', 'gas', '#f97316', 1.85, 10, 4.62, '0.059 AU', '11.5× Earth'],
+        ['Samh (Ups And c)', 'Eccentric Giant', 'gas', '#eab308', 2.05, 21, 241.2, '0.829 AU', '12.8× Earth'],
+        ['Majriti (Ups And d)', 'Super-Jupiter', 'gas', '#d97706', 2.25, 34, 1276, '2.513 AU', '13.5× Earth']
+    ]],
+    ['30. Mu Arae (Cervantes)', '50.9 ly', 'G3IV-V Star', '#ffd966', [
+        ['Dulcinea (Mu Ara c)', 'Hot Super-Earth', 'lava', '#d9534f', 0.98, 10, 9.64, '0.091 AU', '2.3× Earth'],
+        ['Rocinante (Mu Ara d)', 'Warm Giant', 'gas', '#eab308', 1.55, 20, 310.5, '0.921 AU', '7.2× Earth'],
+        ['Quijote (Mu Ara b)', 'Jupiter-Class Giant', 'gas', '#d97706', 1.95, 29, 643.2, '1.500 AU', '11.0× Earth'],
+        ['Sancho (Mu Ara e)', 'Outer Gas Giant', 'gas', '#b45309', 1.90, 42, 4205, '5.235 AU', '10.8× Earth']
+    ]],
+    ['31. Gliese 832', '16.2 ly', 'M1.5V Red Dwarf', '#ff6b4a', [
+        ['Gliese 832 b', 'Jupiter Analog', 'gas', '#d99b52', 1.80, 32, 3657, '3.56 AU', '9.8× Earth']
+    ]],
+    ['32. Ross 128', '11.0 ly', 'M4V Quiet Red Dwarf', '#ff5733', [
+        ['Ross 128 b', 'Temperate Earth-Size', 'earth', '#2563eb', 0.76, 13, 9.87, '0.050 AU', '1.11× Earth']
+    ]],
+    ['33. YZ Ceti', '12.1 ly', 'M4.5V Red Dwarf', '#ff5233', [
+        ['YZ Ceti b', 'Sub-Earth Rocky', 'rock', '#9ca3af', 0.66, 8.5, 2.02, '0.016 AU', '0.91× Earth'],
+        ['YZ Ceti c', 'Earth-Size Rocky', 'rock', '#b59e84', 0.72, 12.5, 3.06, '0.022 AU', '1.05× Earth'],
+        ['YZ Ceti d', 'Earth-Size Rocky', 'rock', '#c49a6c', 0.74, 17, 4.66, '0.029 AU', '1.09× Earth']
+    ]],
+    ['34. Lacaille 9352 (GJ 887)', '10.7 ly', 'M0.5V Red Dwarf', '#ff7043', [
+        ['GJ 887 b', 'Super-Earth', 'rock', '#b59e84', 0.88, 11, 9.26, '0.068 AU', '1.75× Earth'],
+        ['GJ 887 c', 'Super-Earth', 'earth', '#38bdf8', 0.94, 17, 21.79, '0.120 AU', '2.05× Earth']
+    ]],
+    ['35. Lalande 21185 (GJ 411)', '8.31 ly', 'M2V Red Dwarf', '#ff6347', [
+        ['Lalande 21185 b', 'Hot Super-Earth', 'rock', '#c97a4b', 0.82, 12, 12.95, '0.079 AU', '1.45× Earth'],
+        ['Lalande 21185 c', 'Cold Super-Neptune', 'ice', '#60a5fa', 1.25, 30, 2946, '2.94 AU', '4.2× Earth']
+    ]],
+    ['36. 61 Virginis', '27.8 ly', 'G7V Sun-Like Star', '#ffd966', [
+        ['61 Virginis b', 'Super-Earth', 'rock', '#a89f91', 0.86, 9.5, 4.22, '0.050 AU', '1.7× Earth'],
+        ['61 Virginis c', 'Warm Neptune', 'ice', '#38bdf8', 1.22, 16, 38.02, '0.218 AU', '4.0× Earth'],
+        ['61 Virginis d', 'Neptune-Class Giant', 'ice', '#0284c7', 1.28, 24, 123.0, '0.476 AU', '4.4× Earth']
+    ]],
+    ['37. HD 69830 (Trident System)', '41.0 ly', 'K0V Star', '#ffbb55', [
+        ['HD 69830 b', 'Neptune-Mass Planet', 'ice', '#60a5fa', 1.12, 10, 8.67, '0.079 AU', '3.1× Earth'],
+        ['HD 69830 c', 'Neptune-Mass Planet', 'ice', '#38bdf8', 1.15, 16, 31.56, '0.186 AU', '3.3× Earth'],
+        ['HD 69830 d', 'Habitable Zone Neptune', 'earth', '#0284c7', 1.25, 24, 197.0, '0.630 AU', '4.0× Earth']
+    ]],
+    ['38. Beta Pictoris (Young Debris Disk)', '63.4 ly', 'A6V White-Blue Star', '#e0f2fe', [
+        ['Beta Pictoris c', 'Young Super-Jupiter', 'gas', '#f59e0b', 2.05, 22, 1200, '2.70 AU', '13.0× Earth'],
+        ['Beta Pictoris b', 'Directly Imaged Giant', 'gas', '#fb923c', 2.25, 36, 8600, '9.90 AU', '16.0× Earth']
+    ]],
+    ['39. HR 8799 (4 Directly Imaged Giants)', '133 ly', 'F0V Young Star', '#fef9c3', [
+        ['HR 8799 e', 'Super-Jupiter', 'gas', '#f97316', 1.95, 18, 18000, '16.4 AU', '13.1× Earth'],
+        ['HR 8799 d', 'Super-Jupiter', 'gas', '#eab308', 2.00, 26, 37000, '27.0 AU', '13.4× Earth'],
+        ['HR 8799 c', 'Super-Jupiter', 'gas', '#d97706', 2.00, 35, 69000, '42.9 AU', '13.4× Earth'],
+        ['HR 8799 b', 'Outer Super-Jupiter', 'gas', '#b45309', 1.90, 46, 164000, '68.0 AU', '12.8× Earth']
+    ]],
+    ['40. Fomalhaut (Dagon)', '25.1 ly', 'A3V Bright White Star', '#f0f9ff', [
+        ['Fomalhaut Dust Belt', 'Outer Planetoid', 'ice', '#bae6fd', 0.85, 34, 320000, '115 AU', 'Debris Ring']
+    ]],
+    ['41. Pollux (Thestias)', '33.8 ly', 'K0III Orange Giant', '#ff944d', [
+        ['Thestias (Pollux b)', 'Giant-Star Gas Giant', 'gas', '#d97706', 2.05, 26, 589.6, '1.64 AU', '11.8× Earth']
+    ]],
+    ['42. Aldebaran', '65.3 ly', 'K5III Red Giant', '#ff7043', [
+        ['Aldebaran b', 'Substellar Gas Giant', 'gas', '#ea580c', 2.15, 25, 628.9, '1.46 AU', '12.5× Earth']
+    ]],
+    ['43. 47 Ursae Majoris (Chalawan)', '45.9 ly', 'G1V Sun-Like Star', '#ffe07d', [
+        ['Taphao Thong (47 UMa b)', 'Jupiter Analog', 'gas', '#d99b52', 1.95, 22, 1078, '2.10 AU', '11.2× Earth'],
+        ['Taphao Kaew (47 UMa c)', 'Saturn Analog', 'gas', '#eab308', 1.65, 31, 2391, '3.60 AU', '8.5× Earth'],
+        ['47 UMa d', 'Outer Cold Giant', 'gas', '#ca8a04', 1.85, 43, 14002, '11.6 AU', '10.4× Earth']
+    ]],
+    ['44. 14 Herculis', '58.5 ly', 'K0V Star', '#ffbb55', [
+        ['14 Herculis b', 'Eccentric Super-Jupiter', 'gas', '#d97706', 2.05, 25, 1773, '2.93 AU', '12.0× Earth'],
+        ['14 Herculis c', 'Outer Gas Giant', 'gas', '#92400e', 1.95, 40, 15000, '12.0 AU', '11.4× Earth']
+    ]],
+    ['45. HD 209458 (Osiris)', '159 ly', 'G0V Star', '#ffe082', [
+        ['Osiris (HD 209458 b)', 'Evaporating Hot Jupiter', 'gas', '#38bdf8', 2.15, 11, 3.52, '0.047 AU', '15.2× Earth']
+    ]],
+    ['46. HD 189733 (Cobalt Blue Giant)', '64.5 ly', 'K2V Orange Dwarf', '#ffb347', [
+        ['HD 189733 b', 'Molten Glass Hot Jupiter', 'ice', '#1d4ed8', 1.95, 10.5, 2.22, '0.031 AU', '12.7× Earth']
+    ]],
+    ['47. WASP-12 (Egg-Shaped Hot Jupiter)', '1,410 ly', 'G0V Star', '#ffe082', [
+        ['WASP-12 b', 'Ultra-Hot Tidally Stretched', 'lava', '#ea580c', 2.30, 9.5, 1.09, '0.023 AU', '21.3× Earth']
+    ]],
+    ['48. WASP-121 (Tylos - Metal Clouds)', '858 ly', 'F6V White-Yellow Star', '#fef08a', [
+        ['WASP-121 b', 'Ultra-Hot Gas Giant', 'lava', '#f97316', 2.25, 9.8, 1.27, '0.025 AU', '20.9× Earth']
+    ]],
+    ['49. TOI-1452 (Deep Ocean World)', '99.5 ly', 'M4V Red Dwarf', '#ff5733', [
+        ['TOI-1452 b', 'Ocean-Covered Super-Earth', 'earth', '#0284c7', 0.90, 15, 11.06, '0.061 AU', '1.67× Earth']
+    ]],
+    ['50. Kepler-47 (Multi-Planet Circumbinary)', '3,340 ly', 'Binary G+M Stars', '#ffd166', [
+        ['Kepler-47 b', 'Circumbinary Mini-Neptune', 'ice', '#60a5fa', 1.15, 14, 49.5, '0.296 AU', '3.03× Earth'],
+        ['Kepler-47 d', 'Circumbinary Giant', 'gas', '#eab308', 1.75, 23, 187.4, '0.699 AU', '7.04× Earth'],
+        ['Kepler-47 c', 'Habitable Zone Giant', 'earth', '#0ea5e9', 1.45, 32, 303.2, '0.989 AU', '4.61× Earth']
+    ]]
+];
+
+// Merge all 50 real systems into unified catalog
+EXTRA_REAL_SYSTEMS.forEach(([sysName, distLy, starType, starHex, planetList], idx) => {
+    REAL_STAR_SYSTEMS.push({
+        id: `real-sys-${idx + 6}`,
+        name: sysName,
+        distanceLy: distLy,
+        star: {
+            name: sysName.replace(/^\d+\.\s*/, '').split(' (')[0],
+            type: starType,
+            color: starHex,
+            glow: starHex,
+            radius: starType.includes('Red') ? 2.8 : (starType.includes('Giant') ? 4.8 : 3.9),
+            desc: `Confirmed real-life planetary system located ${distLy} from Earth, featuring a ${starType} orbited by ${planetList.length} confirmed world(s).`
+        },
+        planets: planetList.map(p => ({
+            name: p[0],
+            type: p[1],
+            tex: p[2],
+            c1: p[3],
+            c2: '#1e293b',
+            r: p[4],
+            dist: p[5],
+            periodDays: p[6],
+            tilt: 0.05,
+            au: p[7],
+            realRadius: p[8],
+            desc: `Confirmed exoplanet ${p[0]} (${p[1]}) orbiting at ${p[7]} with an orbital period of ${p[6]} Earth days.`
+        }))
+    });
+});
+
+// --- THREE.JS SCENE, REALISTIC LIGHTING & STARFIELD ---
+const canvas = document.getElementById('space-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf48c5b);
-scene.fog = new THREE.FogExp2(0xf48c5b, 0.0065);
+scene.background = new THREE.Color(0x020308);
 
-const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 280);
-scene.add(camera);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1500);
 
-// Shader Lights
-const hemiLight = new THREE.HemisphereLight(0xffd2a6, 0x2b2d42, 0.85);
-scene.add(hemiLight);
+// Realistic Central Star PointLight (Casts dramatic day/night terminators onto every planet!)
+const starPointLight = new THREE.PointLight(0xfff5e0, 2.6, 450, 0.35);
+starPointLight.position.set(0, 0, 0);
+scene.add(starPointLight);
 
-const sunLight = new THREE.DirectionalLight(0xff9e44, 1.45);
-sunLight.position.set(45, 55, -60);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.width = 1024;
-sunLight.shadow.mapSize.height = 1024;
-scene.add(sunLight);
+// Subtle galactic starlight fill so night-sides remain faintly visible
+const ambientFill = new THREE.AmbientLight(0x182238, 0.38);
+scene.add(ambientFill);
 
-// Glowing Sun Disc in Horizon for Shader Atmosphere
-const sunDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(22, 32),
-    new THREE.MeshBasicMaterial({ color: 0xffdd88, fog: false })
-);
-sunDisc.position.set(35, 38, -220);
-scene.add(sunDisc);
+// Deep Space 3D Starfield (4,000 stars with subtle color variation)
+function createStarfield() {
+    const geo = new THREE.BufferGeometry();
+    const count = 4000;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const starPalette = [
+        new THREE.Color(0xffffff),
+        new THREE.Color(0xcce4ff),
+        new THREE.Color(0xffe8c2),
+        new THREE.Color(0xffcbb8)
+    ];
 
-let activeShader = 'sunset';
+    for (let i = 0; i < count; i++) {
+        const r = 350 + Math.random() * 650;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
 
-function applyShaderPreset(preset) {
-    activeShader = preset;
-    if (preset === 'sunset') {
-        scene.background.setHex(0xe87a5d);
-        scene.fog.color.setHex(0xe87a5d);
-        scene.fog.density = 0.0055;
-        hemiLight.color.setHex(0xffcca3);
-        hemiLight.groundColor.setHex(0x2c2a4a);
-        hemiLight.intensity = 0.9;
-        sunLight.color.setHex(0xff9436);
-        sunLight.intensity = 1.55;
-        sunDisc.visible = true;
-        sunDisc.material.color.setHex(0xffd166);
-        renderer.toneMappingExposure = 1.18;
-        headlightBeamL.intensity = 0.6;
-        headlightBeamR.intensity = 0.6;
-    } else if (preset === 'day') {
-        scene.background.setHex(0x7cc6fe);
-        scene.fog.color.setHex(0x9bd6ff);
-        scene.fog.density = 0.0042;
-        hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0x4a5568);
-        hemiLight.intensity = 1.05;
-        sunLight.color.setHex(0xfffbe6);
-        sunLight.intensity = 1.4;
-        sunDisc.visible = true;
-        sunDisc.material.color.setHex(0xffffff);
-        renderer.toneMappingExposure = 1.12;
-        headlightBeamL.intensity = 0;
-        headlightBeamR.intensity = 0;
-    } else if (preset === 'night') {
-        scene.background.setHex(0x070b19);
-        scene.fog.color.setHex(0x070b19);
-        scene.fog.density = 0.0075;
-        hemiLight.color.setHex(0x28385e);
-        hemiLight.groundColor.setHex(0x090d16);
-        hemiLight.intensity = 0.55;
-        sunLight.color.setHex(0x5c7cfa);
-        sunLight.intensity = 0.45;
-        sunDisc.visible = false;
-        renderer.toneMappingExposure = 1.28;
-        headlightBeamL.intensity = 2.6;
-        headlightBeamR.intensity = 2.6;
+        const col = starPalette[Math.floor(Math.random() * starPalette.length)];
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
     }
 
-    document.querySelectorAll('.shader-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.shader === preset);
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+        size: 1.6,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9
     });
-    const labels = { sunset: 'Shader: Sunset', day: 'Shader: Daylight', night: 'Shader: Night' };
-    document.getElementById('btn-shader-cycle').textContent = labels[preset];
+    scene.add(new THREE.Points(geo, mat));
 }
+createStarfield();
 
-// --- HIGHWAY ROAD & CITY ENVIRONMENT ---
-const ROAD_WIDTH = 16.0;
-const LANE_CENTERS = [-5.6, -1.9, 1.9, 5.6];
+// --- ACTIVE STAR SYSTEM BUILDER ---
+const systemContainer = new THREE.Group();
+scene.add(systemContainer);
 
-function createAsphaltTexture() {
+let currentSystemIndex = 0;
+let activeBodies = []; // [{ data, mesh, pivot, orbitLine, moonMesh, moonPivot, labelEl }]
+let selectedBody = null;
+let showOrbits = true;
+let showLabels = true;
+let isPaused = false;
+let timeMultiplier = 1.2;
+
+const labelsLayer = document.getElementById('labels-layer');
+
+function createGlowSprite(colorHex, scale) {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = 128;
+    c.height = 128;
     const ctx = c.getContext('2d');
-
-    ctx.fillStyle = '#2d3138';
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Specular asphalt micro-grain
-    for (let i = 0; i < 7500; i++) {
-        const v = 36 + Math.floor(Math.random() * 34);
-        ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
-    }
-
-    // Outer white lines
-    ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(14, 0, 8, 512);
-    ctx.fillRect(490, 0, 8, 512);
-
-    // Double yellow center line
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(250, 0, 4, 512);
-    ctx.fillRect(258, 0, 4, 512);
-
-    // Dashed lane dividers
-    ctx.fillStyle = '#ffffff';
-    for (let y = 20; y < 512; y += 128) {
-        ctx.fillRect(132, y, 6, 68);
-        ctx.fillRect(374, y, 6, 68);
-    }
+    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.25, colorHex);
+    grad.addColorStop(0.65, colorHex + '55');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
 
     const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1, 28);
-    tex.anisotropy = 8;
-    return tex;
+    const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(scale, scale, 1);
+    return sprite;
 }
 
-const roadTexture = createAsphaltTexture();
-const roadMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(ROAD_WIDTH, 600),
-    new THREE.MeshStandardMaterial({
-        map: roadTexture,
-        roughness: 0.42,
-        metalness: 0.18
-    })
-);
-roadMesh.rotation.x = -Math.PI / 2;
-roadMesh.position.set(0, 0, -240);
-roadMesh.receiveShadow = true;
-scene.add(roadMesh);
+function loadStarSystem(index) {
+    currentSystemIndex = index;
+    const sys = REAL_STAR_SYSTEMS[index];
 
-// Sidewalks & Outer Terrain
-const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
-const leftSidewalk = new THREE.Mesh(new THREE.BoxGeometry(8, 0.25, 600), sidewalkMat);
-leftSidewalk.position.set(-ROAD_WIDTH / 2 - 4, 0.12, -240);
-const rightSidewalk = new THREE.Mesh(new THREE.BoxGeometry(8, 0.25, 600), sidewalkMat);
-rightSidewalk.position.set(ROAD_WIDTH / 2 + 4, 0.12, -240);
-scene.add(leftSidewalk, rightSidewalk);
+    // Clear previous system meshes & labels
+    while (systemContainer.children.length > 0) {
+        systemContainer.remove(systemContainer.children[0]);
+    }
+    labelsLayer.innerHTML = '';
+    activeBodies = [];
 
-const outerGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(520, 600),
-    new THREE.MeshLambertMaterial({ color: 0x3b4d3b })
-);
-outerGround.rotation.x = -Math.PI / 2;
-outerGround.position.set(0, -0.05, -240);
-scene.add(outerGround);
+    // 1. Build Central Host Star + Corona Glow + Realistic PointLight
+    const starTex = createPlanetTexture('star', sys.star.color, sys.star.glow);
+    const starMat = new THREE.MeshBasicMaterial({ map: starTex });
+    const starMesh = new THREE.Mesh(new THREE.SphereGeometry(sys.star.radius, 40, 40), starMat);
+    systemContainer.add(starMesh);
 
-// City Buildings, Streetlights & Trees
-const sceneryObjects = [];
-const buildingColors = [0x64748b, 0x475569, 0x94a3b8, 0x52525b, 0x334155];
+    const corona = createGlowSprite(sys.star.color, sys.star.radius * 4.6);
+    starMesh.add(corona);
 
-function createSceneryChunk(zPos) {
-    const group = new THREE.Group();
-    group.position.z = zPos;
+    starPointLight.color.set(sys.star.color);
 
-    [-1, 1].forEach(side => {
-        const bollard = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.09, 0.09, 0.85, 8),
-            new THREE.MeshLambertMaterial({ color: 0x1e293b })
-        );
-        bollard.position.set(side * (ROAD_WIDTH / 2 + 0.45), 0.55, 0);
-        group.add(bollard);
+    const starLabel = document.createElement('div');
+    starLabel.className = 'planet-label';
+    starLabel.textContent = sys.star.name;
+    starLabel.style.borderColor = sys.star.color;
+    labelsLayer.appendChild(starLabel);
 
-        if (Math.abs(Math.round(zPos)) % 36 === 0) {
-            const pole = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.08, 0.11, 6.4, 8),
-                new THREE.MeshLambertMaterial({ color: 0x334155 })
+    const starEntry = {
+        isStar: true,
+        data: {
+            name: sys.star.name,
+            type: sys.star.type,
+            au: '0.00 AU',
+            periodDays: null,
+            realRadius: sys.star.type,
+            desc: sys.star.desc
+        },
+        mesh: starMesh,
+        labelEl: starLabel,
+        radius: sys.star.radius
+    };
+    activeBodies.push(starEntry);
+
+    // 2. Build Every Planet, Orbit Ring, Planetary Rings & Moons
+    sys.planets.forEach((p, idx) => {
+        const pivot = new THREE.Group();
+        // Slight orbital inclination for realism
+        pivot.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.025 * (idx % 3);
+        systemContainer.add(pivot);
+
+        // Orbit Path Line
+        const pts = [];
+        const segments = 128;
+        for (let s = 0; s <= segments; s++) {
+            const a = (s / segments) * Math.PI * 2;
+            pts.push(new THREE.Vector3(Math.cos(a) * p.dist, 0, Math.sin(a) * p.dist));
+        }
+        const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const orbitMat = new THREE.LineBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.34
+        });
+        const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+        orbitLine.visible = showOrbits;
+        pivot.add(orbitLine);
+
+        // Planet Sphere with MeshStandardMaterial (Receives realistic PointLight day/night shading!)
+        const pTex = createPlanetTexture(p.tex, p.c1, p.c2);
+        const pMat = new THREE.MeshStandardMaterial({
+            map: pTex,
+            roughness: p.tex === 'earth' ? 0.55 : 0.85,
+            metalness: 0.05
+        });
+        const pMesh = new THREE.Mesh(new THREE.SphereGeometry(p.r, 36, 36), pMat);
+        pMesh.rotation.z = p.tilt || 0;
+
+        // Atmospheric Fresnel Halo for Earth-like & Gas Giant worlds
+        if (p.tex === 'earth' || p.tex === 'gas' || p.tex === 'ice') {
+            const atmoMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(p.r * 1.045, 28, 28),
+                new THREE.MeshBasicMaterial({
+                    color: p.c1,
+                    transparent: true,
+                    opacity: 0.16,
+                    side: THREE.BackSide
+                })
             );
-            pole.position.set(side * (ROAD_WIDTH / 2 + 1.2), 3.2, 0);
-            const arm = new THREE.Mesh(
-                new THREE.BoxGeometry(2.4, 0.08, 0.08),
-                new THREE.MeshLambertMaterial({ color: 0x334155 })
-            );
-            arm.position.set(side * (ROAD_WIDTH / 2 + 0.1), 6.3, 0);
-            const lamp = new THREE.Mesh(
-                new THREE.BoxGeometry(0.5, 0.1, 0.24),
-                new THREE.MeshBasicMaterial({ color: 0xfef08a })
-            );
-            lamp.position.set(side * (ROAD_WIDTH / 2 - 0.9), 6.22, 0);
-            group.add(pole, arm, lamp);
+            pMesh.add(atmoMesh);
         }
 
-        const w = 8 + Math.random() * 6;
-        const h = 15 + Math.random() * 30;
-        const d = 12 + Math.random() * 6;
-        const bMat = new THREE.MeshStandardMaterial({
-            color: buildingColors[Math.floor(Math.random() * buildingColors.length)],
-            roughness: 0.5,
-            metalness: 0.2
+        // Planetary Ring System (Saturn, Uranus)
+        if (p.rings) {
+            const ringGeo = new THREE.RingGeometry(p.rings.inner, p.rings.outer, 64);
+            // Fix UVs for radial ring texture
+            const pos = ringGeo.attributes.position;
+            const uv = ringGeo.attributes.uv;
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i);
+                const vy = pos.getY(i);
+                const dist = Math.sqrt(vx * vx + vy * vy);
+                uv.setXY(i, (dist - p.rings.inner) / (p.rings.outer - p.rings.inner), 0.5);
+            }
+            const ringMat = new THREE.MeshStandardMaterial({
+                map: createRingTexture(p.rings.c1, p.rings.c2),
+                side: THREE.DoubleSide,
+                transparent: true,
+                roughness: 0.7
+            });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = Math.PI / 2;
+            pMesh.add(ringMesh);
+        }
+
+        // Major Moon (Moon, Europa, Titan)
+        let moonPivot = null;
+        if (p.moon) {
+            moonPivot = new THREE.Group();
+            const moonMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(p.moon.r, 20, 20),
+                new THREE.MeshStandardMaterial({ color: p.moon.color, roughness: 0.9 })
+            );
+            moonMesh.position.set(p.moon.dist, 0, 0);
+            moonPivot.add(moonMesh);
+            pMesh.add(moonPivot);
+        }
+
+        const startAngle = (idx * 1.7) % (Math.PI * 2);
+        pMesh.position.set(Math.cos(startAngle) * p.dist, 0, Math.sin(startAngle) * p.dist);
+        pivot.add(pMesh);
+
+        // Floating Label
+        const labelEl = document.createElement('div');
+        labelEl.className = 'planet-label';
+        labelEl.textContent = p.name;
+        labelEl.style.display = showLabels ? 'block' : 'none';
+        labelsLayer.appendChild(labelEl);
+
+        // Angular velocity scaled so inner planets zip rapidly and outer giants glide majestically
+        const angularSpeed = 1.6 / Math.sqrt(p.periodDays);
+
+        activeBodies.push({
+            isStar: false,
+            data: p,
+            mesh: pMesh,
+            pivot,
+            orbitLine,
+            moonPivot,
+            labelEl,
+            angle: startAngle,
+            angularSpeed,
+            radius: p.r
         });
-        const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
-        building.position.set(side * (ROAD_WIDTH / 2 + 6.5 + w / 2), h / 2, 0);
-        group.add(building);
-
-        const trunk = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.24, 2.6, 6),
-            new THREE.MeshLambertMaterial({ color: 0x5c4028 })
-        );
-        trunk.position.set(side * (ROAD_WIDTH / 2 + 2.6), 1.4, 5);
-        const foliage = new THREE.Mesh(
-            new THREE.DodecahedronGeometry(1.45, 1),
-            new THREE.MeshLambertMaterial({ color: 0x366e28 })
-        );
-        foliage.position.set(side * (ROAD_WIDTH / 2 + 2.6), 3.4, 5);
-        group.add(trunk, foliage);
     });
 
-    scene.add(group);
-    sceneryObjects.push(group);
+    // Update UI Lists & Inspector
+    document.getElementById('system-select').value = index;
+    document.getElementById('system-subtitle').textContent =
+        `${sys.name} • Distance: ${sys.distanceLy} • ${sys.planets.length} Confirmed Planets`;
+    document.getElementById('list-header').textContent =
+        `${sys.star.name} (${sys.planets.length + 1} Bodies)`;
+
+    const bodyListEl = document.getElementById('body-list');
+    bodyListEl.innerHTML = '';
+
+    activeBodies.forEach((b) => {
+        const row = document.createElement('div');
+        row.className = 'body-item';
+        const dotColor = b.isStar ? sys.star.color : b.data.c1;
+        row.innerHTML = `
+            <div style="display:flex; align-items:center; overflow:hidden;">
+                <span class="body-dot" style="background:${dotColor};"></span>
+                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.data.name}</span>
+            </div>
+            <span class="body-tag">${b.isStar ? 'Star' : b.data.au}</span>
+        `;
+        row.addEventListener('click', () => selectCelestialBody(b));
+        b.listRow = row;
+        bodyListEl.appendChild(row);
+    });
+
+    selectCelestialBody(starEntry, true);
 }
 
-for (let z = 18; z > -270; z -= 18) {
-    createSceneryChunk(z);
-}
-
-// ============================================================================
-// SCULPTED 3D LAMBORGHINI AVENTADOR SVJ MODEL (EXTERIOR + INTERIOR COCKPIT)
-// ============================================================================
-const lamboGroup = new THREE.Group();
-scene.add(lamboGroup);
-
-let lamboPaintColor = '#ff6a00';
-const lamboPaintMat = new THREE.MeshPhysicalMaterial({
-    color: lamboPaintColor,
-    metalness: 0.62,
-    roughness: 0.18,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.1
-});
-const carbonMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.35, metalness: 0.4 });
-const darkGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b1018,
-    metalness: 0.2,
-    roughness: 0.1,
-    transparent: true,
-    opacity: 0.42
-});
-const alcantaraMat = new THREE.MeshLambertMaterial({ color: 0x1e222a });
-const skinMat = new THREE.MeshLambertMaterial({ color: 0xc8916b });
-
-// 1. Exterior Aventador Wedge Body (Visible in F5 Chase Cam, Showcase & Hood!)
-const exteriorGroup = new THREE.Group();
-
-// Lower wide supercar tub (2.06m wide, 4.55m long)
-const lowerChassis = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.42, 4.45), lamboPaintMat);
-lowerChassis.position.set(0, 0.48, 0);
-lowerChassis.castShadow = true;
-exteriorGroup.add(lowerChassis);
-
-// Sloped Wedge Front Nose + Sharp Front Carbon Splitter
-const noseSlope = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.26, 1.48), lamboPaintMat);
-noseSlope.position.set(0, 0.64, -1.52);
-noseSlope.rotation.x = 0.18;
-
-const frontSplitter = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.07, 0.45), carbonMat);
-frontSplitter.position.set(0, 0.28, -2.18);
-
-// Front Intakes
-const intakeL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.12), carbonMat);
-intakeL.position.set(-0.62, 0.42, -2.22);
-const intakeR = intakeL.clone();
-intakeR.position.x = 0.62;
-
-// Iconic Lamborghini Y-Shaped LED Daytime Running Headlights!
-const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-function createYHeadlight(side) {
-    const hlGroup = new THREE.Group();
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.28), carbonMat);
-    const barMain = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.03, 0.04), ledMat);
-    barMain.position.set(0, 0.02, -0.14);
-    barMain.rotation.y = side * -0.25;
-    const barBranch = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.04), ledMat);
-    barBranch.position.set(side * 0.12, 0.05, -0.12);
-    barBranch.rotation.z = side * 0.55;
-    hlGroup.add(housing, barMain, barBranch);
-    hlGroup.position.set(side * 0.68, 0.61, -2.06);
-    return hlGroup;
-}
-exteriorGroup.add(createYHeadlight(-1), createYHeadlight(1));
-
-// Working Headlight Spotlights (Illuminate the highway at Night!)
-const headlightBeamL = new THREE.PointLight(0xeef6ff, 0.6, 45);
-headlightBeamL.position.set(-0.7, 0.7, -2.5);
-const headlightBeamR = new THREE.PointLight(0xeef6ff, 0.6, 45);
-headlightBeamR.position.set(0.7, 0.7, -2.5);
-exteriorGroup.add(headlightBeamL, headlightBeamR);
-
-// Sculpted Side Air Intakes (Aventador Hexagonal Pods)
-[-1, 1].forEach(side => {
-    const sidePod = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.44, 1.35), lamboPaintMat);
-    sidePod.position.set(side * 1.04, 0.56, 0.35);
-    const intakeScoop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.32), carbonMat);
-    intakeScoop.position.set(side * 1.11, 0.58, -0.28);
-    intakeScoop.rotation.y = side * 0.25;
-
-    // Side Skirt
-    const sideSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 2.35), carbonMat);
-    sideSkirt.position.set(side * 1.04, 0.26, -0.05);
-
-    // Scissor-Door Side Mirrors
-    const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.06), carbonMat);
-    mirrorStem.position.set(side * 1.02, 0.96, -0.45);
-    const mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.14), lamboPaintMat);
-    mirrorCap.position.set(side * 1.13, 0.99, -0.46);
-
-    exteriorGroup.add(sidePod, intakeScoop, sideSkirt, mirrorStem, mirrorCap);
-});
-
-// Low-Slung Supercar Cabin Roof & Sloped Windshield
-const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 1.32), lamboPaintMat);
-roofPanel.position.set(0, 1.16, 0.08);
-
-const windshieldGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.05), darkGlassMat);
-windshieldGlass.position.set(0, 0.96, -0.82);
-windshieldGlass.rotation.x = -0.96;
-
-// Rear Engine Louvers (V10 Glass & Carbon Slats)
-const engineDeck = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 1.38), carbonMat);
-engineDeck.position.set(0, 0.94, 1.36);
-engineDeck.rotation.x = -0.18;
-
-for (let i = 0; i < 4; i++) {
-    const louver = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.04, 0.14), lamboPaintMat);
-    louver.position.set(0, 1.04 - i * 0.05, 0.92 + i * 0.28);
-    louver.rotation.x = -0.18;
-    exteriorGroup.add(louver);
-}
-
-// SVJ Carbon Fiber Rear Wing & Endplates
-const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.05, 0.28), carbonMat);
-wingBlade.position.set(0, 1.16, 2.08);
-wingBlade.rotation.x = 0.08;
-
-const wingPylonL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.22), carbonMat);
-wingPylonL.position.set(-0.48, 1.02, 2.04);
-const wingPylonR = wingPylonL.clone();
-wingPylonR.position.x = 0.48;
-
-const wingEndL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.36), lamboPaintMat);
-wingEndL.position.set(-0.98, 1.16, 2.08);
-const wingEndR = wingEndL.clone();
-wingEndR.position.x = 0.98;
-exteriorGroup.add(wingBlade, wingPylonL, wingPylonR, wingEndL, wingEndR);
-
-// Rear Carbon Diffuser + Quad Exhaust Pipes (Glow orange when shifting/throttling!)
-const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.28, 0.24), carbonMat);
-rearDiffuser.position.set(0, 0.36, 2.18);
-
-const exhaustGlowMat = new THREE.MeshBasicMaterial({ color: 0x331100 });
-[-0.24, -0.08, 0.08, 0.24].forEach(ex => {
-    const pipe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.06, 0.16, 12),
-        carbonMat
-    );
-    pipe.rotation.x = Math.PI / 2;
-    pipe.position.set(ex, 0.44, 2.24);
-
-    const flameCore = new THREE.Mesh(
-        new THREE.CircleGeometry(0.045, 10),
-        exhaustGlowMat
-    );
-    flameCore.position.set(ex, 0.44, 2.322);
-    exteriorGroup.add(pipe, flameCore);
-});
-
-// Iconic Lamborghini Y-Shaped Red LED Taillights (Brighten when braking!)
-const tailLedMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
-[-1, 1].forEach(side => {
-    const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.06), tailLedMat);
-    tailBar.position.set(side * 0.64, 0.76, 2.22);
-    const tailY1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.06), tailLedMat);
-    tailY1.position.set(side * 0.44, 0.81, 2.22);
-    tailY1.rotation.z = side * 0.6;
-    exteriorGroup.add(tailBar, tailY1);
-});
-
-// 4 Rotating Pirelli P-Zero Tires + Forged Alloy Rims + Brake Calipers
-const wheelMeshes = [];
-function createLamboWheel(isRear) {
-    const wGroup = new THREE.Group();
-    const radius = isRear ? 0.39 : 0.36;
-    const width = isRear ? 0.34 : 0.27;
-
-    const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 24);
-    tireGeo.rotateZ(Math.PI / 2);
-    const tire = new THREE.Mesh(tireGeo, new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.7 }));
-
-    const rimGeo = new THREE.CylinderGeometry(radius * 0.72, radius * 0.72, width + 0.01, 16);
-    rimGeo.rotateZ(Math.PI / 2);
-    const rim = new THREE.Mesh(rimGeo, new THREE.MeshStandardMaterial({ color: 0x22252b, metalness: 0.85, roughness: 0.2 }));
-
-    // 5 Spokes so wheel rotation is visibly crisp!
-    for (let s = 0; s < 5; s++) {
-        const spoke = new THREE.Mesh(
-            new THREE.BoxGeometry(width + 0.02, radius * 1.35, 0.04),
-            new THREE.MeshStandardMaterial({ color: 0xd4d8e0, metalness: 0.9, roughness: 0.2 })
-        );
-        spoke.rotation.x = (s * Math.PI) / 5;
-        wGroup.add(spoke);
-    }
-
-    wGroup.add(tire, rim);
-    return wGroup;
-}
-
-const wheelPositions = [
-    { x: -0.96, y: 0.36, z: -1.38, rear: false },
-    { x: 0.96, y: 0.36, z: -1.38, rear: false },
-    { x: -1.0, y: 0.39, z: 1.36, rear: true },
-    { x: 1.0, y: 0.39, z: 1.36, rear: true }
-];
-
-wheelPositions.forEach(wp => {
-    const w = createLamboWheel(wp.rear);
-    w.position.set(wp.x, wp.y, wp.z);
-    exteriorGroup.add(w);
-    wheelMeshes.push(w);
-});
-
-exteriorGroup.add(noseSlope, frontSplitter, intakeL, intakeR, roofPanel, windshieldGlass, engineDeck, rearDiffuser);
-lamboGroup.add(exteriorGroup);
-
-// 2. Interior Cockpit Group (Dashboard, Live Gauges, Steering Wheel & 3D Driver Hands)
-const cockpitGroup = new THREE.Group();
-
-const dashBase = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.38, 0.68), alcantaraMat);
-dashBase.position.set(0, 0.72, -0.66);
-
-const clusterHood = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.22, 0.34), carbonMat);
-clusterHood.position.set(-0.42, 0.94, -0.56);
-
-// Dynamic Speedometer & Tachometer Gauges
-const gaugeCanvas = document.createElement('canvas');
-gaugeCanvas.width = 512;
-gaugeCanvas.height = 200;
-const gaugeCtx = gaugeCanvas.getContext('2d');
-const gaugeTex = new THREE.CanvasTexture(gaugeCanvas);
-
-const gaugeScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.56, 0.18),
-    new THREE.MeshBasicMaterial({ map: gaugeTex })
-);
-gaugeScreen.position.set(-0.42, 0.94, -0.385);
-gaugeScreen.rotation.x = -0.18;
-
-function renderDashboardGauges(speedKmh, rpmRatio, gear) {
-    const ctx = gaugeCtx;
-    ctx.fillStyle = '#090d14';
-    ctx.fillRect(0, 0, 512, 200);
-
-    const drawDial = (cx, cy, r, ratio, maxLabel, accentColor) => {
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25);
-        ctx.stroke();
-
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 0.75 + ratio * Math.PI * 1.5);
-        ctx.stroke();
-
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 13px Orbitron, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(maxLabel, cx, cy + 36);
-
-        const angle = Math.PI * 0.75 + ratio * Math.PI * 1.5;
-        ctx.strokeStyle = '#ff3b3b';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(angle) * (r - 8), cy + Math.sin(angle) * (r - 8));
-        ctx.stroke();
-    };
-
-    drawDial(125, 108, 70, Math.min(1, speedKmh / 350), '350 KM/H', '#00e5ff');
-    drawDial(387, 108, 70, Math.min(1, rpmRatio), '9000 RPM', '#ff9900');
-
-    ctx.fillStyle = '#ffaa00';
-    ctx.font = '900 42px Orbitron, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(gear, 256, 94);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px Orbitron, sans-serif';
-    ctx.fillText(`${Math.round(speedKmh)}`, 256, 140);
-
-    gaugeTex.needsUpdate = true;
-}
-
-// A-Pillars & Rear-View Mirror
-const leftAPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.76, 0.07), alcantaraMat);
-leftAPillar.position.set(-0.82, 1.0, -0.46);
-leftAPillar.rotation.set(0.62, 0, -0.14);
-
-const rightAPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.76, 0.07), alcantaraMat);
-rightAPillar.position.set(0.82, 1.0, -0.46);
-rightAPillar.rotation.set(0.62, 0, 0.14);
-
-const rearMirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.04), carbonMat);
-rearMirrorFrame.position.set(0.04, 1.12, -0.35);
-rearMirrorFrame.rotation.y = -0.22;
-
-// Animated Steering Wheel + 3D Driver Hands
-const steeringPivot = new THREE.Group();
-steeringPivot.position.set(-0.42, 0.86, -0.31);
-steeringPivot.rotation.x = -0.28;
-
-const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.021, 12, 32), alcantaraMat);
-const topStripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.046, 0.046), new THREE.MeshBasicMaterial({ color: 0xffd700 }));
-topStripe.position.set(0, 0.18, 0);
-
-const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.075, 0.04, 16), carbonMat);
-wheelHub.rotation.x = Math.PI / 2;
-
-const lamboBadge = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.042, 0.046), new THREE.MeshBasicMaterial({ color: 0xf1c40f }));
-
-const spokeL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.024), carbonMat);
-spokeL.position.set(-0.095, -0.01, 0);
-const spokeR = spokeL.clone();
-spokeR.position.x = 0.095;
-const spokeB = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.12, 0.024), carbonMat);
-spokeB.position.set(0, -0.1, 0);
-
-steeringPivot.add(wheelRim, topStripe, wheelHub, lamboBadge, spokeL, spokeR, spokeB);
-
-function createDriverHand(side) {
-    const handGroup = new THREE.Group();
-    handGroup.position.set(side * 0.178, 0.01, 0.012);
-
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.072, 0.052), skinMat);
-    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.04, 0.022), skinMat);
-    thumb.position.set(-side * 0.015, 0.024, 0.02);
-    thumb.rotation.z = side * 0.35;
-
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.32, 10), skinMat);
-    forearm.position.set(side * 0.04, -0.13, 0.12);
-    forearm.rotation.set(0.85, 0, -side * 0.25);
-
-    const sleeve = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.042, 0.046, 0.15, 10),
-        new THREE.MeshLambertMaterial({ color: 0x161a22 })
-    );
-    sleeve.position.set(side * 0.06, -0.22, 0.2);
-    sleeve.rotation.set(0.85, 0, -side * 0.25);
-
-    handGroup.add(palm, thumb, forearm, sleeve);
-    return handGroup;
-}
-
-steeringPivot.add(createDriverHand(-1), createDriverHand(1));
-cockpitGroup.add(dashBase, clusterHood, gaugeScreen, leftAPillar, rightAPillar, rearMirrorFrame, steeringPivot);
-lamboGroup.add(cockpitGroup);
-
-// --- SMART AI TRAFFIC SYSTEM ---
-const trafficCars = [];
-
-const VEHICLE_CATALOG = [
-    { type: 'sedan', width: 1.85, height: 1.35, length: 4.3, speedRange: [55, 80], colors: [0xd9e1e8, 0x2c3e50, 0x8e44ad, 0xc0392b] },
-    { type: 'suv', width: 2.02, height: 1.68, length: 4.7, speedRange: [50, 75], colors: [0x1c1c1c, 0xecf0f1, 0x34495e, 0x7f8c8d] },
-    { type: 'van', width: 2.05, height: 1.95, length: 5.0, speedRange: [45, 65], colors: [0xf5f6fa, 0xdcdde1, 0x273c75] },
-    { type: 'sport', width: 1.92, height: 1.22, length: 4.4, speedRange: [80, 115], colors: [0xe84118, 0xfbc531, 0x00a8ff, 0x4cd137] },
-    { type: 'truck', width: 2.35, height: 3.15, length: 9.2, speedRange: [40, 55], colors: [0xc23616, 0x192a56, 0x2f3640] }
-];
-
-function createTrafficMesh(spec, colorHex) {
-    const group = new THREE.Group();
-    const paintMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.3 });
-    const glassMat = new THREE.MeshLambertMaterial({ color: 0x18222f });
-    const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
-
-    if (spec.type === 'truck') {
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.92, 2.3, 2.3), paintMat);
-        cab.position.set(0, 1.35, -spec.length / 2 + 1.2);
-        const trailer = new THREE.Mesh(
-            new THREE.BoxGeometry(spec.width, spec.height - 0.5, spec.length - 2.6),
-            new THREE.MeshLambertMaterial({ color: 0xd5d8dc })
-        );
-        trailer.position.set(0, spec.height / 2 + 0.25, 1.2);
-        group.add(cab, trailer);
+function selectCelestialBody(bodyEntry, resetOverview = false) {
+    selectedBody = bodyEntry;
+    const sys = REAL_STAR_SYSTEMS[currentSystemIndex];
+
+    activeBodies.forEach(b => {
+        if (b.listRow) b.listRow.classList.toggle('selected', b === bodyEntry);
+    });
+
+    document.getElementById('insp-type').textContent = bodyEntry.data.type;
+    document.getElementById('insp-name').textContent = bodyEntry.data.name;
+    document.getElementById('insp-desc').textContent = bodyEntry.data.desc;
+    document.getElementById('stat-dist').textContent = bodyEntry.data.au;
+    document.getElementById('stat-period').textContent = bodyEntry.data.periodDays
+        ? `${bodyEntry.data.periodDays} days`
+        : 'Host Star';
+    document.getElementById('stat-radius').textContent = bodyEntry.data.realRadius;
+    document.getElementById('stat-ly').textContent = sys.distanceLy;
+
+    if (resetOverview) {
+        const maxDist = sys.planets.length > 0 ? sys.planets[sys.planets.length - 1].dist : 20;
+        camControl.targetRadius = Math.max(26, maxDist * 1.35);
+        camControl.targetPhi = 0.58;
     } else {
-        const lower = new THREE.Mesh(new THREE.BoxGeometry(spec.width, spec.height * 0.55, spec.length), paintMat);
-        lower.position.y = spec.height * 0.275 + 0.25;
-
-        const cabinLen = spec.type === 'van' ? spec.length * 0.78 : spec.length * 0.52;
-        const cabin = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.84, spec.height * 0.45, cabinLen), glassMat);
-        cabin.position.set(0, spec.height * 0.72 + 0.22, spec.type === 'van' ? 0.2 : 0.15);
-
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.82, 0.08, cabinLen * 0.92), paintMat);
-        roof.position.set(0, spec.height * 0.95 + 0.22, cabin.position.z);
-
-        group.add(lower, cabin, roof);
+        camControl.targetRadius = Math.max(2.6, bodyEntry.radius * 4.8);
     }
-
-    const tailMatL = new THREE.MeshBasicMaterial({ color: 0x990000 });
-    const tailMatR = new THREE.MeshBasicMaterial({ color: 0x990000 });
-    const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.08), tailMatL);
-    tailL.position.set(-spec.width * 0.32, 0.72, spec.length / 2 + 0.02);
-    const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.08), tailMatR);
-    tailR.position.set(spec.width * 0.32, 0.72, spec.length / 2 + 0.02);
-
-    const blinkMatL = new THREE.MeshBasicMaterial({ color: 0x332200 });
-    const blinkMatR = new THREE.MeshBasicMaterial({ color: 0x332200 });
-    const blinkL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.09), blinkMatL);
-    blinkL.position.set(-spec.width * 0.44, 0.72, spec.length / 2 + 0.02);
-    const blinkR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.09), blinkMatR);
-    blinkR.position.set(spec.width * 0.44, 0.72, spec.length / 2 + 0.02);
-
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xfffae0 });
-    const headL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), headMat);
-    headL.position.set(-spec.width * 0.32, 0.68, -spec.length / 2 - 0.02);
-    const headR = headL.clone();
-    headR.position.x = spec.width * 0.32;
-
-    group.add(tailL, tailR, blinkL, blinkR, headL, headR);
-
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 12);
-    wheelGeo.rotateZ(Math.PI / 2);
-    [
-        [-spec.width * 0.48, 0.36, -spec.length * 0.32],
-        [spec.width * 0.48, 0.36, -spec.length * 0.32],
-        [-spec.width * 0.48, 0.36, spec.length * 0.32],
-        [spec.width * 0.48, 0.36, spec.length * 0.32]
-    ].forEach(p => {
-        const w = new THREE.Mesh(wheelGeo, wheelMat);
-        w.position.set(...p);
-        group.add(w);
-    });
-
-    scene.add(group);
-    return { group, tailMatL, tailMatR, blinkMatL, blinkMatR };
 }
 
-// --- GAME STATE & CAMERA MODES (COCKPIT / F5 CHASE / HOOD) ---
-const gameState = {
-    mode: 'oneway',
-    isPlaying: false,
-    crashed: false,
-    cameraMode: 'cockpit', // 'cockpit', 'chase' (F5), 'hood'
-    score: 0,
-    distanceKm: 0,
-    timeLeft: 60,
-    speedKmh: 0,
-    xPos: 1.9,
-    vx: 0,
-    steerAngle: 0,
-    gear: 1,
-    prevGear: 1,
-    rpmRatio: 0.15,
-    hornFlashTimer: 0,
-    exhaustFlameTimer: 0
+// --- SMOOTH ORBIT CAMERA CONTROLLER & RAYCAST CLICK ---
+const camControl = {
+    theta: 0.45,
+    phi: 0.58,
+    radius: 75,
+    targetTheta: 0.45,
+    targetPhi: 0.58,
+    targetRadius: 75,
+    focusPos: new THREE.Vector3(0, 0, 0),
+    isDragging: false,
+    dragMoved: false,
+    prevX: 0,
+    prevY: 0
 };
 
-function spawnTrafficCar(zPos) {
-    const spec = VEHICLE_CATALOG[Math.floor(Math.random() * VEHICLE_CATALOG.length)];
-    const laneIdx = Math.floor(Math.random() * 4);
-    const isOncoming = (gameState.mode === 'twoway' && laneIdx < 2);
-
-    for (const c of trafficCars) {
-        if (Math.abs(c.z - zPos) < 16 && c.laneIdx === laneIdx) return;
-    }
-
-    const color = spec.colors[Math.floor(Math.random() * spec.colors.length)];
-    const visuals = createTrafficMesh(spec, color);
-    if (isOncoming) visuals.group.rotation.y = Math.PI;
-
-    const baseSpeed = spec.speedRange[0] + Math.random() * (spec.speedRange[1] - spec.speedRange[0]);
-
-    const carObj = {
-        spec,
-        ...visuals,
-        laneIdx,
-        targetLaneIdx: laneIdx,
-        x: LANE_CENTERS[laneIdx],
-        z: zPos,
-        baseSpeed,
-        currentSpeed: baseSpeed,
-        isOncoming,
-        isBraking: false,
-        laneChangeCooldown: 2 + Math.random() * 4,
-        nearMissAwarded: false
-    };
-    visuals.group.position.set(carObj.x, 0, carObj.z);
-    trafficCars.push(carObj);
-}
-
-function resetGame() {
-    trafficCars.forEach(c => scene.remove(c.group));
-    trafficCars.length = 0;
-
-    gameState.crashed = false;
-    gameState.score = 0;
-    gameState.distanceKm = 0;
-    gameState.timeLeft = 60;
-    gameState.speedKmh = 50;
-    gameState.xPos = 1.9;
-    gameState.vx = 0;
-    gameState.steerAngle = 0;
-
-    for (let z = -55; z >= -235; z -= 26) {
-        spawnTrafficCar(z);
-    }
-
-    document.getElementById('crash-overlay').style.display = 'none';
-    document.getElementById('timer-block').style.display = gameState.mode === 'time' ? 'flex' : 'none';
-    applyCameraVisibility();
-}
-
-function applyCameraVisibility() {
-    // Hide exterior roof/windshield in Cockpit/Hood so view is unobstructed, show full Lambo in F5 Chase!
-    const isChase = gameState.cameraMode === 'chase';
-    roofPanel.visible = isChase;
-    windshieldGlass.visible = isChase;
-    cockpitGroup.visible = gameState.cameraMode === 'cockpit';
-
-    const labels = {
-        cockpit: 'Cam: Cockpit [F5]',
-        chase: 'Cam: F5 Chase [F5]',
-        hood: 'Cam: Hood [F5]'
-    };
-    document.getElementById('btn-cam-toggle').textContent = labels[gameState.cameraMode];
-}
-
-function cycleCameraMode() {
-    const order = ['cockpit', 'chase', 'hood'];
-    const next = order[(order.indexOf(gameState.cameraMode) + 1) % order.length];
-    gameState.cameraMode = next;
-    applyCameraVisibility();
-
-    const bannerNames = {
-        cockpit: 'FIRST-PERSON COCKPIT VIEW',
-        chase: 'F5 THIRD-PERSON CHASE CAM',
-        hood: 'HIGH-SPEED HOOD CAM'
-    };
-    showEventBanner(bannerNames[next]);
-}
-
-// --- SMART AI TRAFFIC UPDATE ---
-function updateSmartTraffic(dt, playerSpeedMs, nowSec) {
-    let farthestZ = 0;
-    for (const c of trafficCars) {
-        if (c.z < farthestZ) farthestZ = c.z;
-    }
-    if (farthestZ > -225) {
-        spawnTrafficCar(farthestZ - (22 + Math.random() * 14));
-    }
-
-    for (let i = trafficCars.length - 1; i >= 0; i--) {
-        const car = trafficCars[i];
-
-        let minGap = 999;
-        let leadCarSpeed = car.baseSpeed;
-
-        for (const other of trafficCars) {
-            if (other === car || other.isOncoming !== car.isOncoming) continue;
-            if (other.laneIdx === car.laneIdx || other.targetLaneIdx === car.laneIdx) {
-                const gap = car.isOncoming ? (other.z - car.z) : (car.z - other.z);
-                const minSafe = (car.spec.length + other.spec.length) * 0.5 + 8.5;
-                if (gap > 0 && gap < minSafe && gap < minGap) {
-                    minGap = gap;
-                    leadCarSpeed = other.currentSpeed;
-                }
-            }
-        }
-
-        car.laneChangeCooldown -= dt;
-        const playerApproachingFast = !car.isOncoming &&
-            Math.abs(car.x - gameState.xPos) < 1.6 &&
-            car.z < 0 && car.z > -32 &&
-            (gameState.hornFlashTimer > 0 || gameState.speedKmh - car.currentSpeed > 65);
-
-        if ((minGap < 18 || playerApproachingFast) && car.laneChangeCooldown <= 0 && car.laneIdx === car.targetLaneIdx) {
-            const minAllowedLane = gameState.mode === 'twoway' ? (car.isOncoming ? 0 : 2) : 0;
-            const maxAllowedLane = gameState.mode === 'twoway' ? (car.isOncoming ? 1 : 3) : 3;
-
-            const candidates = [car.laneIdx - 1, car.laneIdx + 1].filter(
-                l => l >= minAllowedLane && l <= maxAllowedLane
-            );
-
-            for (const candLane of candidates) {
-                const targetX = LANE_CENTERS[candLane];
-                const blockedByTraffic = trafficCars.some(other =>
-                    other !== car &&
-                    Math.abs(other.x - targetX) < 1.8 &&
-                    Math.abs(other.z - car.z) < (car.spec.length + other.spec.length) * 0.65 + 6
-                );
-                const blockedByPlayer = Math.abs(gameState.xPos - targetX) < 2.1 && Math.abs(car.z) < 12;
-
-                if (!blockedByTraffic && !blockedByPlayer) {
-                    car.targetLaneIdx = candLane;
-                    car.laneChangeCooldown = 3.5;
-                    break;
-                }
-            }
-        }
-
-        const targetX = LANE_CENTERS[car.targetLaneIdx];
-        const dx = targetX - car.x;
-        const blinkOn = Math.floor(nowSec * 6) % 2 === 0;
-
-        if (Math.abs(dx) > 0.08) {
-            const dir = Math.sign(dx);
-            car.x += dir * Math.min(Math.abs(dx), 3.2 * dt);
-            car.group.rotation.y = (car.isOncoming ? Math.PI : 0) - dir * 0.07;
-
-            if (dir < 0) {
-                car.blinkMatL.color.setHex(blinkOn ? 0xffaa00 : 0x332200);
-                car.blinkMatR.color.setHex(0x332200);
-            } else {
-                car.blinkMatR.color.setHex(blinkOn ? 0xffaa00 : 0x332200);
-                car.blinkMatL.color.setHex(0x332200);
-            }
-        } else {
-            car.x = targetX;
-            car.laneIdx = car.targetLaneIdx;
-            car.group.rotation.y = car.isOncoming ? Math.PI : 0;
-            car.blinkMatL.color.setHex(0x332200);
-            car.blinkMatR.color.setHex(0x332200);
-        }
-
-        if (minGap < 16) {
-            car.currentSpeed += (Math.max(15, leadCarSpeed - 5) - car.currentSpeed) * Math.min(1, dt * 5);
-            car.isBraking = true;
-        } else {
-            car.currentSpeed += (car.baseSpeed - car.currentSpeed) * Math.min(1, dt * 2);
-            car.isBraking = false;
-        }
-
-        const brakeHex = car.isBraking ? 0xff1e1e : 0x770000;
-        car.tailMatL.color.setHex(brakeHex);
-        car.tailMatR.color.setHex(brakeHex);
-
-        const carSpeedMs = car.currentSpeed / 3.6;
-        const relVelocity = car.isOncoming ? (playerSpeedMs + carSpeedMs) : (playerSpeedMs - carSpeedMs);
-        car.z += relVelocity * dt;
-        car.group.position.set(car.x, 0, car.z);
-
-        const halfW = (car.spec.width + 1.98) * 0.5;
-        const halfL = (car.spec.length + 4.4) * 0.5;
-        const absDx = Math.abs(car.x - gameState.xPos);
-        const absDz = Math.abs(car.z);
-
-        if (absDx < halfW * 0.88 && absDz < halfL * 0.88) {
-            triggerCrash();
-            return;
-        }
-
-        if (!car.nearMissAwarded && car.z > 2.5 && absDx < halfW + 1.4 && gameState.speedKmh > 95) {
-            car.nearMissAwarded = true;
-            const bonus = car.isOncoming ? 400 : 250;
-            gameState.score += bonus;
-            showEventBanner(car.isOncoming ? `ONCOMING CLOSE CALL! +${bonus}` : `NEAR MISS! +${bonus}`);
-        }
-
-        if (car.z > 24) {
-            scene.remove(car.group);
-            trafficCars.splice(i, 1);
-        }
-    }
-}
-
-let bannerTimeout = null;
-function showEventBanner(text) {
-    const el = document.getElementById('event-banner');
-    el.textContent = text;
-    el.style.opacity = '1';
-    el.style.transform = 'translate(-50%, -50%) scale(1.05)';
-    clearTimeout(bannerTimeout);
-    bannerTimeout = setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translate(-50%, -50%) scale(0.9)';
-    }, 850);
-}
-
-function triggerCrash() {
-    gameState.crashed = true;
-    gameState.isPlaying = false;
-    RealCarAudio.playCrash();
-    RealCarAudio.update(0, false, 0, false);
-
-    document.getElementById('hud').style.display = 'none';
-    document.getElementById('crash-summary').textContent =
-        `SCORE: ${Math.floor(gameState.score)} | DISTANCE: ${gameState.distanceKm.toFixed(2)} KM`;
-    document.getElementById('crash-overlay').style.display = 'flex';
-}
-
-// --- CONTROLS & UI WIRING ---
-const keys = {};
-
-window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
-    if (e.code === 'Space' && gameState.isPlaying) {
-        e.preventDefault();
-        gameState.hornFlashTimer = 0.6;
-        RealCarAudio.playHorn();
-    }
-    if ((e.code === 'F5' || e.code === 'KeyC') && gameState.isPlaying) {
-        e.preventDefault(); // Prevent browser refresh on F5!
-        cycleCameraMode();
-    }
+canvas.addEventListener('pointerdown', (e) => {
+    camControl.isDragging = true;
+    camControl.dragMoved = false;
+    camControl.prevX = e.clientX;
+    camControl.prevY = e.clientY;
 });
 
-window.addEventListener('keyup', (e) => {
-    keys[e.code] = false;
+window.addEventListener('pointermove', (e) => {
+    if (!camControl.isDragging) return;
+    const dx = e.clientX - camControl.prevX;
+    const dy = e.clientY - camControl.prevY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) camControl.dragMoved = true;
+
+    camControl.prevX = e.clientX;
+    camControl.prevY = e.clientY;
+
+    camControl.targetTheta -= dx * 0.0065;
+    camControl.targetPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camControl.targetPhi - dy * 0.0065));
 });
 
-function bindHoldBtn(id, keyCode) {
-    const el = document.getElementById(id);
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyCode] = true; });
-    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyCode] = false; });
-}
-bindHoldBtn('t-left', 'ArrowLeft');
-bindHoldBtn('t-right', 'ArrowRight');
-bindHoldBtn('t-gas', 'ArrowUp');
-bindHoldBtn('t-brake', 'ArrowDown');
+window.addEventListener('pointerup', (e) => {
+    if (camControl.isDragging && !camControl.dragMoved) {
+        // Raycast click on planet sphere
+        const mouse = new THREE.Vector2(
+            (e.clientX / window.innerWidth) * 2 - 1,
+            -(e.clientY / window.innerHeight) * 2 + 1
+        );
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, camera);
 
-document.querySelectorAll('.paint-swatch').forEach(swatch => {
-    swatch.addEventListener('click', () => {
-        document.querySelectorAll('.paint-swatch').forEach(s => s.classList.remove('active'));
-        swatch.classList.add('active');
-        lamboPaintColor = swatch.dataset.color;
-        lamboPaintMat.color.set(lamboPaintColor);
+        const meshes = activeBodies.map(b => b.mesh);
+        const hits = raycaster.intersectObjects(meshes, false);
+        if (hits.length > 0) {
+            const clickedBody = activeBodies.find(b => b.mesh === hits[0].object);
+            if (clickedBody) selectCelestialBody(clickedBody);
+        }
+    }
+    camControl.isDragging = false;
+});
+
+canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY > 0 ? 1.12 : 0.89;
+    camControl.targetRadius = Math.max(1.8, Math.min(260, camControl.targetRadius * zoomFactor));
+}, { passive: false });
+
+// --- POPULATE 50 STAR SYSTEMS DROPDOWN & WIRE CONTROLS ---
+const systemSelect = document.getElementById('system-select');
+REAL_STAR_SYSTEMS.forEach((sys, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${sys.name} (${sys.distanceLy})`;
+    systemSelect.appendChild(opt);
+});
+
+systemSelect.addEventListener('change', (e) => {
+    loadStarSystem(parseInt(e.target.value, 10));
+});
+
+document.getElementById('btn-prev-sys').addEventListener('click', () => {
+    const prev = (currentSystemIndex - 1 + REAL_STAR_SYSTEMS.length) % REAL_STAR_SYSTEMS.length;
+    loadStarSystem(prev);
+});
+
+document.getElementById('btn-next-sys').addEventListener('click', () => {
+    const next = (currentSystemIndex + 1) % REAL_STAR_SYSTEMS.length;
+    loadStarSystem(next);
+});
+
+document.getElementById('btn-orbits').addEventListener('click', (e) => {
+    showOrbits = !showOrbits;
+    e.target.textContent = `Orbits: ${showOrbits ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', showOrbits);
+    activeBodies.forEach(b => {
+        if (b.orbitLine) b.orbitLine.visible = showOrbits;
     });
 });
 
-document.querySelectorAll('.shader-btn').forEach(btn => {
-    btn.addEventListener('click', () => applyShaderPreset(btn.dataset.shader));
-});
-
-document.querySelectorAll('.mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        gameState.mode = btn.dataset.mode;
+document.getElementById('btn-labels').addEventListener('click', (e) => {
+    showLabels = !showLabels;
+    e.target.textContent = `Labels: ${showLabels ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', showLabels);
+    activeBodies.forEach(b => {
+        if (b.labelEl) b.labelEl.style.display = showLabels ? 'block' : 'none';
     });
 });
 
-function startDriving() {
-    RealCarAudio.init();
-    resetGame();
-    gameState.isPlaying = true;
-    document.getElementById('main-menu').style.display = 'none';
-    document.getElementById('hud').style.display = 'block';
-}
-
-document.getElementById('btn-start-drive').addEventListener('click', startDriving);
-document.getElementById('btn-retry').addEventListener('click', startDriving);
-document.getElementById('btn-crash-menu').addEventListener('click', () => {
-    document.getElementById('crash-overlay').style.display = 'none';
-    document.getElementById('main-menu').style.display = 'flex';
-    roofPanel.visible = true;
-    windshieldGlass.visible = true;
-});
-document.getElementById('btn-menu-open').addEventListener('click', () => {
-    gameState.isPlaying = false;
-    RealCarAudio.update(0, false, 0, false);
-    document.getElementById('hud').style.display = 'none';
-    document.getElementById('main-menu').style.display = 'flex';
-    roofPanel.visible = true;
-    windshieldGlass.visible = true;
-});
-document.getElementById('btn-cam-toggle').addEventListener('click', cycleCameraMode);
-document.getElementById('btn-shader-cycle').addEventListener('click', () => {
-    const order = ['sunset', 'day', 'night'];
-    applyShaderPreset(order[(order.indexOf(activeShader) + 1) % order.length]);
-});
-document.getElementById('btn-audio-toggle').addEventListener('click', (e) => {
-    RealCarAudio.enabled = !RealCarAudio.enabled;
-    e.target.textContent = `V10 Sound: ${RealCarAudio.enabled ? 'ON' : 'OFF'}`;
+document.getElementById('btn-pause').addEventListener('click', (e) => {
+    isPaused = !isPaused;
+    e.target.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+    e.target.classList.toggle('active', isPaused);
 });
 
-// --- MAIN SIMULATION LOOP ---
+document.getElementById('speed-slider').addEventListener('input', (e) => {
+    timeMultiplier = parseFloat(e.target.value);
+    document.getElementById('speed-val').textContent = `${timeMultiplier.toFixed(1)}x`;
+});
+
+document.getElementById('btn-reset-cam').addEventListener('click', () => {
+    if (activeBodies.length > 0) {
+        selectCelestialBody(activeBodies[0], true);
+    }
+});
+
+// --- ANIMATION LOOP ---
 let lastTime = performance.now();
+const worldPosTemp = new THREE.Vector3();
+const screenPosTemp = new THREE.Vector3();
 
 function animate(now) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
-    const nowSec = now * 0.001;
 
-    if (gameState.isPlaying && !gameState.crashed) {
-        if (gameState.mode === 'time') {
-            gameState.timeLeft -= dt;
-            document.getElementById('hud-time').textContent = `${Math.max(0, Math.ceil(gameState.timeLeft))}s`;
-            if (gameState.timeLeft <= 0) {
-                triggerCrash();
-                return;
+    // Update Planetary Orbits & Axial Rotations
+    activeBodies.forEach(b => {
+        if (b.isStar) {
+            b.mesh.rotation.y += dt * 0.12;
+        } else {
+            b.mesh.rotation.y += dt * 0.65;
+            if (!isPaused) {
+                b.angle += b.angularSpeed * timeMultiplier * dt;
+                b.mesh.position.set(
+                    Math.cos(b.angle) * b.data.dist,
+                    0,
+                    Math.sin(b.angle) * b.data.dist
+                );
+                if (b.moonPivot) {
+                    b.moonPivot.rotation.y += dt * 1.8 * timeMultiplier;
+                }
             }
         }
+    });
 
-        if (gameState.hornFlashTimer > 0) gameState.hornFlashTimer -= dt;
-        if (gameState.exhaustFlameTimer > 0) gameState.exhaustFlameTimer -= dt;
+    // Smooth Camera Tracking onto Selected Planet or Host Star
+    if (selectedBody) {
+        selectedBody.mesh.getWorldPosition(worldPosTemp);
+        camControl.focusPos.lerp(worldPosTemp, Math.min(1, dt * 7));
+    }
 
-        const gasPressed = keys['KeyW'] || keys['ArrowUp'];
-        const brakePressed = keys['KeyS'] || keys['ArrowDown'];
+    camControl.theta += (camControl.targetTheta - camControl.theta) * Math.min(1, dt * 9);
+    camControl.phi += (camControl.targetPhi - camControl.phi) * Math.min(1, dt * 9);
+    camControl.radius += (camControl.targetRadius - camControl.radius) * Math.min(1, dt * 9);
 
-        if (gasPressed) {
-            const accel = gameState.speedKmh < 120 ? 56 : (gameState.speedKmh < 240 ? 38 : 22);
-            gameState.speedKmh = Math.min(350, gameState.speedKmh + accel * dt);
-        } else if (brakePressed) {
-            gameState.speedKmh = Math.max(0, gameState.speedKmh - 98 * dt);
-        } else {
-            gameState.speedKmh = Math.max(0, gameState.speedKmh - (12 + gameState.speedKmh * 0.04) * dt);
-        }
+    camera.position.set(
+        camControl.focusPos.x + camControl.radius * Math.sin(camControl.phi) * Math.cos(camControl.theta),
+        camControl.focusPos.y + camControl.radius * Math.cos(camControl.phi),
+        camControl.focusPos.z + camControl.radius * Math.sin(camControl.phi) * Math.sin(camControl.theta)
+    );
+    camera.lookAt(camControl.focusPos);
 
-        // 7-Speed Dual-Clutch Transmission + Exhaust Backfire Pop on Upshift!
-        const gearThresholds = [0, 64, 112, 160, 212, 265, 312, 365];
-        let g = 1;
-        for (let i = 1; i <= 6; i++) {
-            if (gameState.speedKmh >= gearThresholds[i]) g = i + 1;
-        }
-        if (g !== gameState.prevGear) {
-            RealCarAudio.playExhaustPop();
-            gameState.exhaustFlameTimer = 0.14;
-            gameState.prevGear = g;
-        }
-        gameState.gear = g;
-        const gMin = gearThresholds[g - 1];
-        const gMax = gearThresholds[g];
-        gameState.rpmRatio = Math.min(1, Math.max(0.14, (gameState.speedKmh - gMin) / (gMax - gMin)));
+    // Update Floating 3D Screen Labels
+    if (showLabels) {
+        activeBodies.forEach(b => {
+            b.mesh.getWorldPosition(screenPosTemp);
+            screenPosTemp.y += b.radius * 1.15;
+            screenPosTemp.project(camera);
 
-        // Steering & Lateral Physics
-        const steerLeft = keys['KeyA'] || keys['ArrowLeft'];
-        const steerRight = keys['KeyD'] || keys['ArrowRight'];
-        const targetSteer = (steerLeft ? -1 : 0) + (steerRight ? 1 : 0);
-
-        gameState.steerAngle += (targetSteer - gameState.steerAngle) * Math.min(1, dt * 11);
-
-        const speedFactor = Math.min(1, gameState.speedKmh / 45);
-        const targetVx = gameState.steerAngle * 11.8 * speedFactor;
-        gameState.vx += (targetVx - gameState.vx) * Math.min(1, dt * 10);
-        gameState.xPos += gameState.vx * dt;
-
-        const maxEdge = ROAD_WIDTH / 2 - 1.15;
-        if (Math.abs(gameState.xPos) > maxEdge) {
-            gameState.xPos = Math.sign(gameState.xPos) * maxEdge;
-            gameState.vx *= -0.35;
-            gameState.speedKmh *= 0.94;
-        }
-
-        const lateralSlip = Math.abs(gameState.steerAngle) * (gameState.speedKmh / 240);
-        RealCarAudio.update(gameState.rpmRatio, gasPressed, lateralSlip, true);
-
-        // Suspension Pitch, Body Roll & Road Vibration
-        const roadVib = (gameState.speedKmh / 350) * 0.004 * Math.sin(now * 0.065);
-        const pitchTilt = gasPressed ? 0.015 : (brakePressed ? -0.024 : 0);
-        const bodyRoll = -gameState.vx * 0.005;
-
-        lamboGroup.position.set(gameState.xPos, roadVib, 0);
-        lamboGroup.rotation.set(pitchTilt, -gameState.vx * 0.014, bodyRoll);
-
-        // Spin Wheels & Turn Front Wheels + Steering Wheel!
-        const playerSpeedMs = gameState.speedKmh / 3.6;
-        const wheelSpin = (playerSpeedMs * dt) / 0.37;
-        wheelMeshes.forEach((w, idx) => {
-            w.children.forEach(c => c.rotation.x -= wheelSpin);
-            if (idx < 2) {
-                w.rotation.y = -gameState.steerAngle * 0.32;
+            if (screenPosTemp.z < 1) {
+                const x = (screenPosTemp.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(screenPosTemp.y * 0.5) + 0.5) * window.innerHeight;
+                b.labelEl.style.display = 'block';
+                b.labelEl.style.left = `${x}px`;
+                b.labelEl.style.top = `${y}px`;
+            } else {
+                b.labelEl.style.display = 'none';
             }
         });
-
-        steeringPivot.rotation.z = -gameState.steerAngle * 0.72;
-
-        // Brake Taillight & Exhaust Flame Glow (Visible in F5 Chase Cam!)
-        tailLedMat.color.setHex(brakePressed ? 0xff4444 : 0xb80000);
-        exhaustGlowMat.color.setHex(gameState.exhaustFlameTimer > 0 ? 0x00d2ff : (gasPressed ? 0xff5500 : 0x220800));
-
-        // Camera Positioning (Cockpit vs F5 Chase vs Hood)
-        if (gameState.cameraMode === 'cockpit') {
-            camera.position.set(
-                gameState.xPos - 0.42 + gameState.vx * 0.012,
-                1.08 + roadVib * 1.3,
-                0.04
-            );
-            camera.rotation.set(
-                -0.03 + pitchTilt * 0.6,
-                -gameState.vx * 0.018,
-                bodyRoll * 0.5
-            );
-        } else if (gameState.cameraMode === 'chase') {
-            // F5 Third-Person Dynamic Chase Camera with Speed FOV Boost!
-            const speedBoostDist = (gameState.speedKmh / 350) * 0.85;
-            camera.position.set(
-                gameState.xPos * 0.92 - gameState.vx * 0.04,
-                1.92 + roadVib,
-                4.85 + speedBoostDist
-            );
-            camera.rotation.set(-0.11, -gameState.vx * 0.012, 0);
-        } else {
-            camera.position.set(gameState.xPos, 0.96 + roadVib, -1.05);
-            camera.rotation.set(-0.02, -gameState.vx * 0.015, 0);
-        }
-
-        // Scroll Road & Scenery
-        roadTexture.offset.y -= (playerSpeedMs * dt) / 21.4;
-        for (const chunk of sceneryObjects) {
-            chunk.position.z += playerSpeedMs * dt;
-            if (chunk.position.z > 24) chunk.position.z -= 288;
-        }
-
-        updateSmartTraffic(dt, playerSpeedMs, nowSec);
-
-        gameState.distanceKm += (playerSpeedMs * dt) / 1000;
-        gameState.score += (gameState.speedKmh * 0.16) * dt;
-
-        document.getElementById('hud-score').textContent = Math.floor(gameState.score);
-        document.getElementById('hud-dist').textContent = `${gameState.distanceKm.toFixed(2)} km`;
-        document.getElementById('speed-num').textContent = Math.round(gameState.speedKmh);
-        document.getElementById('gear-indicator').textContent = gameState.gear;
-        renderDashboardGauges(gameState.speedKmh, gameState.rpmRatio, gameState.gear);
-    } else if (!gameState.crashed) {
-        // Live 360° Turntable Showcase of the Sculpted Lamborghini Aventador on the Main Menu!
-        roofPanel.visible = true;
-        windshieldGlass.visible = true;
-        cockpitGroup.visible = true;
-
-        lamboGroup.position.set(0, 0, 0);
-        lamboGroup.rotation.set(0, 0, 0);
-        const orbitAngle = now * 0.00045;
-        camera.position.set(Math.sin(orbitAngle) * 4.8, 1.65, Math.cos(orbitAngle) * 4.8);
-        camera.lookAt(0, 0.72, 0);
-        renderDashboardGauges(0, 0.15, 'N');
     }
 
     renderer.render(scene, camera);
@@ -1803,7 +1349,8 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-applyShaderPreset('sunset');
+// Boot Solar System
+loadStarSystem(0);
 requestAnimationFrame(animate);
 </script>
 </body>
