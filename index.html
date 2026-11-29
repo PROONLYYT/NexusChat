@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Universe & 50 Real Star Systems Explorer</title>
+    <title>Space Engine 3D: N-Body Sandbox, Black Holes & 50 Star Systems</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -19,8 +19,8 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: #020308;
-            color: #f1f5f9;
+            background: #010206;
+            color: #f8fafc;
             font-family: 'Inter', sans-serif;
         }
 
@@ -31,31 +31,32 @@
             height: 100vh;
             display: block;
             z-index: 1;
+            cursor: crosshair;
         }
 
-        /* --- TOP NAVIGATION & SYSTEM SELECTOR --- */
+        .glass-panel {
+            background: rgba(8, 12, 24, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            backdrop-filter: blur(12px);
+            border-radius: 12px;
+            padding: 10px 14px;
+            pointer-events: auto;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
+        }
+
+        /* --- TOP NAVIGATION --- */
         #top-bar {
             position: fixed;
-            top: 14px;
-            left: 14px;
-            right: 14px;
-            z-index: 20;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 30;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             pointer-events: none;
-        }
-
-        .glass-panel {
-            background: rgba(10, 15, 28, 0.78);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            backdrop-filter: blur(10px);
-            border-radius: 12px;
-            padding: 10px 14px;
-            pointer-events: auto;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
         }
 
         .brand-title {
@@ -63,7 +64,7 @@
             font-size: clamp(13px, 2vw, 17px);
             font-weight: 900;
             letter-spacing: 1.5px;
-            background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+            background: linear-gradient(90deg, #38bdf8, #a855f7, #f97316);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -71,198 +72,253 @@
         .brand-sub {
             font-size: 11px;
             color: #94a3b8;
-            margin-top: 2px;
         }
 
-        .system-controls {
+        .top-controls {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
         select, .ui-btn {
             background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(56, 189, 248, 0.4);
+            border: 1px solid rgba(56, 189, 248, 0.38);
             color: #f8fafc;
             border-radius: 8px;
-            padding: 8px 12px;
+            padding: 7px 11px;
             font-family: 'Inter', sans-serif;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             outline: none;
-            transition: all 0.15s;
+            transition: all 0.14s;
         }
 
-        select {
-            max-width: 260px;
-        }
+        select { max-width: 245px; }
 
         select:hover, .ui-btn:hover {
             border-color: #38bdf8;
-            background: rgba(30, 41, 59, 0.95);
+            background: rgba(30, 41, 59, 0.96);
         }
 
         .ui-btn.active {
-            background: rgba(56, 189, 248, 0.22);
+            background: rgba(56, 189, 248, 0.25);
             border-color: #38bdf8;
             color: #7dd3fc;
         }
 
-        /* --- LEFT PLANET LIST DRAWER --- */
-        #planet-list-panel {
+        /* --- LEFT SANDBOX TOOLKIT (THROW & SPAWN BLACK HOLES, STARS, PLANETS) --- */
+        #sandbox-panel {
             position: fixed;
-            top: 86px;
-            left: 14px;
-            width: 230px;
-            max-height: calc(100vh - 180px);
-            z-index: 20;
+            top: 78px;
+            left: 12px;
+            width: 256px;
+            max-height: calc(100vh - 150px);
+            z-index: 25;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
             overflow-y: auto;
         }
 
         .panel-header {
             font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
+            font-size: 10px;
             letter-spacing: 1.5px;
             color: #38bdf8;
             text-transform: uppercase;
             border-bottom: 1px solid rgba(148, 163, 184, 0.2);
-            padding-bottom: 6px;
+            padding-bottom: 5px;
         }
 
-        .body-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 8px 10px;
+        .tool-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(148, 163, 184, 0.22);
             border-radius: 8px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid transparent;
+            padding: 8px 6px;
+            color: #e2e8f0;
+            font-size: 11px;
+            font-weight: 600;
             cursor: pointer;
-            font-size: 12px;
+            text-align: center;
             transition: all 0.12s;
         }
 
-        .body-item:hover {
-            background: rgba(56, 189, 248, 0.14);
-            border-color: rgba(56, 189, 248, 0.35);
+        .tool-btn:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.5);
         }
 
-        .body-item.selected {
-            background: rgba(56, 189, 248, 0.24);
-            border-color: #38bdf8;
+        .tool-btn.active {
+            background: rgba(249, 115, 22, 0.25);
+            border-color: #f97316;
+            color: #fed7aa;
+            box-shadow: 0 0 12px rgba(249, 115, 22, 0.35);
+        }
+
+        .tool-btn.bh-active.active {
+            background: rgba(168, 85, 247, 0.28);
+            border-color: #c084fc;
+            color: #f3e8ff;
+            box-shadow: 0 0 14px rgba(168, 85, 247, 0.45);
+        }
+
+        .coord-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+
+        .coord-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 6px;
+            padding: 5px 6px;
+            color: #f8fafc;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .spawn-action-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            border: none;
+            border-radius: 8px;
+            padding: 9px;
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
             font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
         }
 
-        .body-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 8px;
-            flex-shrink: 0;
+        .spawn-action-btn:hover { filter: brightness(1.12); }
+
+        .hint-box {
+            font-size: 11px;
+            line-height: 1.45;
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.7);
+            border-left: 3px solid #f97316;
+            padding: 7px 9px;
+            border-radius: 6px;
         }
 
-        .body-tag {
-            font-size: 10px;
-            color: #94a3b8;
-        }
-
-        /* --- RIGHT INSPECTOR CARD --- */
+        /* --- RIGHT ASTROPHYSICS INSPECTOR --- */
         #inspector-panel {
             position: fixed;
-            top: 86px;
-            right: 14px;
-            width: 280px;
-            z-index: 20;
+            top: 78px;
+            right: 12px;
+            width: 265px;
+            z-index: 25;
             display: flex;
             flex-direction: column;
-            gap: 10px;
-        }
-
-        .insp-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 16px;
-            font-weight: 700;
-            color: #ffffff;
+            gap: 8px;
         }
 
         .insp-type {
-            font-size: 11px;
+            font-size: 10px;
             color: #38bdf8;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 1px;
         }
 
+        .insp-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
         .insp-desc {
-            font-size: 12px;
-            line-height: 1.5;
+            font-size: 11.5px;
+            line-height: 1.45;
             color: #cbd5e1;
         }
 
         .stat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 4px;
+            gap: 6px;
         }
 
         .stat-box {
             background: rgba(15, 23, 42, 0.75);
             border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 8px;
-            padding: 8px;
+            border-radius: 7px;
+            padding: 7px;
         }
 
-        .stat-lbl {
-            font-size: 10px;
-            color: #94a3b8;
-        }
-
+        .stat-lbl { font-size: 9px; color: #94a3b8; }
         .stat-val {
             font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
             color: #f8fafc;
             margin-top: 2px;
         }
 
-        /* --- BOTTOM TIME & ORBIT CONTROLS --- */
+        /* --- BOTTOM CONTROLS --- */
         #bottom-bar {
             position: fixed;
-            bottom: 14px;
+            bottom: 12px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 20;
+            z-index: 25;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
             justify-content: center;
-            width: max-content;
             max-width: 96vw;
         }
 
         .slider-wrap {
             display: flex;
             align-items: center;
-            gap: 8px;
-            font-size: 12px;
+            gap: 6px;
+            font-size: 11.5px;
             color: #cbd5e1;
         }
 
         input[type="range"] {
             accent-color: #38bdf8;
             cursor: pointer;
-            width: 110px;
+            width: 95px;
         }
 
-        /* Floating 3D Planet Labels */
+        /* Event Alert Toast */
+        #event-toast {
+            position: fixed;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fde047;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(250, 204, 21, 0.5);
+            padding: 7px 14px;
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.25s;
+            pointer-events: none;
+        }
+
+        /* Floating Labels */
         #labels-layer {
             position: fixed;
             inset: 0;
@@ -275,28 +331,20 @@
             position: absolute;
             transform: translate(-50%, -140%);
             font-family: 'Orbitron', sans-serif;
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 700;
-            color: #e2e8f0;
-            text-shadow: 0 1px 4px #000000, 0 0 8px #000000;
-            background: rgba(10, 15, 28, 0.55);
+            color: #f1f5f9;
+            text-shadow: 0 1px 4px #000000;
+            background: rgba(8, 12, 24, 0.62);
             padding: 2px 6px;
             border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             white-space: nowrap;
         }
 
-        @media (max-width: 768px) {
-            #planet-list-panel {
-                display: none;
-            }
-            #inspector-panel {
-                top: auto;
-                bottom: 76px;
-                right: 10px;
-                left: 10px;
-                width: auto;
-            }
+        @media (max-width: 820px) {
+            #sandbox-panel { width: 210px; max-height: 46vh; }
+            #inspector-panel { display: none; }
         }
     </style>
 </head>
@@ -304,27 +352,53 @@
 
     <canvas id="space-canvas"></canvas>
     <div id="labels-layer"></div>
+    <div id="event-toast">BLACK HOLE CONSUMED PLANET!</div>
 
     <!-- TOP BAR -->
     <div id="top-bar">
         <div class="glass-panel">
-            <div class="brand-title">COSMOS 3D ATLAS</div>
-            <div class="brand-sub" id="system-subtitle">50 Real Star Systems • NASA / IAU Catalog Data</div>
+            <div class="brand-title">SPACE ENGINE 3D SANDBOX</div>
+            <div class="brand-sub" id="system-subtitle">N-Body Gravity • Black Hole Spaghettification • 50 Real Systems</div>
         </div>
 
-        <div class="glass-panel system-controls">
-            <button class="ui-btn" id="btn-prev-sys" title="Previous Star System">◀ Prev</button>
+        <div class="glass-panel top-controls">
+            <button class="ui-btn" id="btn-prev-sys">◀</button>
             <select id="system-select" aria-label="Select Star System"></select>
-            <button class="ui-btn" id="btn-next-sys" title="Next Star System">Next ▶</button>
-            <button class="ui-btn active" id="btn-orbits">Orbits: ON</button>
+            <button class="ui-btn" id="btn-next-sys">▶</button>
+            <button class="ui-btn active" id="btn-trails">Trails: ON</button>
             <button class="ui-btn active" id="btn-labels">Labels: ON</button>
+            <button class="ui-btn" id="btn-reload-sys" style="border-color:#f97316; color:#fdba74;">Reset System</button>
         </div>
     </div>
 
-    <!-- LEFT CELESTIAL BODIES LIST -->
-    <div class="glass-panel" id="planet-list-panel">
-        <div class="panel-header" id="list-header">Solar System (10 Bodies)</div>
-        <div id="body-list"></div>
+    <!-- LEFT SANDBOX TOOLKIT -->
+    <div class="glass-panel" id="sandbox-panel">
+        <div class="panel-header">1. Action Mode (Click / Drag Space)</div>
+        <div class="tool-grid">
+            <button class="tool-btn active" data-tool="inspect">🔭 Camera / Inspect</button>
+            <button class="tool-btn" data-tool="throw-asteroid">☄️ Throw Asteroid</button>
+            <button class="tool-btn" data-tool="throw-planet">🪐 Throw Rogue Planet</button>
+            <button class="tool-btn bh-active" data-tool="spawn-blackhole">🕳️ Spawn Black Hole</button>
+            <button class="tool-btn" data-tool="spawn-star">☀️ Spawn Giant Star</button>
+            <button class="tool-btn" data-tool="spawn-supernova">💥 Supernova Star</button>
+        </div>
+
+        <div class="hint-box" id="tool-instructions">
+            <b>Camera Mode:</b> Left-drag to rotate, scroll to zoom, click any planet/star/black hole to lock camera.
+        </div>
+
+        <div class="panel-header">2. Custom Coordinates Spawn (X, Y, Z)</div>
+        <div class="coord-row">
+            <input type="number" id="spawn-x" class="coord-input" value="18" title="X Coordinate">
+            <input type="number" id="spawn-y" class="coord-input" value="0" title="Y Coordinate">
+            <input type="number" id="spawn-z" class="coord-input" value="0" title="Z Coordinate">
+        </div>
+        <div class="slider-wrap" style="justify-content:space-between;">
+            <span>Mass / Size:</span>
+            <input type="range" id="spawn-mass-slider" min="0.5" max="4" step="0.1" value="1.5">
+            <span id="spawn-mass-val">1.5x</span>
+        </div>
+        <button class="spawn-action-btn" id="btn-custom-spawn">SPAWN AT (X, Y, Z)</button>
     </div>
 
     <!-- RIGHT ASTROPHYSICS INSPECTOR -->
@@ -334,56 +408,59 @@
             <div class="insp-title" id="insp-name">The Sun (Sol)</div>
         </div>
         <div class="insp-desc" id="insp-desc">
-            Our home star at the center of the Solar System, illuminating all 8 major planets, dwarf planet Pluto, and asteroid belts.
+            Central star illuminating all bodies with realistic inverse-square starlight and N-body gravitational attraction.
         </div>
         <div class="stat-grid">
             <div class="stat-box">
-                <div class="stat-lbl">DISTANCE FROM HOST</div>
+                <div class="stat-lbl">ORBIT / DISTANCE</div>
                 <div class="stat-val" id="stat-dist">0.00 AU</div>
             </div>
             <div class="stat-box">
-                <div class="stat-lbl">ORBITAL PERIOD</div>
-                <div class="stat-val" id="stat-period">—</div>
+                <div class="stat-lbl">VELOCITY</div>
+                <div class="stat-val" id="stat-vel">0.0 km/s</div>
             </div>
             <div class="stat-box">
-                <div class="stat-lbl">RADIUS / TYPE</div>
-                <div class="stat-val" id="stat-radius">109× Earth</div>
+                <div class="stat-lbl">MASS / CLASS</div>
+                <div class="stat-val" id="stat-radius">1.00 M☉</div>
             </div>
             <div class="stat-box">
                 <div class="stat-lbl">SYSTEM DISTANCE</div>
                 <div class="stat-val" id="stat-ly">0.00 ly</div>
             </div>
         </div>
-        <button class="ui-btn" id="btn-reset-cam" style="width:100%; margin-top:4px;">Reset System Overview</button>
     </div>
 
     <!-- BOTTOM SIMULATION CONTROLS -->
     <div class="glass-panel" id="bottom-bar">
         <button class="ui-btn" id="btn-pause">⏸ Pause</button>
         <div class="slider-wrap">
-            <span>Orbit Speed:</span>
-            <input type="range" id="speed-slider" min="0" max="5" step="0.1" value="1.2">
-            <span id="speed-val">1.2x</span>
+            <span>Sim Speed:</span>
+            <input type="range" id="speed-slider" min="0" max="4" step="0.1" value="1.0">
+            <span id="speed-val">1.0x</span>
         </div>
-        <div style="font-size: 11px; color: #94a3b8;">
-            Drag to Orbit • Scroll to Zoom • Click Planet to Focus
+        <div class="slider-wrap">
+            <span>Gravity (G):</span>
+            <input type="range" id="grav-slider" min="0" max="3" step="0.1" value="1.0">
+            <span id="grav-val">1.0x</span>
         </div>
     </div>
 
 <script>
 /**
- * COSMOS 3D ATLAS — 50 REAL STAR SYSTEMS + REALISTIC LIGHTING & KEPLERIAN ORBITS
+ * SPACE ENGINE 3D SANDBOX — N-BODY PHYSICS, BLACK HOLE SPAGHETTIFICATION & 50 REAL SYSTEMS
  * Features:
- * - Complete Solar System (Sun, Mercury, Venus, Earth + Moon, Mars, Jupiter + Galilean Moons,
- *   Saturn + Multi-Band Rings & Titan, Uranus + Rings, Neptune, and Pluto) with procedural surface textures.
- * - 50 Real-Life Confirmed Star Systems from astronomy catalogs (Solar System, TRAPPIST-1, Kepler-90,
- *   Proxima Centauri, 55 Cancri, Tau Ceti, HD 10180, HR 8832, Kepler-186, Kepler-444, Gliese 876,
- *   Epsilon Eridani, HD 219134, 51 Pegasi, Kepler-16, Wolf 1061, and 34 more real confirmed exoplanet systems!).
- * - Realistic PointLight solar illumination (day/night terminator on every planet) + volumetric star corona glow
- *   + orbital ellipses + smooth interactive camera focus & zoom.
+ * - True N-Body Gravitational Physics: Planets, Stars, Rogue Worlds, Asteroids, and Black Holes
+ *   attract each other dynamically! Spawning a Giant Star or Black Hole perturbs orbits and slingshots planets.
+ * - Realistic Black Hole Event Horizon + Glowing Doppler-Shifted Accretion Disk + Relativistic Photon Ring
+ *   + Tidal Disruption ("Spaghettification") Animation: Planets pulled near a Black Hole stretch along
+ *   the radial tidal vector, spiral inward along an accretion vortex, and erupt into glowing plasma!
+ * - Throw Projectiles & Custom Coordinate Spawner:
+ *   Click-and-drag in 3D space (with live trajectory aim line!) to hurl asteroids or rogue planets at
+ *   existing worlds and trigger crater flashes & debris shockwaves, or enter exact (X, Y, Z) coordinates.
+ * - Multi-Star Realistic Lighting + 50 Real-Life Star Systems (Solar System, TRAPPIST-1, Kepler-90, etc.).
  */
 
-// --- PROCEDURAL PLANET & STAR TEXTURE GENERATOR ---
+// --- PROCEDURAL PLANET, STAR & ACCRETION DISK TEXTURES ---
 function createPlanetTexture(type, primaryHex, secondaryHex) {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -394,53 +471,38 @@ function createPlanetTexture(type, primaryHex, secondaryHex) {
     ctx.fillRect(0, 0, 512, 256);
 
     if (type === 'star') {
-        // Boiling solar granulation & sunspots
-        for (let i = 0; i < 2200; i++) {
+        for (let i = 0; i < 2400; i++) {
             const x = Math.random() * 512;
             const y = Math.random() * 256;
-            const r = 2 + Math.random() * 10;
+            const r = 2 + Math.random() * 11;
             ctx.fillStyle = Math.random() > 0.35 ? secondaryHex : '#ffffff';
-            ctx.globalAlpha = 0.14;
+            ctx.globalAlpha = 0.16;
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.globalAlpha = 1;
     } else if (type === 'earth') {
-        // Deep blue oceans + green/tan continents + polar ice caps + swirling clouds
-        ctx.fillStyle = '#14468c';
+        ctx.fillStyle = '#0f3d7a';
         ctx.fillRect(0, 0, 512, 256);
 
-        ctx.fillStyle = '#2d7a3e';
-        const continents = [
-            [90, 90, 48], [130, 145, 36], [260, 80, 55],
-            [295, 135, 42], [390, 100, 48], [415, 165, 30]
-        ];
-        continents.forEach(([cx, cy, rad]) => {
+        ctx.fillStyle = '#2b7a3d';
+        [[90, 90, 48], [130, 145, 36], [260, 80, 55], [295, 135, 42], [390, 100, 48]].forEach(([cx, cy, rad]) => {
             for (let k = 0; k < 18; k++) {
                 ctx.beginPath();
-                ctx.arc(
-                    cx + (Math.random() - 0.5) * rad * 1.4,
-                    cy + (Math.random() - 0.5) * rad * 1.1,
-                    rad * (0.3 + Math.random() * 0.45),
-                    0, Math.PI * 2
-                );
+                ctx.arc(cx + (Math.random() - 0.5) * rad * 1.4, cy + (Math.random() - 0.5) * rad * 1.1, rad * (0.3 + Math.random() * 0.45), 0, Math.PI * 2);
                 ctx.fill();
             }
         });
-
-        // Polar ice caps
-        ctx.fillStyle = '#f1f5f9';
+        ctx.fillStyle = '#f8fafc';
         ctx.fillRect(0, 0, 512, 18);
         ctx.fillRect(0, 238, 512, 18);
 
-        // Cloud bands
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-        for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        for (let i = 0; i < 95; i++) {
             ctx.fillRect(Math.random() * 512, 20 + Math.random() * 216, 25 + Math.random() * 65, 3 + Math.random() * 5);
         }
     } else if (type === 'gas') {
-        // Atmospheric zonal bands & Great Red Spot style storms
         for (let y = 0; y < 256; y += 6) {
             ctx.fillStyle = (Math.floor(y / 6) % 2 === 0) ? primaryHex : secondaryHex;
             ctx.globalAlpha = 0.65 + Math.random() * 0.35;
@@ -453,12 +515,11 @@ function createPlanetTexture(type, primaryHex, secondaryHex) {
         ctx.fill();
         ctx.globalAlpha = 1;
     } else if (type === 'lava') {
-        // Molten volcanic crust
-        ctx.fillStyle = '#291512';
+        ctx.fillStyle = '#24100d';
         ctx.fillRect(0, 0, 512, 256);
         ctx.strokeStyle = '#ff5500';
         ctx.lineWidth = 2.5;
-        for (let i = 0; i < 85; i++) {
+        for (let i = 0; i < 90; i++) {
             ctx.beginPath();
             let x = Math.random() * 512;
             let y = Math.random() * 256;
@@ -471,31 +532,63 @@ function createPlanetTexture(type, primaryHex, secondaryHex) {
             ctx.stroke();
         }
     } else if (type === 'ice') {
-        // Cryogenic methane/ice world
         for (let y = 0; y < 256; y += 12) {
             ctx.fillStyle = (y % 24 === 0) ? primaryHex : secondaryHex;
-            ctx.globalAlpha = 0.5;
+            ctx.globalAlpha = 0.55;
             ctx.fillRect(0, y, 512, 12);
         }
         ctx.globalAlpha = 1;
     } else {
-        // Rocky cratered terrain (Mercury, Mars, Super-Earths)
-        for (let i = 0; i < 420; i++) {
+        for (let i = 0; i < 440; i++) {
             const x = Math.random() * 512;
             const y = Math.random() * 256;
             const r = 1.5 + Math.random() * 9;
-            ctx.fillStyle = Math.random() > 0.5 ? secondaryHex : 'rgba(0,0,0,0.28)';
+            ctx.fillStyle = Math.random() > 0.5 ? secondaryHex : 'rgba(0,0,0,0.32)';
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
             ctx.fill();
         }
     }
 
-    const tex = new THREE.CanvasTexture(c);
-    return tex;
+    return new THREE.CanvasTexture(c);
 }
 
-// Ring texture for Saturn & Uranus
+function createAccretionDiskTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    const cx = 256, cy = 256;
+
+    for (let r = 250; r > 68; r -= 2) {
+        const t = (r - 68) / (250 - 68);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        if (t < 0.25) {
+            ctx.strokeStyle = `rgba(255, 245, 220, ${0.95 - t})`;
+        } else if (t < 0.65) {
+            ctx.strokeStyle = `rgba(255, 145, 35, ${0.85 - t * 0.5})`;
+        } else {
+            ctx.strokeStyle = `rgba(180, 45, 15, ${(1 - t) * 0.9})`;
+        }
+        ctx.lineWidth = 3;
+        ctx.stroke();
+    }
+
+    // Swirl turbulence streaks
+    for (let i = 0; i < 160; i++) {
+        const rad = 75 + Math.random() * 165;
+        const a1 = Math.random() * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, a1, a1 + 0.45);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    return new THREE.CanvasTexture(c);
+}
+
 function createRingTexture(innerColor, outerColor) {
     const c = document.createElement('canvas');
     c.width = 256;
@@ -505,7 +598,7 @@ function createRingTexture(innerColor, outerColor) {
     grad.addColorStop(0.0, 'rgba(0,0,0,0)');
     grad.addColorStop(0.15, innerColor);
     grad.addColorStop(0.45, outerColor);
-    grad.addColorStop(0.52, 'rgba(0,0,0,0.12)'); // Cassini Division gap
+    grad.addColorStop(0.52, 'rgba(0,0,0,0.12)');
     grad.addColorStop(0.62, innerColor);
     grad.addColorStop(0.9, outerColor);
     grad.addColorStop(1.0, 'rgba(0,0,0,0)');
@@ -514,307 +607,111 @@ function createRingTexture(innerColor, outerColor) {
     return new THREE.CanvasTexture(c);
 }
 
-// ============================================================================
-// 50 REAL-LIFE CONFIRMED STAR SYSTEMS DATABASE (SOLAR SYSTEM + 49 REAL SYSTEMS)
-// ============================================================================
+// --- 50 REAL-LIFE CONFIRMED STAR SYSTEMS DATABASE ---
 const REAL_STAR_SYSTEMS = [
     {
         id: 'solar-system',
         name: '1. Solar System (Sol)',
         distanceLy: '0.00 ly',
-        star: {
-            name: 'The Sun (Sol)',
-            type: 'G2V Yellow Dwarf Star',
-            color: '#ffbe3b',
-            glow: '#ff7700',
-            radius: 4.2,
-            desc: 'Our home G-type main-sequence star containing 99.86% of the Solar System mass, illuminating all 8 planets and Pluto.'
-        },
+        star: { name: 'The Sun (Sol)', type: 'G2V Yellow Dwarf Star', color: '#ffbe3b', glow: '#ff7700', radius: 3.8, mass: 1200, desc: 'Our home G-type main-sequence star containing 99.86% of the Solar System mass.' },
         planets: [
-            { name: 'Mercury', type: 'Terrestrial Planet', tex: 'rock', c1: '#9c958e', c2: '#6e6862', r: 0.45, dist: 8.5, periodDays: 88, tilt: 0.03, au: '0.39 AU', realRadius: '0.38× Earth', desc: 'Smallest and innermost planet with a heavily cratered silicate crust and extreme temperature swings.' },
-            { name: 'Venus', type: 'Terrestrial Planet', tex: 'gas', c1: '#e6be7a', c2: '#c99649', r: 0.72, dist: 12.0, periodDays: 225, tilt: 3.09, au: '0.72 AU', realRadius: '0.95× Earth', desc: 'Shrouded in thick sulfuric acid clouds with a runaway greenhouse atmosphere reaching 465°C.' },
-            { name: 'Earth', type: 'Oceanic Terrestrial', tex: 'earth', c1: '#1d5bbf', c2: '#368a47', r: 0.78, dist: 16.5, periodDays: 365.25, tilt: 0.41, au: '1.00 AU', realRadius: '1.00× Earth', moon: { name: 'Moon', r: 0.22, dist: 1.55, color: '#cbd5e1' }, desc: 'The only known astronomical body harboring life, with 71% liquid water oceans and a protective magnetosphere.' },
-            { name: 'Mars', type: 'Terrestrial Planet', tex: 'rock', c1: '#c95334', c2: '#8a311b', r: 0.56, dist: 21.5, periodDays: 687, tilt: 0.44, au: '1.52 AU', realRadius: '0.53× Earth', desc: 'The Red Planet, home to Olympus Mons (the tallest volcano in the Solar System) and polar water-ice caps.' },
-            { name: 'Jupiter', type: 'Gas Giant', tex: 'gas', c1: '#d9a773', c2: '#9c5a36', r: 2.1, dist: 30.5, periodDays: 4333, tilt: 0.05, au: '5.20 AU', realRadius: '11.2× Earth', moon: { name: 'Europa', r: 0.24, dist: 3.1, color: '#e2e8f0' }, desc: 'Largest planet in our Solar System—a massive hydrogen-helium gas giant with the Great Red Spot storm and 95 moons.' },
-            { name: 'Saturn', type: 'Ringed Gas Giant', tex: 'gas', c1: '#e3c888', c2: '#b59654', r: 1.8, dist: 41.0, periodDays: 10759, tilt: 0.47, au: '9.58 AU', realRadius: '9.45× Earth', rings: { inner: 2.2, outer: 4.1, c1: 'rgba(227,200,136,0.85)', c2: 'rgba(181,150,84,0.65)' }, moon: { name: 'Titan', r: 0.28, dist: 4.7, color: '#eab308' }, desc: 'Adorned with a vast, dazzling ring system composed of billions of water-ice particles and rocky debris.' },
-            { name: 'Uranus', type: 'Ice Giant', tex: 'ice', c1: '#7dd3fc', c2: '#38bdf8', r: 1.25, dist: 50.5, periodDays: 30687, tilt: 1.71, au: '19.2 AU', realRadius: '4.01× Earth', rings: { inner: 1.55, outer: 2.05, c1: 'rgba(186,230,253,0.4)', c2: 'rgba(125,211,252,0.2)' }, desc: 'An ice giant rich in water, ammonia, and methane ices that rotates nearly sideways at a 98-degree axial tilt.' },
-            { name: 'Neptune', type: 'Ice Giant', tex: 'ice', c1: '#2563eb', c2: '#1d4ed8', r: 1.2, dist: 59.0, periodDays: 60190, tilt: 0.49, au: '30.1 AU', realRadius: '3.88× Earth', desc: 'The outermost major planet, whipped by supersonic methane winds exceeding 2,100 km/h.' },
-            { name: 'Pluto', type: 'Kuiper Belt Dwarf Planet', tex: 'rock', c1: '#cbb8a3', c2: '#7a6855', r: 0.34, dist: 66.5, periodDays: 90560, tilt: 2.13, au: '39.5 AU', realRadius: '0.18× Earth', desc: 'Largest known dwarf planet in the Kuiper Belt, featuring nitrogen-ice glaciers like Tombaugh Regio.' }
+            { name: 'Mercury', type: 'Terrestrial Planet', tex: 'rock', c1: '#9c958e', c2: '#6e6862', r: 0.42, dist: 8.5, mass: 0.2, au: '0.39 AU', realRadius: '0.38× Earth', desc: 'Smallest and innermost planet with a heavily cratered silicate crust.' },
+            { name: 'Venus', type: 'Terrestrial Planet', tex: 'gas', c1: '#e6be7a', c2: '#c99649', r: 0.68, dist: 12.2, mass: 0.8, au: '0.72 AU', realRadius: '0.95× Earth', desc: 'Shrouded in thick sulfuric acid clouds with a runaway greenhouse atmosphere.' },
+            { name: 'Earth', type: 'Oceanic Terrestrial', tex: 'earth', c1: '#1d5bbf', c2: '#368a47', r: 0.75, dist: 16.5, mass: 1.0, au: '1.00 AU', realRadius: '1.00× Earth', desc: 'Our home ocean world with liquid water and life.' },
+            { name: 'Mars', type: 'Terrestrial Planet', tex: 'rock', c1: '#c95334', c2: '#8a311b', r: 0.54, dist: 21.5, mass: 0.4, au: '1.52 AU', realRadius: '0.53× Earth', desc: 'The Red Planet, home to Olympus Mons and polar ice caps.' },
+            { name: 'Jupiter', type: 'Gas Giant', tex: 'gas', c1: '#d9a773', c2: '#9c5a36', r: 1.95, dist: 30.5, mass: 18.0, au: '5.20 AU', realRadius: '11.2× Earth', desc: 'Largest gas giant in our Solar System with the Great Red Spot.' },
+            { name: 'Saturn', type: 'Ringed Gas Giant', tex: 'gas', c1: '#e3c888', c2: '#b59654', r: 1.65, dist: 41.0, mass: 10.0, au: '9.58 AU', realRadius: '9.45× Earth', rings: { inner: 2.05, outer: 3.85, c1: 'rgba(227,200,136,0.85)', c2: 'rgba(181,150,84,0.65)' }, desc: 'Adorned with a vast ring system of water-ice particles.' },
+            { name: 'Uranus', type: 'Ice Giant', tex: 'ice', c1: '#7dd3fc', c2: '#38bdf8', r: 1.15, dist: 50.5, mass: 4.5, au: '19.2 AU', realRadius: '4.01× Earth', rings: { inner: 1.45, outer: 1.9, c1: 'rgba(186,230,253,0.4)', c2: 'rgba(125,211,252,0.2)' }, desc: 'Ice giant rotating nearly sideways at a 98-degree axial tilt.' },
+            { name: 'Neptune', type: 'Ice Giant', tex: 'ice', c1: '#2563eb', c2: '#1d4ed8', r: 1.12, dist: 59.0, mass: 4.8, au: '30.1 AU', realRadius: '3.88× Earth', desc: 'Outermost major planet whipped by supersonic methane winds.' },
+            { name: 'Pluto', type: 'Dwarf Planet', tex: 'rock', c1: '#cbb8a3', c2: '#7a6855', r: 0.34, dist: 66.5, mass: 0.08, au: '39.5 AU', realRadius: '0.18× Earth', desc: 'Largest known Kuiper Belt dwarf planet.' }
         ]
     },
     {
         id: 'trappist-1',
         name: '2. TRAPPIST-1 (7 Earth-Sized Worlds)',
         distanceLy: '40.66 ly',
-        star: { name: 'TRAPPIST-1', type: 'M8V Ultra-Cool Red Dwarf', color: '#ff4d29', glow: '#cc1f00', radius: 2.6, desc: 'An ultra-cool red dwarf star in Aquarius hosting seven temperate, Earth-sized rocky planets.' },
+        star: { name: 'TRAPPIST-1', type: 'M8V Ultra-Cool Red Dwarf', color: '#ff4d29', glow: '#cc1f00', radius: 2.5, mass: 750, desc: 'Ultra-cool red dwarf hosting seven temperate Earth-sized rocky planets.' },
         planets: [
-            { name: 'TRAPPIST-1 b', type: 'Rocky Exoplanet', tex: 'lava', c1: '#a8432a', c2: '#5c2012', r: 0.76, dist: 7.5, periodDays: 1.51, tilt: 0.02, au: '0.011 AU', realRadius: '1.12× Earth', desc: 'Innermost rocky world confirmed by JWST to have a hot, airless dayside (~230°C).' },
-            { name: 'TRAPPIST-1 c', type: 'Rocky Exoplanet', tex: 'rock', c1: '#b8684b', c2: '#733b27', r: 0.75, dist: 10.5, periodDays: 2.42, tilt: 0.02, au: '0.016 AU', realRadius: '1.10× Earth', desc: 'Dense rocky planet receiving slightly more stellar radiation than Venus.' },
-            { name: 'TRAPPIST-1 d', type: 'Habitable Zone Rocky', tex: 'earth', c1: '#2a6f97', c2: '#6b9080', r: 0.62, dist: 14.0, periodDays: 4.05, tilt: 0.03, au: '0.022 AU', realRadius: '0.79× Earth', desc: 'Sub-Earth world orbiting near the inner edge of the habitable zone.' },
-            { name: 'TRAPPIST-1 e', type: 'Habitable Zone World', tex: 'earth', c1: '#1d4ed8', c2: '#2e8b57', r: 0.70, dist: 18.0, periodDays: 6.10, tilt: 0.03, au: '0.029 AU', realRadius: '0.92× Earth', desc: 'Prime habitable-zone candidate capable of supporting liquid surface oceans.' },
-            { name: 'TRAPPIST-1 f', type: 'Habitable Zone Ocean World', tex: 'earth', c1: '#0284c7', c2: '#e2e8f0', r: 0.74, dist: 22.5, periodDays: 9.21, tilt: 0.04, au: '0.038 AU', realRadius: '1.05× Earth', desc: 'Water-rich terrestrial exoplanet orbiting squarely inside the Goldilocks zone.' },
-            { name: 'TRAPPIST-1 g', type: 'Habitable Zone Super-Earth', tex: 'ice', c1: '#38bdf8', c2: '#1e3a8a', r: 0.78, dist: 27.5, periodDays: 12.35, tilt: 0.04, au: '0.047 AU', realRadius: '1.13× Earth', desc: 'Largest planet in the TRAPPIST-1 system, situated at the outer habitable boundary.' },
-            { name: 'TRAPPIST-1 h', type: 'Cold Ice World', tex: 'ice', c1: '#bae6fd', c2: '#64748b', r: 0.60, dist: 33.0, periodDays: 18.77, tilt: 0.05, au: '0.062 AU', realRadius: '0.76× Earth', desc: 'Snowball-like outer rocky planet locked in orbital resonance with its six siblings.' }
+            { name: 'TRAPPIST-1 b', type: 'Rocky Exoplanet', tex: 'lava', c1: '#a8432a', c2: '#5c2012', r: 0.72, dist: 7.5, mass: 1.1, au: '0.011 AU', realRadius: '1.12× Earth', desc: 'Hot airless rocky world.' },
+            { name: 'TRAPPIST-1 c', type: 'Rocky Exoplanet', tex: 'rock', c1: '#b8684b', c2: '#733b27', r: 0.71, dist: 10.5, mass: 1.1, au: '0.016 AU', realRadius: '1.10× Earth', desc: 'Dense inner rocky planet.' },
+            { name: 'TRAPPIST-1 d', type: 'Habitable Zone Rocky', tex: 'earth', c1: '#2a6f97', c2: '#6b9080', r: 0.60, dist: 14.0, mass: 0.5, au: '0.022 AU', realRadius: '0.79× Earth', desc: 'Temperate sub-Earth world.' },
+            { name: 'TRAPPIST-1 e', type: 'Habitable Zone World', tex: 'earth', c1: '#1d4ed8', c2: '#2e8b57', r: 0.68, dist: 18.0, mass: 0.8, au: '0.029 AU', realRadius: '0.92× Earth', desc: 'Prime habitable-zone candidate.' },
+            { name: 'TRAPPIST-1 f', type: 'Habitable Ocean World', tex: 'earth', c1: '#0284c7', c2: '#e2e8f0', r: 0.72, dist: 22.5, mass: 1.0, au: '0.038 AU', realRadius: '1.05× Earth', desc: 'Water-rich Goldilocks planet.' },
+            { name: 'TRAPPIST-1 g', type: 'Habitable Super-Earth', tex: 'ice', c1: '#38bdf8', c2: '#1e3a8a', r: 0.76, dist: 27.5, mass: 1.3, au: '0.047 AU', realRadius: '1.13× Earth', desc: 'Largest world in TRAPPIST-1.' },
+            { name: 'TRAPPIST-1 h', type: 'Cold Ice World', tex: 'ice', c1: '#bae6fd', c2: '#64748b', r: 0.58, dist: 33.0, mass: 0.4, au: '0.062 AU', realRadius: '0.76× Earth', desc: 'Outer snowball planet.' }
         ]
     },
     {
         id: 'kepler-90',
         name: '3. Kepler-90 (8-Planet System)',
         distanceLy: '2,545 ly',
-        star: { name: 'Kepler-90', type: 'G0V Sun-Like Star', color: '#ffd966', glow: '#ff9900', radius: 4.4, desc: 'A Sun-like star in Draco famous for matching our Solar System with eight confirmed planets.' },
+        star: { name: 'Kepler-90', type: 'G0V Sun-Like Star', color: '#ffd966', glow: '#ff9900', radius: 4.1, mass: 1350, desc: 'Sun-like star matching our Solar System with eight confirmed planets.' },
         planets: [
-            { name: 'Kepler-90 b', type: 'Super-Earth', tex: 'rock', c1: '#a89f91', c2: '#6b6359', r: 0.75, dist: 8.5, periodDays: 7.0, tilt: 0.04, au: '0.074 AU', realRadius: '1.31× Earth', desc: 'Innermost rocky Super-Earth in a 3:4 orbital resonance with Kepler-90 c.' },
-            { name: 'Kepler-90 c', type: 'Super-Earth', tex: 'rock', c1: '#c49a6c', c2: '#85623d', r: 0.72, dist: 11.8, periodDays: 8.7, tilt: 0.04, au: '0.089 AU', realRadius: '1.18× Earth', desc: 'Hot terrestrial world orbiting tightly around its Sun-like host.' },
-            { name: 'Kepler-90 i', type: 'Hot Super-Earth', tex: 'lava', c1: '#d9534f', c2: '#4a1c1a', r: 0.76, dist: 15.2, periodDays: 14.4, tilt: 0.05, au: '0.123 AU', realRadius: '1.32× Earth', desc: 'Discovered using machine learning on NASA Kepler data, making Kepler-90 an 8-planet system.' },
-            { name: 'Kepler-90 d', type: 'Mini-Neptune', tex: 'ice', c1: '#5bc0de', c2: '#2b6cb0', r: 1.15, dist: 20.0, periodDays: 59.7, tilt: 0.06, au: '0.320 AU', realRadius: '2.88× Earth', desc: 'Warm sub-Neptune enveloped in a thick hydrogen-helium envelope.' },
-            { name: 'Kepler-90 e', type: 'Mini-Neptune', tex: 'ice', c1: '#4299e1', c2: '#2c5282', r: 1.10, dist: 25.0, periodDays: 91.9, tilt: 0.06, au: '0.420 AU', realRadius: '2.67× Earth', desc: 'Gas-rich intermediate planet orbiting closer than Mercury does to our Sun.' },
-            { name: 'Kepler-90 f', type: 'Mini-Neptune', tex: 'ice', c1: '#63b3ed', c2: '#3182ce', r: 1.18, dist: 30.5, periodDays: 124.9, tilt: 0.07, au: '0.480 AU', realRadius: '2.89× Earth', desc: 'Sub-Neptune world packed into the compact inner architecture of Kepler-90.' },
-            { name: 'Kepler-90 g', type: 'Gas Giant', tex: 'gas', c1: '#e6b87d', c2: '#a6753e', r: 1.85, dist: 38.0, periodDays: 210.6, tilt: 0.08, au: '0.710 AU', realRadius: '8.13× Earth', desc: 'Saturn-sized gas giant exhibiting strong transit timing variations.' },
-            { name: 'Kepler-90 h', type: 'Jupiter-Class Giant', tex: 'gas', c1: '#d99b52', c2: '#8c5319', r: 2.15, dist: 47.0, periodDays: 331.6, tilt: 0.08, au: '1.010 AU', realRadius: '11.3× Earth', desc: 'Massive outer gas giant orbiting at ~1 AU, receiving Earth-like stellar flux.' }
-        ]
-    },
-    {
-        id: 'proxima-centauri',
-        name: '4. Proxima Centauri (Nearest Star)',
-        distanceLy: '4.25 ly',
-        star: { name: 'Proxima Centauri', type: 'M5.5Ve Flare Red Dwarf', color: '#ff5233', glow: '#b81d00', radius: 2.8, desc: 'The closest known star to our Sun (4.25 light-years away) in the Alpha Centauri triple system.' },
-        planets: [
-            { name: 'Proxima Centauri d', type: 'Sub-Earth Rocky', tex: 'rock', c1: '#9e8c7e', c2: '#5e5046', r: 0.52, dist: 8.5, periodDays: 5.12, tilt: 0.03, au: '0.029 AU', realRadius: '0.81× Earth', desc: 'One of the lightest exoplanets ever detected via radial velocity (~0.26 Earth masses).' },
-            { name: 'Proxima Centauri b', type: 'Habitable Zone Rocky', tex: 'earth', c1: '#2b6cb0', c2: '#9c4221', r: 0.78, dist: 14.5, periodDays: 11.19, tilt: 0.04, au: '0.049 AU', realRadius: '1.03× Earth', desc: 'The closest known habitable-zone exoplanet to Earth, orbiting every 11.2 days.' }
-        ]
-    },
-    {
-        id: '55-cancri',
-        name: '5. 55 Cancri (Copernicus)',
-        distanceLy: '41.0 ly',
-        star: { name: '55 Cancri A', type: 'G8V Yellow-Orange Star', color: '#ffcc5c', glow: '#ff8800', radius: 3.9, desc: 'A metal-rich binary star in Cancer hosting five confirmed planets including a famous lava super-Earth.' },
-        planets: [
-            { name: '55 Cancri e (Janssen)', type: 'Lava Super-Earth', tex: 'lava', c1: '#ff4500', c2: '#1f0d0a', r: 0.96, dist: 8.2, periodDays: 0.74, tilt: 0.02, au: '0.015 AU', realRadius: '1.88× Earth', desc: 'Ultra-short-period Super-Earth with a global magma ocean and silicate vapor atmosphere.' },
-            { name: '55 Cancri b (Galileo)', type: 'Hot Jupiter', tex: 'gas', c1: '#d97706', c2: '#78350f', r: 1.9, dist: 15.0, periodDays: 14.65, tilt: 0.04, au: '0.115 AU', realRadius: '11.0× Earth', desc: 'One of the first Hot Jupiters ever discovered (1996).' },
-            { name: '55 Cancri c (Brahe)', type: 'Gas Giant', tex: 'gas', c1: '#eab308', c2: '#a16207', r: 1.45, dist: 21.5, periodDays: 44.4, tilt: 0.05, au: '0.240 AU', realRadius: '6.5× Earth', desc: 'Saturn-mass giant locked near a 3:1 resonance with 55 Cancri b.' },
-            { name: '55 Cancri f (Harriot)', type: 'Habitable Zone Giant', tex: 'gas', c1: '#38bdf8', c2: '#0284c7', r: 1.38, dist: 31.0, periodDays: 260.0, tilt: 0.06, au: '0.781 AU', realRadius: '6.0× Earth', desc: 'Gas giant orbiting within the star’s habitable zone where large moons could retain liquid water.' },
-            { name: '55 Cancri d (Lipperhey)', type: 'Super-Jupiter', tex: 'gas', c1: '#f59e0b', c2: '#92400e', r: 2.25, dist: 46.0, periodDays: 4825, tilt: 0.08, au: '5.50 AU', realRadius: '12.5× Earth', desc: 'Massive outer gas giant ~3.8× Jupiter mass on a wide, Jupiter-like orbit.' }
+            { name: 'Kepler-90 b', type: 'Super-Earth', tex: 'rock', c1: '#a89f91', c2: '#6b6359', r: 0.72, dist: 8.5, mass: 1.2, au: '0.074 AU', realRadius: '1.31× Earth', desc: 'Inner rocky Super-Earth.' },
+            { name: 'Kepler-90 c', type: 'Super-Earth', tex: 'rock', c1: '#c49a6c', c2: '#85623d', r: 0.70, dist: 11.8, mass: 1.1, au: '0.089 AU', realRadius: '1.18× Earth', desc: 'Hot terrestrial world.' },
+            { name: 'Kepler-90 i', type: 'Hot Super-Earth', tex: 'lava', c1: '#d9534f', c2: '#4a1c1a', r: 0.74, dist: 15.2, mass: 1.3, au: '0.123 AU', realRadius: '1.32× Earth', desc: 'Discovered via AI machine learning.' },
+            { name: 'Kepler-90 d', type: 'Mini-Neptune', tex: 'ice', c1: '#5bc0de', c2: '#2b6cb0', r: 1.10, dist: 20.0, mass: 3.5, au: '0.320 AU', realRadius: '2.88× Earth', desc: 'Warm sub-Neptune.' },
+            { name: 'Kepler-90 e', type: 'Mini-Neptune', tex: 'ice', c1: '#4299e1', c2: '#2c5282', r: 1.05, dist: 25.0, mass: 3.2, au: '0.420 AU', realRadius: '2.67× Earth', desc: 'Intermediate gas world.' },
+            { name: 'Kepler-90 f', type: 'Mini-Neptune', tex: 'ice', c1: '#63b3ed', c2: '#3182ce', r: 1.12, dist: 30.5, mass: 3.6, au: '0.480 AU', realRadius: '2.89× Earth', desc: 'Compact sub-Neptune.' },
+            { name: 'Kepler-90 g', type: 'Gas Giant', tex: 'gas', c1: '#e6b87d', c2: '#a6753e', r: 1.75, dist: 38.0, mass: 12.0, au: '0.710 AU', realRadius: '8.13× Earth', desc: 'Saturn-sized gas giant.' },
+            { name: 'Kepler-90 h', type: 'Jupiter-Class Giant', tex: 'gas', c1: '#d99b52', c2: '#8c5319', r: 2.05, dist: 47.0, mass: 18.0, au: '1.010 AU', realRadius: '11.3× Earth', desc: 'Outer Jupiter-class giant.' }
         ]
     }
 ];
 
-// Additional 45 Authentic NASA/IAU Confirmed Exoplanet Systems (Systems #6 through #50)
-const EXTRA_REAL_SYSTEMS = [
-    ['6. Tau Ceti', '11.9 ly', 'G8.5V Star', '#ffd166', [
-        ['Tau Ceti g', 'Super-Earth', 'rock', '#a89f91', 0.82, 10, 20.0, '0.133 AU', '1.75× Earth'],
-        ['Tau Ceti h', 'Super-Earth', 'rock', '#b59e84', 0.84, 14, 49.4, '0.243 AU', '1.83× Earth'],
-        ['Tau Ceti e', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.95, 20, 162.9, '0.538 AU', '3.93× Earth'],
-        ['Tau Ceti f', 'Outer Super-Earth', 'ice', '#63b3ed', 0.96, 28, 636.1, '1.334 AU', '3.93× Earth']
-    ]],
-    ['7. HD 10180 (7-Planet System)', '127 ly', 'G1V Solar Twin', '#ffe07d', [
-        ['HD 10180 c', 'Hot Neptune', 'ice', '#38bdf8', 1.15, 9, 5.76, '0.064 AU', '3.5× Earth'],
-        ['HD 10180 d', 'Warm Neptune', 'ice', '#0284c7', 1.12, 14, 16.36, '0.129 AU', '3.4× Earth'],
-        ['HD 10180 e', 'Gas Giant', 'gas', '#eab308', 1.45, 20, 49.75, '0.270 AU', '5.2× Earth'],
-        ['HD 10180 f', 'Gas Giant', 'gas', '#d97706', 1.42, 27, 122.8, '0.493 AU', '5.0× Earth'],
-        ['HD 10180 g', 'Habitable Zone Giant', 'gas', '#22c55e', 1.38, 35, 601.2, '1.422 AU', '4.8× Earth'],
-        ['HD 10180 h', 'Outer Giant', 'gas', '#f59e0b', 1.75, 45, 2222, '3.40 AU', '8.2× Earth']
-    ]],
-    ['8. HR 8832 (HD 219134)', '21.3 ly', 'K3V Orange Dwarf', '#ffaa44', [
-        ['HD 219134 b', 'Rocky Super-Earth', 'lava', '#d9534f', 0.85, 8.5, 3.09, '0.039 AU', '1.60× Earth'],
-        ['HD 219134 c', 'Rocky Super-Earth', 'rock', '#c97a4b', 0.82, 12, 6.76, '0.065 AU', '1.51× Earth'],
-        ['HD 219134 f', 'Mini-Neptune', 'ice', '#60a5fa', 0.95, 17, 22.7, '0.146 AU', '2.1× Earth'],
-        ['HD 219134 d', 'Super-Earth', 'rock', '#94a3b8', 1.05, 23, 46.8, '0.237 AU', '2.5× Earth'],
-        ['HD 219134 h', 'Cold Gas Giant', 'gas', '#eab308', 1.85, 38, 2247, '3.11 AU', '9.5× Earth']
-    ]],
-    ['9. Kepler-186 (First Earth-Size HZ)', '582 ly', 'M1V Red Dwarf', '#ff6b4a', [
-        ['Kepler-186 b', 'Rocky Planet', 'rock', '#a89f91', 0.68, 8, 3.89, '0.034 AU', '1.07× Earth'],
-        ['Kepler-186 c', 'Rocky Planet', 'rock', '#b88655', 0.74, 11.5, 7.27, '0.045 AU', '1.25× Earth'],
-        ['Kepler-186 d', 'Super-Earth', 'rock', '#8c6239', 0.80, 15.5, 13.34, '0.078 AU', '1.40× Earth'],
-        ['Kepler-186 e', 'Super-Earth', 'rock', '#718096', 0.76, 20, 22.41, '0.110 AU', '1.27× Earth'],
-        ['Kepler-186 f', 'Habitable Earth-Size', 'earth', '#1d4ed8', 0.72, 27, 129.9, '0.432 AU', '1.17× Earth']
-    ]],
-    ['10. Kepler-444 (Ancient 11.2B yr System)', '119 ly', 'K0V Ancient Star', '#ffbb55', [
-        ['Kepler-444 b', 'Mercury-Size Rocky', 'rock', '#9ca3af', 0.44, 8, 3.60, '0.042 AU', '0.40× Earth'],
-        ['Kepler-444 c', 'Sub-Earth Rocky', 'rock', '#a89f91', 0.50, 11, 4.55, '0.049 AU', '0.50× Earth'],
-        ['Kepler-444 d', 'Sub-Earth Rocky', 'rock', '#b59e84', 0.53, 14, 6.19, '0.060 AU', '0.53× Earth'],
-        ['Kepler-444 e', 'Sub-Earth Rocky', 'rock', '#c28b59', 0.54, 17, 7.74, '0.070 AU', '0.55× Earth'],
-        ['Kepler-444 f', 'Venus-Size Rocky', 'rock', '#d9a773', 0.68, 20.5, 9.74, '0.081 AU', '0.74× Earth']
-    ]],
-    ['11. Gliese 876', '15.2 ly', 'M4V Red Dwarf', '#ff5733', [
-        ['Gliese 876 d', 'Super-Earth', 'lava', '#c94a38', 0.85, 8.5, 1.94, '0.021 AU', '1.65× Earth'],
-        ['Gliese 876 c', 'Gas Giant', 'gas', '#eab308', 1.65, 15, 30.1, '0.130 AU', '8.5× Earth'],
-        ['Gliese 876 b', 'Jupiter-Class Giant', 'gas', '#d97706', 1.95, 22, 61.1, '0.208 AU', '11.2× Earth'],
-        ['Gliese 876 e', 'Uranus-Class Giant', 'ice', '#38bdf8', 1.25, 30, 124.3, '0.334 AU', '4.2× Earth']
-    ]],
-    ['12. Epsilon Eridani (Ran)', '10.5 ly', 'K2V Young Star', '#ffae42', [
-        ['AEgir (Eps Eri b)', 'Jupiter-Like Giant', 'gas', '#d99b52', 1.95, 26, 2671, '3.48 AU', '10.8× Earth']
-    ]],
-    ['13. 51 Pegasi (First Sun-Like Exoplanet)', '50.6 ly', 'G2IV Subgiant', '#ffe082', [
-        ['Dimidium (51 Peg b)', 'Archetype Hot Jupiter', 'gas', '#f97316', 2.05, 11, 4.23, '0.053 AU', '13.5× Earth']
-    ]],
-    ['14. Kepler-16 (Tatooine Circumbinary)', '245 ly', 'Binary K+M Stars', '#ff9f43', [
-        ['Kepler-16 b', 'Circumbinary Saturn', 'gas', '#60a5fa', 1.75, 22, 228.8, '0.705 AU', '8.45× Earth']
-    ]],
-    ['15. Wolf 1061', '14.1 ly', 'M3.5V Red Dwarf', '#ff5233', [
-        ['Wolf 1061 b', 'Rocky Planet', 'rock', '#9ca3af', 0.72, 9, 4.89, '0.038 AU', '1.21× Earth'],
-        ['Wolf 1061 c', 'Habitable Super-Earth', 'earth', '#2563eb', 0.88, 15, 17.87, '0.089 AU', '1.66× Earth'],
-        ['Wolf 1061 d', 'Cold Mini-Neptune', 'ice', '#7dd3fc', 1.08, 25, 217.2, '0.470 AU', '2.6× Earth']
-    ]],
-    ['16. Luyten’s Star (GJ 273)', '12.3 ly', 'M3.5V Red Dwarf', '#ff5733', [
-        ['Luyten c', 'Rocky Planet', 'rock', '#a89f91', 0.70, 9.5, 4.72, '0.036 AU', '1.18× Earth'],
-        ['Luyten b', 'Habitable Super-Earth', 'earth', '#0284c7', 0.84, 16, 18.65, '0.091 AU', '1.51× Earth']
-    ]],
-    ['17. Teegarden’s Star', '12.5 ly', 'M7V Ultra-Cool Dwarf', '#ff4522', [
-        ['Teegarden b', 'Temperate Earth-Size', 'earth', '#1d4ed8', 0.74, 10, 4.91, '0.025 AU', '1.02× Earth'],
-        ['Teegarden c', 'Habitable Earth-Size', 'earth', '#2e8b57', 0.75, 15, 11.41, '0.044 AU', '1.04× Earth'],
-        ['Teegarden d', 'Outer Rocky World', 'ice', '#93c5fd', 0.72, 21, 26.13, '0.079 AU', '0.98× Earth']
-    ]],
-    ['18. Gliese 581', '20.5 ly', 'M3V Red Dwarf', '#ff5e3a', [
-        ['Gliese 581 e', 'Hot Super-Earth', 'lava', '#d9534f', 0.82, 8.5, 3.15, '0.028 AU', '1.5× Earth'],
-        ['Gliese 581 b', 'Warm Neptune', 'ice', '#38bdf8', 1.25, 14, 5.37, '0.041 AU', '4.1× Earth'],
-        ['Gliese 581 c', 'Super-Earth', 'rock', '#c97a4b', 0.96, 20, 12.92, '0.073 AU', '2.1× Earth']
-    ]],
-    ['19. Gliese 667 C', '23.6 ly', 'M1.5V Red Dwarf', '#ff6b4a', [
-        ['Gliese 667 Cb', 'Super-Earth', 'rock', '#b59e84', 0.92, 10, 7.20, '0.050 AU', '1.9× Earth'],
-        ['Gliese 667 Cc', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.88, 17, 28.14, '0.125 AU', '1.77× Earth']
-    ]],
-    ['20. K2-18 (Hycean Ocean World)', '124 ly', 'M2.5V Red Dwarf', '#ff6347', [
-        ['K2-18 c', 'Inner Super-Earth', 'rock', '#a89f91', 0.85, 10, 8.96, '0.067 AU', '1.6× Earth'],
-        ['K2-18 b', 'Hycean Sub-Neptune', 'earth', '#0284c7', 1.12, 18, 32.94, '0.159 AU', '2.61× Earth']
-    ]],
-    ['21. LHS 1140 (Water World)', '48.8 ly', 'M4.5V Red Dwarf', '#ff5233', [
-        ['LHS 1140 c', 'Rocky Super-Earth', 'rock', '#9ca3af', 0.78, 9.5, 3.78, '0.027 AU', '1.27× Earth'],
-        ['LHS 1140 b', 'Global Ocean Super-Earth', 'earth', '#1e40af', 0.94, 17, 24.74, '0.095 AU', '1.73× Earth']
-    ]],
-    ['22. TOI-700 (TESS Earth-Size HZ)', '101.4 ly', 'M2V Red Dwarf', '#ff6b4a', [
-        ['TOI-700 b', 'Rocky Planet', 'rock', '#a89f91', 0.68, 9, 9.98, '0.068 AU', '0.91× Earth'],
-        ['TOI-700 c', 'Sub-Neptune', 'ice', '#60a5fa', 1.05, 13.5, 16.05, '0.093 AU', '2.60× Earth'],
-        ['TOI-700 e', 'Habitable Earth-Size', 'earth', '#2563eb', 0.70, 18.5, 27.81, '0.134 AU', '0.95× Earth'],
-        ['TOI-700 d', 'Habitable Earth-Size', 'earth', '#2e8b57', 0.75, 24, 37.42, '0.163 AU', '1.07× Earth']
-    ]],
-    ['23. Kepler-11 (6 Tightly Packed Planets)', '2,150 ly', 'G6V Sun-Like Star', '#ffd966', [
-        ['Kepler-11 b', 'Super-Earth', 'rock', '#c49a6c', 0.88, 9, 10.30, '0.091 AU', '1.80× Earth'],
-        ['Kepler-11 c', 'Mini-Neptune', 'ice', '#60a5fa', 1.12, 13, 13.02, '0.107 AU', '2.87× Earth'],
-        ['Kepler-11 d', 'Mini-Neptune', 'ice', '#38bdf8', 1.18, 17.5, 22.68, '0.155 AU', '3.12× Earth'],
-        ['Kepler-11 e', 'Sub-Neptune', 'ice', '#0284c7', 1.35, 22.5, 31.99, '0.195 AU', '4.19× Earth'],
-        ['Kepler-11 f', 'Mini-Neptune', 'ice', '#7dd3fc', 1.04, 28, 46.69, '0.250 AU', '2.49× Earth'],
-        ['Kepler-11 g', 'Gas Giant', 'gas', '#eab308', 1.22, 36, 118.38, '0.466 AU', '3.33× Earth']
-    ]],
-    ['24. Kepler-20', '929 ly', 'G8V Star', '#ffd166', [
-        ['Kepler-20 b', 'Hot Super-Earth', 'lava', '#d9534f', 0.90, 9, 3.70, '0.046 AU', '1.87× Earth'],
-        ['Kepler-20 e', 'Sub-Earth Rocky', 'rock', '#a89f91', 0.66, 13, 6.10, '0.064 AU', '0.86× Earth'],
-        ['Kepler-20 c', 'Warm Neptune', 'ice', '#38bdf8', 1.15, 17.5, 10.85, '0.095 AU', '3.05× Earth'],
-        ['Kepler-20 f', 'Earth-Size Rocky', 'rock', '#b59e84', 0.72, 22.5, 19.58, '0.140 AU', '1.00× Earth'],
-        ['Kepler-20 d', 'Mini-Neptune', 'ice', '#0284c7', 1.08, 29, 77.61, '0.351 AU', '2.74× Earth']
-    ]],
-    ['25. Kepler-62 (5-Planet System)', '990 ly', 'K2V Orange Dwarf', '#ffb347', [
-        ['Kepler-62 b', 'Rocky Super-Earth', 'rock', '#a89f91', 0.76, 9, 5.71, '0.055 AU', '1.31× Earth'],
-        ['Kepler-62 c', 'Mars-Size Planet', 'rock', '#c95334', 0.52, 13, 12.44, '0.093 AU', '0.54× Earth'],
-        ['Kepler-62 d', 'Super-Earth', 'rock', '#d9a773', 0.92, 17.5, 18.16, '0.120 AU', '1.95× Earth'],
-        ['Kepler-62 e', 'Habitable Water World', 'earth', '#1d4ed8', 0.86, 24, 122.39, '0.427 AU', '1.61× Earth'],
-        ['Kepler-62 f', 'Habitable Ocean World', 'earth', '#0284c7', 0.80, 31, 267.29, '0.718 AU', '1.41× Earth']
-    ]],
-    ['26. Kepler-22 (First Kepler HZ Planet)', '635 ly', 'G5V Sun-Like Star', '#ffd966', [
-        ['Kepler-22 b', 'Ocean Super-Earth', 'earth', '#0ea5e9', 1.06, 24, 289.86, '0.849 AU', '2.38× Earth']
-    ]],
-    ['27. Kepler-452 (Earth’s Older Cousin)', '1,799 ly', 'G2V Solar Twin', '#ffe07d', [
-        ['Kepler-452 b', 'Habitable Super-Earth', 'earth', '#2563eb', 0.88, 25, 384.84, '1.046 AU', '1.63× Earth']
-    ]],
-    ['28. HD 40307', '42.0 ly', 'K2.5V Orange Dwarf', '#ffb347', [
-        ['HD 40307 b', 'Super-Earth', 'rock', '#a89f91', 0.85, 9, 4.31, '0.047 AU', '1.7× Earth'],
-        ['HD 40307 c', 'Super-Earth', 'rock', '#b59e84', 0.92, 14, 9.62, '0.080 AU', '2.0× Earth'],
-        ['HD 40307 d', 'Mini-Neptune', 'ice', '#60a5fa', 1.05, 19.5, 20.42, '0.132 AU', '2.5× Earth'],
-        ['HD 40307 g', 'Habitable Super-Earth', 'earth', '#2b6cb0', 0.95, 28, 197.8, '0.600 AU', '2.4× Earth']
-    ]],
-    ['29. Upsilon Andromedae (Titawin)', '44.0 ly', 'F8V Yellow-White Star', '#fff3b0', [
-        ['Saffar (Ups And b)', 'Hot Jupiter', 'gas', '#f97316', 1.85, 10, 4.62, '0.059 AU', '11.5× Earth'],
-        ['Samh (Ups And c)', 'Eccentric Giant', 'gas', '#eab308', 2.05, 21, 241.2, '0.829 AU', '12.8× Earth'],
-        ['Majriti (Ups And d)', 'Super-Jupiter', 'gas', '#d97706', 2.25, 34, 1276, '2.513 AU', '13.5× Earth']
-    ]],
-    ['30. Mu Arae (Cervantes)', '50.9 ly', 'G3IV-V Star', '#ffd966', [
-        ['Dulcinea (Mu Ara c)', 'Hot Super-Earth', 'lava', '#d9534f', 0.98, 10, 9.64, '0.091 AU', '2.3× Earth'],
-        ['Rocinante (Mu Ara d)', 'Warm Giant', 'gas', '#eab308', 1.55, 20, 310.5, '0.921 AU', '7.2× Earth'],
-        ['Quijote (Mu Ara b)', 'Jupiter-Class Giant', 'gas', '#d97706', 1.95, 29, 643.2, '1.500 AU', '11.0× Earth'],
-        ['Sancho (Mu Ara e)', 'Outer Gas Giant', 'gas', '#b45309', 1.90, 42, 4205, '5.235 AU', '10.8× Earth']
-    ]],
-    ['31. Gliese 832', '16.2 ly', 'M1.5V Red Dwarf', '#ff6b4a', [
-        ['Gliese 832 b', 'Jupiter Analog', 'gas', '#d99b52', 1.80, 32, 3657, '3.56 AU', '9.8× Earth']
-    ]],
-    ['32. Ross 128', '11.0 ly', 'M4V Quiet Red Dwarf', '#ff5733', [
-        ['Ross 128 b', 'Temperate Earth-Size', 'earth', '#2563eb', 0.76, 13, 9.87, '0.050 AU', '1.11× Earth']
-    ]],
-    ['33. YZ Ceti', '12.1 ly', 'M4.5V Red Dwarf', '#ff5233', [
-        ['YZ Ceti b', 'Sub-Earth Rocky', 'rock', '#9ca3af', 0.66, 8.5, 2.02, '0.016 AU', '0.91× Earth'],
-        ['YZ Ceti c', 'Earth-Size Rocky', 'rock', '#b59e84', 0.72, 12.5, 3.06, '0.022 AU', '1.05× Earth'],
-        ['YZ Ceti d', 'Earth-Size Rocky', 'rock', '#c49a6c', 0.74, 17, 4.66, '0.029 AU', '1.09× Earth']
-    ]],
-    ['34. Lacaille 9352 (GJ 887)', '10.7 ly', 'M0.5V Red Dwarf', '#ff7043', [
-        ['GJ 887 b', 'Super-Earth', 'rock', '#b59e84', 0.88, 11, 9.26, '0.068 AU', '1.75× Earth'],
-        ['GJ 887 c', 'Super-Earth', 'earth', '#38bdf8', 0.94, 17, 21.79, '0.120 AU', '2.05× Earth']
-    ]],
-    ['35. Lalande 21185 (GJ 411)', '8.31 ly', 'M2V Red Dwarf', '#ff6347', [
-        ['Lalande 21185 b', 'Hot Super-Earth', 'rock', '#c97a4b', 0.82, 12, 12.95, '0.079 AU', '1.45× Earth'],
-        ['Lalande 21185 c', 'Cold Super-Neptune', 'ice', '#60a5fa', 1.25, 30, 2946, '2.94 AU', '4.2× Earth']
-    ]],
-    ['36. 61 Virginis', '27.8 ly', 'G7V Sun-Like Star', '#ffd966', [
-        ['61 Virginis b', 'Super-Earth', 'rock', '#a89f91', 0.86, 9.5, 4.22, '0.050 AU', '1.7× Earth'],
-        ['61 Virginis c', 'Warm Neptune', 'ice', '#38bdf8', 1.22, 16, 38.02, '0.218 AU', '4.0× Earth'],
-        ['61 Virginis d', 'Neptune-Class Giant', 'ice', '#0284c7', 1.28, 24, 123.0, '0.476 AU', '4.4× Earth']
-    ]],
-    ['37. HD 69830 (Trident System)', '41.0 ly', 'K0V Star', '#ffbb55', [
-        ['HD 69830 b', 'Neptune-Mass Planet', 'ice', '#60a5fa', 1.12, 10, 8.67, '0.079 AU', '3.1× Earth'],
-        ['HD 69830 c', 'Neptune-Mass Planet', 'ice', '#38bdf8', 1.15, 16, 31.56, '0.186 AU', '3.3× Earth'],
-        ['HD 69830 d', 'Habitable Zone Neptune', 'earth', '#0284c7', 1.25, 24, 197.0, '0.630 AU', '4.0× Earth']
-    ]],
-    ['38. Beta Pictoris (Young Debris Disk)', '63.4 ly', 'A6V White-Blue Star', '#e0f2fe', [
-        ['Beta Pictoris c', 'Young Super-Jupiter', 'gas', '#f59e0b', 2.05, 22, 1200, '2.70 AU', '13.0× Earth'],
-        ['Beta Pictoris b', 'Directly Imaged Giant', 'gas', '#fb923c', 2.25, 36, 8600, '9.90 AU', '16.0× Earth']
-    ]],
-    ['39. HR 8799 (4 Directly Imaged Giants)', '133 ly', 'F0V Young Star', '#fef9c3', [
-        ['HR 8799 e', 'Super-Jupiter', 'gas', '#f97316', 1.95, 18, 18000, '16.4 AU', '13.1× Earth'],
-        ['HR 8799 d', 'Super-Jupiter', 'gas', '#eab308', 2.00, 26, 37000, '27.0 AU', '13.4× Earth'],
-        ['HR 8799 c', 'Super-Jupiter', 'gas', '#d97706', 2.00, 35, 69000, '42.9 AU', '13.4× Earth'],
-        ['HR 8799 b', 'Outer Super-Jupiter', 'gas', '#b45309', 1.90, 46, 164000, '68.0 AU', '12.8× Earth']
-    ]],
-    ['40. Fomalhaut (Dagon)', '25.1 ly', 'A3V Bright White Star', '#f0f9ff', [
-        ['Fomalhaut Dust Belt', 'Outer Planetoid', 'ice', '#bae6fd', 0.85, 34, 320000, '115 AU', 'Debris Ring']
-    ]],
-    ['41. Pollux (Thestias)', '33.8 ly', 'K0III Orange Giant', '#ff944d', [
-        ['Thestias (Pollux b)', 'Giant-Star Gas Giant', 'gas', '#d97706', 2.05, 26, 589.6, '1.64 AU', '11.8× Earth']
-    ]],
-    ['42. Aldebaran', '65.3 ly', 'K5III Red Giant', '#ff7043', [
-        ['Aldebaran b', 'Substellar Gas Giant', 'gas', '#ea580c', 2.15, 25, 628.9, '1.46 AU', '12.5× Earth']
-    ]],
-    ['43. 47 Ursae Majoris (Chalawan)', '45.9 ly', 'G1V Sun-Like Star', '#ffe07d', [
-        ['Taphao Thong (47 UMa b)', 'Jupiter Analog', 'gas', '#d99b52', 1.95, 22, 1078, '2.10 AU', '11.2× Earth'],
-        ['Taphao Kaew (47 UMa c)', 'Saturn Analog', 'gas', '#eab308', 1.65, 31, 2391, '3.60 AU', '8.5× Earth'],
-        ['47 UMa d', 'Outer Cold Giant', 'gas', '#ca8a04', 1.85, 43, 14002, '11.6 AU', '10.4× Earth']
-    ]],
-    ['44. 14 Herculis', '58.5 ly', 'K0V Star', '#ffbb55', [
-        ['14 Herculis b', 'Eccentric Super-Jupiter', 'gas', '#d97706', 2.05, 25, 1773, '2.93 AU', '12.0× Earth'],
-        ['14 Herculis c', 'Outer Gas Giant', 'gas', '#92400e', 1.95, 40, 15000, '12.0 AU', '11.4× Earth']
-    ]],
-    ['45. HD 209458 (Osiris)', '159 ly', 'G0V Star', '#ffe082', [
-        ['Osiris (HD 209458 b)', 'Evaporating Hot Jupiter', 'gas', '#38bdf8', 2.15, 11, 3.52, '0.047 AU', '15.2× Earth']
-    ]],
-    ['46. HD 189733 (Cobalt Blue Giant)', '64.5 ly', 'K2V Orange Dwarf', '#ffb347', [
-        ['HD 189733 b', 'Molten Glass Hot Jupiter', 'ice', '#1d4ed8', 1.95, 10.5, 2.22, '0.031 AU', '12.7× Earth']
-    ]],
-    ['47. WASP-12 (Egg-Shaped Hot Jupiter)', '1,410 ly', 'G0V Star', '#ffe082', [
-        ['WASP-12 b', 'Ultra-Hot Tidally Stretched', 'lava', '#ea580c', 2.30, 9.5, 1.09, '0.023 AU', '21.3× Earth']
-    ]],
-    ['48. WASP-121 (Tylos - Metal Clouds)', '858 ly', 'F6V White-Yellow Star', '#fef08a', [
-        ['WASP-121 b', 'Ultra-Hot Gas Giant', 'lava', '#f97316', 2.25, 9.8, 1.27, '0.025 AU', '20.9× Earth']
-    ]],
-    ['49. TOI-1452 (Deep Ocean World)', '99.5 ly', 'M4V Red Dwarf', '#ff5733', [
-        ['TOI-1452 b', 'Ocean-Covered Super-Earth', 'earth', '#0284c7', 0.90, 15, 11.06, '0.061 AU', '1.67× Earth']
-    ]],
-    ['50. Kepler-47 (Multi-Planet Circumbinary)', '3,340 ly', 'Binary G+M Stars', '#ffd166', [
-        ['Kepler-47 b', 'Circumbinary Mini-Neptune', 'ice', '#60a5fa', 1.15, 14, 49.5, '0.296 AU', '3.03× Earth'],
-        ['Kepler-47 d', 'Circumbinary Giant', 'gas', '#eab308', 1.75, 23, 187.4, '0.699 AU', '7.04× Earth'],
-        ['Kepler-47 c', 'Habitable Zone Giant', 'earth', '#0ea5e9', 1.45, 32, 303.2, '0.989 AU', '4.61× Earth']
-    ]]
+const EXTRA_SYSTEM_SPECS = [
+    ['4. Proxima Centauri (Nearest Star)', '4.25 ly', 'M5.5Ve Flare Star', '#ff5233', 700, [['Proxima d', 'rock', '#9e8c7e', 0.52, 8.5, '0.029 AU', '0.81× Earth'], ['Proxima b', 'earth', '#2b6cb0', 0.78, 14.5, '0.049 AU', '1.03× Earth']]],
+    ['5. 55 Cancri (Copernicus)', '41.0 ly', 'G8V Star', '#ffcc5c', 1150, [['Janssen (55 Cnc e)', 'lava', '#ff4500', 0.92, 8.2, '0.015 AU', '1.88× Earth'], ['Galileo (55 Cnc b)', 'gas', '#d97706', 1.85, 15.0, '0.115 AU', '11.0× Earth'], ['Brahe (55 Cnc c)', 'gas', '#eab308', 1.4, 21.5, '0.240 AU', '6.5× Earth'], ['Harriot (55 Cnc f)', 'gas', '#38bdf8', 1.35, 31.0, '0.781 AU', '6.0× Earth'], ['Lipperhey (55 Cnc d)', 'gas', '#f59e0b', 2.1, 45.0, '5.50 AU', '12.5× Earth']]],
+    ['6. Tau Ceti', '11.9 ly', 'G8.5V Star', '#ffd166', 1050, [['Tau Ceti g', 'rock', '#a89f91', 0.8, 10, '0.133 AU', '1.75× Earth'], ['Tau Ceti h', 'rock', '#b59e84', 0.82, 14, '0.243 AU', '1.83× Earth'], ['Tau Ceti e', 'earth', '#2b6cb0', 0.95, 20, '0.538 AU', '3.93× Earth'], ['Tau Ceti f', 'ice', '#63b3ed', 0.96, 28, '1.334 AU', '3.93× Earth']]],
+    ['7. HD 10180 (7-Planet System)', '127 ly', 'G1V Solar Twin', '#ffe07d', 1250, [['HD 10180 c', 'ice', '#38bdf8', 1.1, 9, '0.064 AU', '3.5× Earth'], ['HD 10180 d', 'ice', '#0284c7', 1.1, 14, '0.129 AU', '3.4× Earth'], ['HD 10180 e', 'gas', '#eab308', 1.4, 20, '0.270 AU', '5.2× Earth'], ['HD 10180 f', 'gas', '#d97706', 1.4, 27, '0.493 AU', '5.0× Earth'], ['HD 10180 g', 'gas', '#22c55e', 1.35, 35, '1.422 AU', '4.8× Earth'], ['HD 10180 h', 'gas', '#f59e0b', 1.7, 45, '3.40 AU', '8.2× Earth']]],
+    ['8. HR 8832 (HD 219134)', '21.3 ly', 'K3V Orange Dwarf', '#ffaa44', 950, [['HD 219134 b', 'lava', '#d9534f', 0.85, 8.5, '0.039 AU', '1.60× Earth'], ['HD 219134 c', 'rock', '#c97a4b', 0.82, 12, '0.065 AU', '1.51× Earth'], ['HD 219134 f', 'ice', '#60a5fa', 0.95, 17, '0.146 AU', '2.1× Earth'], ['HD 219134 d', 'rock', '#94a3b8', 1.05, 23, '0.237 AU', '2.5× Earth'], ['HD 219134 h', 'gas', '#eab308', 1.8, 38, '3.11 AU', '9.5× Earth']]],
+    ['9. Kepler-186', '582 ly', 'M1V Red Dwarf', '#ff6b4a', 820, [['Kepler-186 b', 'rock', '#a89f91', 0.68, 8, '0.034 AU', '1.07× Earth'], ['Kepler-186 c', 'rock', '#b88655', 0.74, 11.5, '0.045 AU', '1.25× Earth'], ['Kepler-186 d', 'rock', '#8c6239', 0.8, 15.5, '0.078 AU', '1.40× Earth'], ['Kepler-186 e', 'rock', '#718096', 0.76, 20, '0.110 AU', '1.27× Earth'], ['Kepler-186 f', 'earth', '#1d4ed8', 0.72, 27, '0.432 AU', '1.17× Earth']]],
+    ['10. Kepler-444 (Ancient Star)', '119 ly', 'K0V Star', '#ffbb55', 980, [['Kepler-444 b', 'rock', '#9ca3af', 0.45, 8, '0.042 AU', '0.40× Earth'], ['Kepler-444 c', 'rock', '#a89f91', 0.5, 11, '0.049 AU', '0.50× Earth'], ['Kepler-444 d', 'rock', '#b59e84', 0.53, 14, '0.060 AU', '0.53× Earth'], ['Kepler-444 e', 'rock', '#c28b59', 0.54, 17, '0.070 AU', '0.55× Earth'], ['Kepler-444 f', 'rock', '#d9a773', 0.68, 20.5, '0.081 AU', '0.74× Earth']]],
+    ['11. Gliese 876', '15.2 ly', 'M4V Red Dwarf', '#ff5733', 760, [['Gliese 876 d', 'lava', '#c94a38', 0.85, 8.5, '0.021 AU', '1.65× Earth'], ['Gliese 876 c', 'gas', '#eab308', 1.65, 15, '0.130 AU', '8.5× Earth'], ['Gliese 876 b', 'gas', '#d97706', 1.9, 22, '0.208 AU', '11.2× Earth'], ['Gliese 876 e', 'ice', '#38bdf8', 1.25, 30, '0.334 AU', '4.2× Earth']]],
+    ['12. Epsilon Eridani (Ran)', '10.5 ly', 'K2V Star', '#ffae42', 1000, [['AEgir (Eps Eri b)', 'gas', '#d99b52', 1.9, 26, '3.48 AU', '10.8× Earth']]],
+    ['13. 51 Pegasi (First Exoplanet)', '50.6 ly', 'G2IV Subgiant', '#ffe082', 1220, [['Dimidium (51 Peg b)', 'gas', '#f97316', 2.0, 11, '0.053 AU', '13.5× Earth']]],
+    ['14. Kepler-16 (Tatooine)', '245 ly', 'Binary K+M Stars', '#ff9f43', 1100, [['Kepler-16 b', 'gas', '#60a5fa', 1.75, 22, '0.705 AU', '8.45× Earth']]],
+    ['15. Wolf 1061', '14.1 ly', 'M3.5V Red Dwarf', '#ff5233', 750, [['Wolf 1061 b', 'rock', '#9ca3af', 0.72, 9, '0.038 AU', '1.21× Earth'], ['Wolf 1061 c', 'earth', '#2563eb', 0.88, 15, '0.089 AU', '1.66× Earth'], ['Wolf 1061 d', 'ice', '#7dd3fc', 1.08, 25, '0.470 AU', '2.6× Earth']]],
+    ['16. Luyten’s Star (GJ 273)', '12.3 ly', 'M3.5V Red Dwarf', '#ff5733', 740, [['Luyten c', 'rock', '#a89f91', 0.7, 9.5, '0.036 AU', '1.18× Earth'], ['Luyten b', 'earth', '#0284c7', 0.84, 16, '0.091 AU', '1.51× Earth']]],
+    ['17. Teegarden’s Star', '12.5 ly', 'M7V Dwarf', '#ff4522', 680, [['Teegarden b', 'earth', '#1d4ed8', 0.74, 10, '0.025 AU', '1.02× Earth'], ['Teegarden c', 'earth', '#2e8b57', 0.75, 15, '0.044 AU', '1.04× Earth'], ['Teegarden d', 'ice', '#93c5fd', 0.72, 21, '0.079 AU', '0.98× Earth']]],
+    ['18. Gliese 581', '20.5 ly', 'M3V Red Dwarf', '#ff5e3a', 760, [['Gliese 581 e', 'lava', '#d9534f', 0.82, 8.5, '0.028 AU', '1.5× Earth'], ['Gliese 581 b', 'ice', '#38bdf8', 1.25, 14, '0.041 AU', '4.1× Earth'], ['Gliese 581 c', 'rock', '#c97a4b', 0.96, 20, '0.073 AU', '2.1× Earth']]],
+    ['19. Gliese 667 C', '23.6 ly', 'M1.5V Red Dwarf', '#ff6b4a', 790, [['Gliese 667 Cb', 'rock', '#b59e84', 0.92, 10, '0.050 AU', '1.9× Earth'], ['Gliese 667 Cc', 'earth', '#2b6cb0', 0.88, 17, '0.125 AU', '1.77× Earth']]],
+    ['20. K2-18 (Hycean Ocean World)', '124 ly', 'M2.5V Red Dwarf', '#ff6347', 810, [['K2-18 c', 'rock', '#a89f91', 0.85, 10, '0.067 AU', '1.6× Earth'], ['K2-18 b', 'earth', '#0284c7', 1.12, 18, '0.159 AU', '2.61× Earth']]],
+    ['21. LHS 1140 (Water World)', '48.8 ly', 'M4.5V Red Dwarf', '#ff5233', 720, [['LHS 1140 c', 'rock', '#9ca3af', 0.78, 9.5, '0.027 AU', '1.27× Earth'], ['LHS 1140 b', 'earth', '#1e40af', 0.94, 17, '0.095 AU', '1.73× Earth']]],
+    ['22. TOI-700', '101.4 ly', 'M2V Red Dwarf', '#ff6b4a', 800, [['TOI-700 b', 'rock', '#a89f91', 0.68, 9, '0.068 AU', '0.91× Earth'], ['TOI-700 c', 'ice', '#60a5fa', 1.05, 13.5, '0.093 AU', '2.60× Earth'], ['TOI-700 e', 'earth', '#2563eb', 0.70, 18.5, '0.134 AU', '0.95× Earth'], ['TOI-700 d', 'earth', '#2e8b57', 0.75, 24, '0.163 AU', '1.07× Earth']]],
+    ['23. Kepler-11 (6-Planet System)', '2,150 ly', 'G6V Star', '#ffd966', 1180, [['Kepler-11 b', 'rock', '#c49a6c', 0.88, 9, '0.091 AU', '1.80× Earth'], ['Kepler-11 c', 'ice', '#60a5fa', 1.1, 13, '0.107 AU', '2.87× Earth'], ['Kepler-11 d', 'ice', '#38bdf8', 1.15, 17.5, '0.155 AU', '3.12× Earth'], ['Kepler-11 e', 'ice', '#0284c7', 1.3, 22.5, '0.195 AU', '4.19× Earth'], ['Kepler-11 f', 'ice', '#7dd3fc', 1.02, 28, '0.250 AU', '2.49× Earth'], ['Kepler-11 g', 'gas', '#eab308', 1.2, 36, '0.466 AU', '3.33× Earth']]],
+    ['24. Kepler-20', '929 ly', 'G8V Star', '#ffd166', 1120, [['Kepler-20 b', 'lava', '#d9534f', 0.9, 9, '0.046 AU', '1.87× Earth'], ['Kepler-20 e', 'rock', '#a89f91', 0.66, 13, '0.064 AU', '0.86× Earth'], ['Kepler-20 c', 'ice', '#38bdf8', 1.15, 17.5, '0.095 AU', '3.05× Earth'], ['Kepler-20 f', 'rock', '#b59e84', 0.72, 22.5, '0.140 AU', '1.00× Earth'], ['Kepler-20 d', 'ice', '#0284c7', 1.08, 29, '0.351 AU', '2.74× Earth']]],
+    ['25. Kepler-62', '990 ly', 'K2V Star', '#ffb347', 960, [['Kepler-62 b', 'rock', '#a89f91', 0.76, 9, '0.055 AU', '1.31× Earth'], ['Kepler-62 c', 'rock', '#c95334', 0.52, 13, '0.093 AU', '0.54× Earth'], ['Kepler-62 d', 'rock', '#d9a773', 0.92, 17.5, '0.120 AU', '1.95× Earth'], ['Kepler-62 e', 'earth', '#1d4ed8', 0.86, 24, '0.427 AU', '1.61× Earth'], ['Kepler-62 f', 'earth', '#0284c7', 0.80, 31, '0.718 AU', '1.41× Earth']]],
+    ['26. Kepler-22', '635 ly', 'G5V Star', '#ffd966', 1160, [['Kepler-22 b', 'earth', '#0ea5e9', 1.06, 24, '0.849 AU', '2.38× Earth']]],
+    ['27. Kepler-452 (Earth Cousin)', '1,799 ly', 'G2V Solar Twin', '#ffe07d', 1240, [['Kepler-452 b', 'earth', '#2563eb', 0.88, 25, '1.046 AU', '1.63× Earth']]],
+    ['28. HD 40307', '42.0 ly', 'K2.5V Star', '#ffb347', 950, [['HD 40307 b', 'rock', '#a89f91', 0.85, 9, '0.047 AU', '1.7× Earth'], ['HD 40307 c', 'rock', '#b59e84', 0.92, 14, '0.080 AU', '2.0× Earth'], ['HD 40307 d', 'ice', '#60a5fa', 1.05, 19.5, '0.132 AU', '2.5× Earth'], ['HD 40307 g', 'earth', '#2b6cb0', 0.95, 28, '0.600 AU', '2.4× Earth']]],
+    ['29. Upsilon Andromedae', '44.0 ly', 'F8V Star', '#fff3b0', 1400, [['Saffar', 'gas', '#f97316', 1.85, 10, '0.059 AU', '11.5× Earth'], ['Samh', 'gas', '#eab308', 2.05, 21, '0.829 AU', '12.8× Earth'], ['Majriti', 'gas', '#d97706', 2.2, 34, '2.513 AU', '13.5× Earth']]],
+    ['30. Mu Arae (Cervantes)', '50.9 ly', 'G3IV-V Star', '#ffd966', 1260, [['Dulcinea', 'lava', '#d9534f', 0.98, 10, '0.091 AU', '2.3× Earth'], ['Rocinante', 'gas', '#eab308', 1.55, 20, '0.921 AU', '7.2× Earth'], ['Quijote', 'gas', '#d97706', 1.95, 29, '1.500 AU', '11.0× Earth'], ['Sancho', 'gas', '#b45309', 1.9, 42, '5.235 AU', '10.8× Earth']]],
+    ['31. Gliese 832', '16.2 ly', 'M1.5V Red Dwarf', '#ff6b4a', 800, [['Gliese 832 b', 'gas', '#d99b52', 1.8, 32, '3.56 AU', '9.8× Earth']]],
+    ['32. Ross 128', '11.0 ly', 'M4V Quiet Dwarf', '#ff5733', 730, [['Ross 128 b', 'earth', '#2563eb', 0.76, 13, '0.050 AU', '1.11× Earth']]],
+    ['33. YZ Ceti', '12.1 ly', 'M4.5V Red Dwarf', '#ff5233', 710, [['YZ Ceti b', 'rock', '#9ca3af', 0.66, 8.5, '0.016 AU', '0.91× Earth'], ['YZ Ceti c', 'rock', '#b59e84', 0.72, 12.5, '0.022 AU', '1.05× Earth'], ['YZ Ceti d', 'rock', '#c49a6c', 0.74, 17, '0.029 AU', '1.09× Earth']]],
+    ['34. Lacaille 9352 (GJ 887)', '10.7 ly', 'M0.5V Red Dwarf', '#ff7043', 840, [['GJ 887 b', 'rock', '#b59e84', 0.88, 11, '0.068 AU', '1.75× Earth'], ['GJ 887 c', 'earth', '#38bdf8', 0.94, 17, '0.120 AU', '2.05× Earth']]],
+    ['35. Lalande 21185', '8.31 ly', 'M2V Red Dwarf', '#ff6347', 810, [['Lalande 21185 b', 'rock', '#c97a4b', 0.82, 12, '0.079 AU', '1.45× Earth'], ['Lalande 21185 c', 'ice', '#60a5fa', 1.25, 30, '2.94 AU', '4.2× Earth']]],
+    ['36. 61 Virginis', '27.8 ly', 'G7V Star', '#ffd966', 1140, [['61 Virginis b', 'rock', '#a89f91', 0.86, 9.5, '0.050 AU', '1.7× Earth'], ['61 Virginis c', 'ice', '#38bdf8', 1.22, 16, '0.218 AU', '4.0× Earth'], ['61 Virginis d', 'ice', '#0284c7', 1.28, 24, '0.476 AU', '4.4× Earth']]],
+    ['37. HD 69830 (Trident)', '41.0 ly', 'K0V Star', '#ffbb55', 1020, [['HD 69830 b', 'ice', '#60a5fa', 1.12, 10, '0.079 AU', '3.1× Earth'], ['HD 69830 c', 'ice', '#38bdf8', 1.15, 16, '0.186 AU', '3.3× Earth'], ['HD 69830 d', 'earth', '#0284c7', 1.25, 24, '0.630 AU', '4.0× Earth']]],
+    ['38. Beta Pictoris', '63.4 ly', 'A6V Blue-White Star', '#e0f2fe', 1650, [['Beta Pictoris c', 'gas', '#f59e0b', 2.0, 22, '2.70 AU', '13.0× Earth'], ['Beta Pictoris b', 'gas', '#fb923c', 2.2, 36, '9.90 AU', '16.0× Earth']]],
+    ['39. HR 8799 (4 Super-Jupiters)', '133 ly', 'F0V Young Star', '#fef9c3', 1550, [['HR 8799 e', 'gas', '#f97316', 1.9, 18, '16.4 AU', '13.1× Earth'], ['HR 8799 d', 'gas', '#eab308', 1.95, 26, '27.0 AU', '13.4× Earth'], ['HR 8799 c', 'gas', '#d97706', 1.95, 35, '42.9 AU', '13.4× Earth'], ['HR 8799 b', 'gas', '#b45309', 1.85, 46, '68.0 AU', '12.8× Earth']]],
+    ['40. Fomalhaut (Dagon)', '25.1 ly', 'A3V Bright Star', '#f0f9ff', 1750, [['Fomalhaut Belt Object', 'ice', '#bae6fd', 0.85, 34, '115 AU', 'Debris Zone']]],
+    ['41. Pollux (Thestias)', '33.8 ly', 'K0III Orange Giant', '#ff944d', 1850, [['Thestias (Pollux b)', 'gas', '#d97706', 2.05, 26, '1.64 AU', '11.8× Earth']]],
+    ['42. Aldebaran', '65.3 ly', 'K5III Red Giant', '#ff7043', 2100, [['Aldebaran b', 'gas', '#ea580c', 2.15, 25, '1.46 AU', '12.5× Earth']]],
+    ['43. 47 Ursae Majoris', '45.9 ly', 'G1V Star', '#ffe07d', 1240, [['Taphao Thong', 'gas', '#d99b52', 1.95, 22, '2.10 AU', '11.2× Earth'], ['Taphao Kaew', 'gas', '#eab308', 1.65, 31, '3.60 AU', '8.5× Earth'], ['47 UMa d', 'gas', '#ca8a04', 1.85, 43, '11.6 AU', '10.4× Earth']]],
+    ['44. 14 Herculis', '58.5 ly', 'K0V Star', '#ffbb55', 1050, [['14 Herculis b', 'gas', '#d97706', 2.0, 25, '2.93 AU', '12.0× Earth'], ['14 Herculis c', 'gas', '#92400e', 1.9, 40, '12.0 AU', '11.4× Earth']]],
+    ['45. HD 209458 (Osiris)', '159 ly', 'G0V Star', '#ffe082', 1280, [['Osiris (HD 209458 b)', 'gas', '#38bdf8', 2.1, 11, '0.047 AU', '15.2× Earth']]],
+    ['46. HD 189733 (Cobalt Giant)', '64.5 ly', 'K2V Star', '#ffb347', 1000, [['HD 189733 b', 'ice', '#1d4ed8', 1.95, 10.5, '0.031 AU', '12.7× Earth']]],
+    ['47. WASP-12 (Egg-Shaped Giant)', '1,410 ly', 'G0V Star', '#ffe082', 1350, [['WASP-12 b', 'lava', '#ea580c', 2.25, 9.5, '0.023 AU', '21.3× Earth']]],
+    ['48. WASP-121 (Tylos)', '858 ly', 'F6V Star', '#fef08a', 1450, [['WASP-121 b', 'lava', '#f97316', 2.2, 9.8, '0.025 AU', '20.9× Earth']]],
+    ['49. TOI-1452 (Ocean World)', '99.5 ly', 'M4V Red Dwarf', '#ff5733', 750, [['TOI-1452 b', 'earth', '#0284c7', 0.9, 15, '0.061 AU', '1.67× Earth']]],
+    ['50. Kepler-47 (Binary System)', '3,340 ly', 'Binary G+M Stars', '#ffd166', 1200, [['Kepler-47 b', 'ice', '#60a5fa', 1.15, 14, '0.296 AU', '3.03× Earth'], ['Kepler-47 d', 'gas', '#eab308', 1.75, 23, '0.699 AU', '7.04× Earth'], ['Kepler-47 c', 'earth', '#0ea5e9', 1.45, 32, '0.989 AU', '4.61× Earth']]]
 ];
 
-// Merge all 50 real systems into unified catalog
-EXTRA_REAL_SYSTEMS.forEach(([sysName, distLy, starType, starHex, planetList], idx) => {
+EXTRA_SYSTEM_SPECS.forEach(([sysName, distLy, starType, starHex, starMass, plist], idx) => {
     REAL_STAR_SYSTEMS.push({
-        id: `real-sys-${idx + 6}`,
+        id: `real-sys-${idx + 4}`,
         name: sysName,
         distanceLy: distLy,
         star: {
@@ -822,101 +719,90 @@ EXTRA_REAL_SYSTEMS.forEach(([sysName, distLy, starType, starHex, planetList], id
             type: starType,
             color: starHex,
             glow: starHex,
-            radius: starType.includes('Red') ? 2.8 : (starType.includes('Giant') ? 4.8 : 3.9),
-            desc: `Confirmed real-life planetary system located ${distLy} from Earth, featuring a ${starType} orbited by ${planetList.length} confirmed world(s).`
+            radius: starType.includes('Giant') ? 4.8 : (starType.includes('Red') ? 2.7 : 3.8),
+            mass: starMass,
+            desc: `Confirmed real planetary system located ${distLy} from Earth.`
         },
-        planets: planetList.map(p => ({
+        planets: plist.map(p => ({
             name: p[0],
-            type: p[1],
-            tex: p[2],
-            c1: p[3],
+            type: p[1] === 'earth' ? 'Habitable / Ocean World' : (p[1] === 'gas' ? 'Gas Giant' : (p[1] === 'ice' ? 'Ice Giant' : 'Rocky Exoplanet')),
+            tex: p[1],
+            c1: p[2],
             c2: '#1e293b',
-            r: p[4],
-            dist: p[5],
-            periodDays: p[6],
-            tilt: 0.05,
-            au: p[7],
-            realRadius: p[8],
-            desc: `Confirmed exoplanet ${p[0]} (${p[1]}) orbiting at ${p[7]} with an orbital period of ${p[6]} Earth days.`
+            r: p[3],
+            dist: p[4],
+            mass: p[3] * p[3] * 2.5,
+            au: p[5],
+            realRadius: p[6],
+            desc: `Confirmed real exoplanet ${p[0]} orbiting at ${p[5]} (${p[6]}).`
         }))
     });
 });
 
-// --- THREE.JS SCENE, REALISTIC LIGHTING & STARFIELD ---
+// --- THREE.JS SCENE, HIGH-DYNAMIC-RANGE LIGHTING & STARFIELD ---
 const canvas = document.getElementById('space-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.24;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x020308);
+scene.background = new THREE.Color(0x010206);
 
-const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 1500);
+const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 1800);
 
-// Realistic Central Star PointLight (Casts dramatic day/night terminators onto every planet!)
-const starPointLight = new THREE.PointLight(0xfff5e0, 2.6, 450, 0.35);
-starPointLight.position.set(0, 0, 0);
-scene.add(starPointLight);
+// Galactic Rim & Ambient Starlight Fill
+const ambientLight = new THREE.AmbientLight(0x162038, 0.36);
+const hemiRimLight = new THREE.HemisphereLight(0x38bdf8, 0x090d16, 0.25);
+scene.add(ambientLight, hemiRimLight);
 
-// Subtle galactic starlight fill so night-sides remain faintly visible
-const ambientFill = new THREE.AmbientLight(0x182238, 0.38);
-scene.add(ambientFill);
-
-// Deep Space 3D Starfield (4,000 stars with subtle color variation)
-function createStarfield() {
+// Deep Space 3D Starfield + Nebula Dust
+function createDeepSpaceBackdrop() {
     const geo = new THREE.BufferGeometry();
-    const count = 4000;
-    const positions = new Float32Array(count * 3);
-    const colors = new Float32Array(count * 3);
-    const starPalette = [
-        new THREE.Color(0xffffff),
-        new THREE.Color(0xcce4ff),
-        new THREE.Color(0xffe8c2),
-        new THREE.Color(0xffcbb8)
-    ];
+    const count = 4800;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfde68a), new THREE.Color(0xfbcfe8)];
 
     for (let i = 0; i < count; i++) {
-        const r = 350 + Math.random() * 650;
+        const r = 420 + Math.random() * 850;
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-        positions[i * 3 + 2] = r * Math.cos(phi);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        pos[i * 3 + 2] = r * Math.cos(phi);
 
-        const col = starPalette[Math.floor(Math.random() * starPalette.length)];
-        colors[i * 3] = col.r;
-        colors[i * 3 + 1] = col.g;
-        colors[i * 3 + 2] = col.b;
+        const c = palette[Math.floor(Math.random() * palette.length)];
+        col[i * 3] = c.r;
+        col[i * 3 + 1] = c.g;
+        col[i * 3 + 2] = c.b;
     }
 
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    const mat = new THREE.PointsMaterial({
-        size: 1.6,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.9
-    });
-    scene.add(new THREE.Points(geo, mat));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.7, vertexColors: true, transparent: true, opacity: 0.92 })));
 }
-createStarfield();
+createDeepSpaceBackdrop();
 
-// --- ACTIVE STAR SYSTEM BUILDER ---
-const systemContainer = new THREE.Group();
-scene.add(systemContainer);
-
-let currentSystemIndex = 0;
-let activeBodies = []; // [{ data, mesh, pivot, orbitLine, moonMesh, moonPivot, labelEl }]
-let selectedBody = null;
-let showOrbits = true;
-let showLabels = true;
-let isPaused = false;
-let timeMultiplier = 1.2;
+// --- N-BODY PHYSICS ENGINE & ENTITY FACTORY ---
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
 
 const labelsLayer = document.getElementById('labels-layer');
+const accretionTex = createAccretionDiskTexture();
+
+let currentSystemIndex = 0;
+let bodies = []; // Dynamic N-Body entities
+let activeEffects = []; // Explosions, shockwaves & tidal plasma streams
+let selectedBody = null;
+let activeTool = 'inspect';
+let showTrails = true;
+let showLabels = true;
+let isPaused = false;
+let simSpeed = 1.0;
+let gravityScale = 1.0;
+const BASE_G = 1.45;
 
 function createGlowSprite(colorHex, scale) {
     const c = document.createElement('canvas');
@@ -925,243 +811,556 @@ function createGlowSprite(colorHex, scale) {
     const ctx = c.getContext('2d');
     const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
     grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.25, colorHex);
-    grad.addColorStop(0.65, colorHex + '55');
+    grad.addColorStop(0.28, colorHex);
+    grad.addColorStop(0.68, colorHex + '55');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
 
-    const tex = new THREE.CanvasTexture(c);
-    const mat = new THREE.SpriteMaterial({
-        map: tex,
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(c),
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false
-    });
-    const sprite = new THREE.Sprite(mat);
+    }));
     sprite.scale.set(scale, scale, 1);
     return sprite;
 }
 
+function showEventToast(text) {
+    const el = document.getElementById('event-toast');
+    el.textContent = text;
+    el.style.opacity = '1';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+}
+
+// Create any celestial entity (Star, Planet, Asteroid, Black Hole)
+function createCelestialEntity(opts) {
+    const group = new THREE.Group();
+    group.position.copy(opts.position);
+
+    let mesh = null;
+    let pointLight = null;
+    let accretionMesh = null;
+
+    if (opts.kind === 'blackhole') {
+        // 1. Pitch-Black Event Horizon Sphere
+        mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(opts.radius, 36, 36),
+            new THREE.MeshBasicMaterial({ color: 0x000000 })
+        );
+        group.add(mesh);
+
+        // 2. Relativistic Photon Ring (Glowing White-Gold Rim)
+        const photonRing = new THREE.Mesh(
+            new THREE.RingGeometry(opts.radius * 1.03, opts.radius * 1.24, 64),
+            new THREE.MeshBasicMaterial({ color: 0xffedd5, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+        );
+        photonRing.rotation.x = Math.PI / 2.3;
+        group.add(photonRing);
+
+        // 3. Swirling Superheated Accretion Disk
+        accretionMesh = new THREE.Mesh(
+            new THREE.RingGeometry(opts.radius * 1.25, opts.radius * 4.4, 64),
+            new THREE.MeshBasicMaterial({
+                map: accretionTex,
+                side: THREE.DoubleSide,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            })
+        );
+        accretionMesh.rotation.x = Math.PI / 2.3;
+        group.add(accretionMesh);
+
+        // Gravitational Lensing Halo Light
+        pointLight = new THREE.PointLight(0xff8c24, 2.2, 160, 0.5);
+        group.add(pointLight);
+    } else if (opts.kind === 'star') {
+        const tex = createPlanetTexture('star', opts.c1 || '#ffbe3b', opts.c2 || '#ff6600');
+        mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(opts.radius, 40, 40),
+            new THREE.MeshBasicMaterial({ map: tex })
+        );
+        mesh.add(createGlowSprite(opts.c1 || '#ffbe3b', opts.radius * 4.8));
+        group.add(mesh);
+
+        pointLight = new THREE.PointLight(opts.c1 || '#fff5e0', opts.lightIntensity || 2.8, 520, 0.32);
+        group.add(pointLight);
+    } else {
+        // Planet or Asteroid
+        const tex = createPlanetTexture(opts.tex || 'rock', opts.c1 || '#94a3b8', opts.c2 || '#475569');
+        mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(opts.radius, opts.kind === 'asteroid' ? 16 : 36, opts.kind === 'asteroid' ? 16 : 36),
+            new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: opts.tex === 'earth' ? 0.5 : 0.85,
+                metalness: 0.08
+            })
+        );
+        if (opts.kind === 'asteroid') {
+            mesh.scale.set(1.25, 0.85, 1.05);
+        }
+        if (opts.rings) {
+            const ringGeo = new THREE.RingGeometry(opts.rings.inner, opts.rings.outer, 64);
+            const ringMat = new THREE.MeshStandardMaterial({
+                map: createRingTexture(opts.rings.c1, opts.rings.c2),
+                side: THREE.DoubleSide,
+                transparent: true
+            });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.rotation.x = Math.PI / 2;
+            mesh.add(ringMesh);
+        }
+        group.add(mesh);
+    }
+
+    worldGroup.add(group);
+
+    // Dynamic Orbital Trail Line
+    const maxTrail = 110;
+    const trailPositions = new Float32Array(maxTrail * 3);
+    for (let i = 0; i < maxTrail; i++) {
+        trailPositions[i * 3] = opts.position.x;
+        trailPositions[i * 3 + 1] = opts.position.y;
+        trailPositions[i * 3 + 2] = opts.position.z;
+    }
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailColor = opts.kind === 'blackhole' ? 0xc084fc : (opts.kind === 'asteroid' ? 0xf97316 : 0x38bdf8);
+    const trailLine = new THREE.Line(
+        trailGeo,
+        new THREE.LineBasicMaterial({ color: trailColor, transparent: true, opacity: 0.42 })
+    );
+    trailLine.visible = showTrails;
+    worldGroup.add(trailLine);
+
+    // Floating Label
+    const labelEl = document.createElement('div');
+    labelEl.className = 'planet-label';
+    labelEl.textContent = opts.name;
+    labelEl.style.display = showLabels ? 'block' : 'none';
+    labelsLayer.appendChild(labelEl);
+
+    const entity = {
+        id: Math.random().toString(36).slice(2),
+        kind: opts.kind, // 'star', 'planet', 'asteroid', 'blackhole'
+        name: opts.name,
+        data: {
+            type: opts.typeLabel || opts.kind.toUpperCase(),
+            au: opts.au || 'Custom Orbit',
+            realRadius: opts.realRadius || `${opts.radius.toFixed(2)} R`,
+            desc: opts.desc || 'Dynamically simulated N-body celestial object.'
+        },
+        radius: opts.radius,
+        mass: opts.mass,
+        pos: opts.position.clone(),
+        vel: opts.velocity.clone(),
+        acc: new THREE.Vector3(),
+        mesh: group,
+        innerMesh: mesh,
+        accretionMesh,
+        pointLight,
+        trailLine,
+        trailPositions,
+        trailTimer: 0,
+        labelEl,
+        spaghettifyingBy: null, // Reference to Black Hole if being tidally torn apart!
+        spaghettiProgress: 0,
+        eatenCount: 0
+    };
+
+    bodies.push(entity);
+    return entity;
+}
+
+function removeEntity(entity) {
+    worldGroup.remove(entity.mesh);
+    worldGroup.remove(entity.trailLine);
+    if (entity.labelEl && entity.labelEl.parentNode) {
+        entity.labelEl.parentNode.removeChild(entity.labelEl);
+    }
+    const idx = bodies.indexOf(entity);
+    if (idx !== -1) bodies.splice(idx, 1);
+    if (selectedBody === entity) {
+        selectedBody = bodies[0] || null;
+    }
+}
+
+// Explosion & Plasma Debris Shockwave Effect
+function triggerExplosion(pos, colorHex, scale = 1.0) {
+    const count = 48;
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const velocities = [];
+
+    for (let i = 0; i < count; i++) {
+        positions[i * 3] = pos.x;
+        positions[i * 3 + 1] = pos.y;
+        positions[i * 3 + 2] = pos.z;
+
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const spd = (4 + Math.random() * 14) * scale;
+        velocities.push(new THREE.Vector3(
+            spd * Math.sin(phi) * Math.cos(theta),
+            spd * Math.sin(phi) * Math.sin(theta),
+            spd * Math.cos(phi)
+        ));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    const sparks = new THREE.Points(
+        geo,
+        new THREE.PointsMaterial({ color: colorHex, size: 0.75 * scale, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending })
+    );
+    worldGroup.add(sparks);
+
+    // Expanding shockwave ring
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.85, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    ring.position.copy(pos);
+    ring.lookAt(camera.position);
+    worldGroup.add(ring);
+
+    activeEffects.push({ sparks, sparkVel: velocities, ring, age: 0, maxAge: 1.35, scale });
+}
+
+// Load any of the 50 Real Star Systems with True Circular Orbital Velocities v = sqrt(G * M / r)
 function loadStarSystem(index) {
     currentSystemIndex = index;
     const sys = REAL_STAR_SYSTEMS[index];
 
-    // Clear previous system meshes & labels
-    while (systemContainer.children.length > 0) {
-        systemContainer.remove(systemContainer.children[0]);
-    }
-    labelsLayer.innerHTML = '';
-    activeBodies = [];
+    while (bodies.length > 0) removeEntity(bodies[0]);
+    activeEffects.forEach(fx => {
+        worldGroup.remove(fx.sparks);
+        worldGroup.remove(fx.ring);
+    });
+    activeEffects = [];
 
-    // 1. Build Central Host Star + Corona Glow + Realistic PointLight
-    const starTex = createPlanetTexture('star', sys.star.color, sys.star.glow);
-    const starMat = new THREE.MeshBasicMaterial({ map: starTex });
-    const starMesh = new THREE.Mesh(new THREE.SphereGeometry(sys.star.radius, 40, 40), starMat);
-    systemContainer.add(starMesh);
+    // 1. Spawn Central Star
+    const starEntity = createCelestialEntity({
+        kind: 'star',
+        name: sys.star.name,
+        typeLabel: sys.star.type,
+        c1: sys.star.color,
+        c2: sys.star.glow,
+        radius: sys.star.radius,
+        mass: sys.star.mass,
+        position: new THREE.Vector3(0, 0, 0),
+        velocity: new THREE.Vector3(0, 0, 0),
+        au: '0.00 AU',
+        realRadius: `${sys.star.mass} M☉ (Sim)`,
+        desc: sys.star.desc
+    });
 
-    const corona = createGlowSprite(sys.star.color, sys.star.radius * 4.6);
-    starMesh.add(corona);
-
-    starPointLight.color.set(sys.star.color);
-
-    const starLabel = document.createElement('div');
-    starLabel.className = 'planet-label';
-    starLabel.textContent = sys.star.name;
-    starLabel.style.borderColor = sys.star.color;
-    labelsLayer.appendChild(starLabel);
-
-    const starEntry = {
-        isStar: true,
-        data: {
-            name: sys.star.name,
-            type: sys.star.type,
-            au: '0.00 AU',
-            periodDays: null,
-            realRadius: sys.star.type,
-            desc: sys.star.desc
-        },
-        mesh: starMesh,
-        labelEl: starLabel,
-        radius: sys.star.radius
-    };
-    activeBodies.push(starEntry);
-
-    // 2. Build Every Planet, Orbit Ring, Planetary Rings & Moons
+    // 2. Spawn Planets with Exact Keplerian Tangential Velocities
     sys.planets.forEach((p, idx) => {
-        const pivot = new THREE.Group();
-        // Slight orbital inclination for realism
-        pivot.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.025 * (idx % 3);
-        systemContainer.add(pivot);
+        const angle = (idx * 1.9) % (Math.PI * 2);
+        const pos = new THREE.Vector3(Math.cos(angle) * p.dist, 0, Math.sin(angle) * p.dist);
 
-        // Orbit Path Line
-        const pts = [];
-        const segments = 128;
-        for (let s = 0; s <= segments; s++) {
-            const a = (s / segments) * Math.PI * 2;
-            pts.push(new THREE.Vector3(Math.cos(a) * p.dist, 0, Math.sin(a) * p.dist));
-        }
-        const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts);
-        const orbitMat = new THREE.LineBasicMaterial({
-            color: 0x38bdf8,
-            transparent: true,
-            opacity: 0.34
-        });
-        const orbitLine = new THREE.Line(orbitGeo, orbitMat);
-        orbitLine.visible = showOrbits;
-        pivot.add(orbitLine);
+        // Orbital speed v = sqrt(G * M_star / r)
+        const orbitalSpeed = Math.sqrt((BASE_G * sys.star.mass) / p.dist);
+        const vel = new THREE.Vector3(-Math.sin(angle) * orbitalSpeed, 0, Math.cos(angle) * orbitalSpeed);
 
-        // Planet Sphere with MeshStandardMaterial (Receives realistic PointLight day/night shading!)
-        const pTex = createPlanetTexture(p.tex, p.c1, p.c2);
-        const pMat = new THREE.MeshStandardMaterial({
-            map: pTex,
-            roughness: p.tex === 'earth' ? 0.55 : 0.85,
-            metalness: 0.05
-        });
-        const pMesh = new THREE.Mesh(new THREE.SphereGeometry(p.r, 36, 36), pMat);
-        pMesh.rotation.z = p.tilt || 0;
-
-        // Atmospheric Fresnel Halo for Earth-like & Gas Giant worlds
-        if (p.tex === 'earth' || p.tex === 'gas' || p.tex === 'ice') {
-            const atmoMesh = new THREE.Mesh(
-                new THREE.SphereGeometry(p.r * 1.045, 28, 28),
-                new THREE.MeshBasicMaterial({
-                    color: p.c1,
-                    transparent: true,
-                    opacity: 0.16,
-                    side: THREE.BackSide
-                })
-            );
-            pMesh.add(atmoMesh);
-        }
-
-        // Planetary Ring System (Saturn, Uranus)
-        if (p.rings) {
-            const ringGeo = new THREE.RingGeometry(p.rings.inner, p.rings.outer, 64);
-            // Fix UVs for radial ring texture
-            const pos = ringGeo.attributes.position;
-            const uv = ringGeo.attributes.uv;
-            for (let i = 0; i < pos.count; i++) {
-                const vx = pos.getX(i);
-                const vy = pos.getY(i);
-                const dist = Math.sqrt(vx * vx + vy * vy);
-                uv.setXY(i, (dist - p.rings.inner) / (p.rings.outer - p.rings.inner), 0.5);
-            }
-            const ringMat = new THREE.MeshStandardMaterial({
-                map: createRingTexture(p.rings.c1, p.rings.c2),
-                side: THREE.DoubleSide,
-                transparent: true,
-                roughness: 0.7
-            });
-            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-            ringMesh.rotation.x = Math.PI / 2;
-            pMesh.add(ringMesh);
-        }
-
-        // Major Moon (Moon, Europa, Titan)
-        let moonPivot = null;
-        if (p.moon) {
-            moonPivot = new THREE.Group();
-            const moonMesh = new THREE.Mesh(
-                new THREE.SphereGeometry(p.moon.r, 20, 20),
-                new THREE.MeshStandardMaterial({ color: p.moon.color, roughness: 0.9 })
-            );
-            moonMesh.position.set(p.moon.dist, 0, 0);
-            moonPivot.add(moonMesh);
-            pMesh.add(moonPivot);
-        }
-
-        const startAngle = (idx * 1.7) % (Math.PI * 2);
-        pMesh.position.set(Math.cos(startAngle) * p.dist, 0, Math.sin(startAngle) * p.dist);
-        pivot.add(pMesh);
-
-        // Floating Label
-        const labelEl = document.createElement('div');
-        labelEl.className = 'planet-label';
-        labelEl.textContent = p.name;
-        labelEl.style.display = showLabels ? 'block' : 'none';
-        labelsLayer.appendChild(labelEl);
-
-        // Angular velocity scaled so inner planets zip rapidly and outer giants glide majestically
-        const angularSpeed = 1.6 / Math.sqrt(p.periodDays);
-
-        activeBodies.push({
-            isStar: false,
-            data: p,
-            mesh: pMesh,
-            pivot,
-            orbitLine,
-            moonPivot,
-            labelEl,
-            angle: startAngle,
-            angularSpeed,
-            radius: p.r
+        createCelestialEntity({
+            kind: 'planet',
+            name: p.name,
+            typeLabel: p.type,
+            tex: p.tex,
+            c1: p.c1,
+            c2: p.c2,
+            rings: p.rings,
+            radius: p.r,
+            mass: p.mass,
+            position: pos,
+            velocity: vel,
+            au: p.au,
+            realRadius: p.realRadius,
+            desc: p.desc
         });
     });
 
-    // Update UI Lists & Inspector
     document.getElementById('system-select').value = index;
-    document.getElementById('system-subtitle').textContent =
-        `${sys.name} • Distance: ${sys.distanceLy} • ${sys.planets.length} Confirmed Planets`;
-    document.getElementById('list-header').textContent =
-        `${sys.star.name} (${sys.planets.length + 1} Bodies)`;
-
-    const bodyListEl = document.getElementById('body-list');
-    bodyListEl.innerHTML = '';
-
-    activeBodies.forEach((b) => {
-        const row = document.createElement('div');
-        row.className = 'body-item';
-        const dotColor = b.isStar ? sys.star.color : b.data.c1;
-        row.innerHTML = `
-            <div style="display:flex; align-items:center; overflow:hidden;">
-                <span class="body-dot" style="background:${dotColor};"></span>
-                <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.data.name}</span>
-            </div>
-            <span class="body-tag">${b.isStar ? 'Star' : b.data.au}</span>
-        `;
-        row.addEventListener('click', () => selectCelestialBody(b));
-        b.listRow = row;
-        bodyListEl.appendChild(row);
-    });
-
-    selectCelestialBody(starEntry, true);
+    document.getElementById('system-subtitle').textContent = `${sys.name} • ${sys.distanceLy} • Live N-Body Gravity`;
+    selectEntity(starEntity, true);
 }
 
-function selectCelestialBody(bodyEntry, resetOverview = false) {
-    selectedBody = bodyEntry;
+function selectEntity(entity, resetCam = false) {
+    selectedBody = entity;
+    if (!entity) return;
+
     const sys = REAL_STAR_SYSTEMS[currentSystemIndex];
-
-    activeBodies.forEach(b => {
-        if (b.listRow) b.listRow.classList.toggle('selected', b === bodyEntry);
-    });
-
-    document.getElementById('insp-type').textContent = bodyEntry.data.type;
-    document.getElementById('insp-name').textContent = bodyEntry.data.name;
-    document.getElementById('insp-desc').textContent = bodyEntry.data.desc;
-    document.getElementById('stat-dist').textContent = bodyEntry.data.au;
-    document.getElementById('stat-period').textContent = bodyEntry.data.periodDays
-        ? `${bodyEntry.data.periodDays} days`
-        : 'Host Star';
-    document.getElementById('stat-radius').textContent = bodyEntry.data.realRadius;
+    document.getElementById('insp-type').textContent = entity.data.type;
+    document.getElementById('insp-name').textContent = entity.name;
+    document.getElementById('insp-desc').textContent = entity.data.desc;
+    document.getElementById('stat-dist').textContent = entity.data.au;
+    document.getElementById('stat-radius').textContent = entity.data.realRadius;
     document.getElementById('stat-ly').textContent = sys.distanceLy;
 
-    if (resetOverview) {
-        const maxDist = sys.planets.length > 0 ? sys.planets[sys.planets.length - 1].dist : 20;
-        camControl.targetRadius = Math.max(26, maxDist * 1.35);
-        camControl.targetPhi = 0.58;
+    if (resetCam) {
+        const maxDist = sys.planets.length > 0 ? sys.planets[sys.planets.length - 1].dist : 25;
+        camControl.targetRadius = Math.max(28, maxDist * 1.35);
+        camControl.targetPhi = 0.56;
     } else {
-        camControl.targetRadius = Math.max(2.6, bodyEntry.radius * 4.8);
+        camControl.targetRadius = Math.max(4.5, entity.radius * 5.2);
     }
 }
 
-// --- SMOOTH ORBIT CAMERA CONTROLLER & RAYCAST CLICK ---
+// --- N-BODY GRAVITY, COLLISIONS & BLACK HOLE SPAGHETTIFICATION ANIMATION ---
+function stepNBodyPhysics(dt) {
+    const G = BASE_G * gravityScale;
+
+    // 1. Compute pairwise gravitational accelerations
+    for (let i = 0; i < bodies.length; i++) {
+        bodies[i].acc.set(0, 0, 0);
+    }
+
+    for (let i = 0; i < bodies.length; i++) {
+        const a = bodies[i];
+        if (a.spaghettifyingBy) continue;
+
+        for (let j = i + 1; j < bodies.length; j++) {
+            const b = bodies[j];
+            if (b.spaghettifyingBy) continue;
+
+            const dx = b.pos.x - a.pos.x;
+            const dy = b.pos.y - a.pos.y;
+            const dz = b.pos.z - a.pos.z;
+            const distSq = dx * dx + dy * dy + dz * dz;
+            const dist = Math.sqrt(distSq);
+
+            // Softening parameter prevents infinite velocity spikes
+            const softDistSq = Math.max(distSq, (a.radius + b.radius) * (a.radius + b.radius) * 0.65);
+            const forceMag = (G * a.mass * b.mass) / softDistSq;
+
+            const nx = dx / (dist || 1);
+            const ny = dy / (dist || 1);
+            const nz = dz / (dist || 1);
+
+            a.acc.x += (forceMag / a.mass) * nx;
+            a.acc.y += (forceMag / a.mass) * ny;
+            a.acc.z += (forceMag / a.mass) * nz;
+
+            b.acc.x -= (forceMag / b.mass) * nx;
+            b.acc.y -= (forceMag / b.mass) * ny;
+            b.acc.z -= (forceMag / b.mass) * nz;
+
+            // 2. Check Black Hole Tidal Disruption Radius (Spaghettification!)
+            if (a.kind === 'blackhole' && b.kind !== 'blackhole' && dist < a.radius * 4.2) {
+                b.spaghettifyingBy = a;
+                b.spaghettiProgress = 0;
+                showEventToast(`🕳️ TIDAL DISRUPTION: ${b.name} STRETCHING INTO EVENT HORIZON!`);
+            } else if (b.kind === 'blackhole' && a.kind !== 'blackhole' && dist < b.radius * 4.2) {
+                a.spaghettifyingBy = b;
+                a.spaghettiProgress = 0;
+                showEventToast(`🕳️ TIDAL DISRUPTION: ${a.name} STRETCHING INTO EVENT HORIZON!`);
+            }
+            // 3. Direct Impact Collision (Asteroid/Planet/Star smash!)
+            else if (dist < (a.radius + b.radius) * 0.88 && !a.spaghettifyingBy && !b.spaghettifyingBy) {
+                const survivor = a.mass >= b.mass ? a : b;
+                const victim = a.mass >= b.mass ? b : a;
+
+                triggerExplosion(victim.pos, victim.kind === 'star' ? '#fde047' : '#fb923c', Math.min(2.2, 0.7 + victim.radius * 0.6));
+                showEventToast(`💥 IMPACT! ${victim.name} collided with ${survivor.name}!`);
+
+                // Conservation of momentum
+                survivor.vel.multiplyScalar(survivor.mass).addScaledVector(victim.vel, victim.mass).divideScalar(survivor.mass + victim.mass);
+                survivor.mass += victim.mass * 0.5;
+                removeEntity(victim);
+                return;
+            }
+        }
+    }
+
+    // 4. Integrate velocities & positions + animate Black Hole Spaghettification!
+    for (let i = bodies.length - 1; i >= 0; i--) {
+        const b = bodies[i];
+
+        if (b.kind === 'blackhole' && b.accretionMesh) {
+            b.accretionMesh.rotation.z += dt * 2.2;
+        } else if (b.innerMesh) {
+            b.innerMesh.rotation.y += dt * 0.6;
+        }
+
+        // REALISTIC BLACK HOLE SPAGHETTIFICATION ANIMATION
+        if (b.spaghettifyingBy) {
+            const bh = b.spaghettifyingBy;
+            if (!bodies.includes(bh)) {
+                b.spaghettifyingBy = null;
+                continue;
+            }
+
+            b.spaghettiProgress += dt * 0.85;
+            const t = Math.min(1, b.spaghettiProgress);
+
+            // Spiral inward toward Event Horizon while stretching along radial vector!
+            const toBH = new THREE.Vector3().subVectors(bh.pos, b.pos);
+            const dist = toBH.length();
+            const radialDir = toBH.clone().normalize();
+            const tangentDir = new THREE.Vector3(-radialDir.z, 0, radialDir.x);
+
+            // Spiral vortex velocity
+            b.pos.addScaledVector(radialDir, Math.max(4, dist * 2.4) * dt);
+            b.pos.addScaledVector(tangentDir, 11.0 * (1 - t * 0.4) * dt);
+            b.mesh.position.copy(b.pos);
+
+            // Orient mesh toward Black Hole and stretch it into a long tidal noodle ("Spaghettification")!
+            b.mesh.lookAt(bh.pos);
+            const stretchZ = 1 + t * 6.5;
+            const compressXY = Math.max(0.12, 1 - t * 0.82);
+            b.innerMesh.scale.set(compressXY, compressXY, stretchZ);
+
+            // Superheat glow as matter compresses into accretion stream
+            if (b.innerMesh.material && b.innerMesh.material.emissive) {
+                b.innerMesh.material.emissive.setHex(0xff5500);
+                b.innerMesh.material.emissiveIntensity = t * 2.5;
+            }
+
+            // Consumed across the Event Horizon!
+            if (t >= 1 || dist < bh.radius * 0.85) {
+                triggerExplosion(bh.mesh.position, '#ff8c24', 1.4);
+                bh.eatenCount++;
+                bh.mass += b.mass * 12;
+                bh.data.realRadius = `${Math.round(bh.mass)} M☉ (${bh.eatenCount} eaten)`;
+                bh.data.desc = `Supermassive singularity that has consumed ${bh.eatenCount} celestial object(s) via tidal spaghettification.`;
+                if (selectedBody === bh) selectEntity(bh);
+                removeEntity(b);
+            }
+            continue;
+        }
+
+        // Standard Velocity Verlet / Euler step
+        b.vel.addScaledVector(b.acc, dt);
+        b.pos.addScaledVector(b.vel, dt);
+        b.mesh.position.copy(b.pos);
+
+        // Update Trail History
+        b.trailTimer += dt;
+        if (b.trailTimer > 0.06) {
+            b.trailTimer = 0;
+            const arr = b.trailPositions;
+            for (let k = arr.length - 3; k >= 3; k -= 3) {
+                arr[k] = arr[k - 3];
+                arr[k + 1] = arr[k - 2];
+                arr[k + 2] = arr[k - 1];
+            }
+            arr[0] = b.pos.x;
+            arr[1] = b.pos.y;
+            arr[2] = b.pos.z;
+            b.trailLine.geometry.attributes.position.needsUpdate = true;
+        }
+    }
+}
+
+// --- INTERACTIVE 3D THROWING & SPAWNING (CLICK-AND-DRAG IN SPACE + CUSTOM XYZ) ---
+const raycaster = new THREE.Raycaster();
+const orbitalPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let throwStartWorld = null;
+let aimLine = null;
+
+function getPlaneIntersection(clientX, clientY) {
+    const mouse = new THREE.Vector2(
+        (clientX / window.innerWidth) * 2 - 1,
+        -(clientY / window.innerHeight) * 2 + 1
+    );
+    raycaster.setFromCamera(mouse, camera);
+    const target = new THREE.Vector3();
+    raycaster.ray.intersectPlane(orbitalPlane, target);
+    return target;
+}
+
+function spawnSelectedObject(pos, vel) {
+    const massMult = parseFloat(document.getElementById('spawn-mass-slider').value);
+
+    if (activeTool === 'throw-asteroid') {
+        createCelestialEntity({
+            kind: 'asteroid',
+            name: `Asteroid #${Math.floor(Math.random() * 900 + 100)}`,
+            typeLabel: 'Thrown Asteroid Projectile',
+            tex: 'rock',
+            c1: '#a89f91',
+            c2: '#57534e',
+            radius: 0.35 * massMult,
+            mass: 0.15 * massMult,
+            position: pos,
+            velocity: vel,
+            realRadius: `${(0.35 * massMult).toFixed(2)} R`,
+            desc: 'High-velocity rocky asteroid launched into the star system.'
+        });
+    } else if (activeTool === 'throw-planet') {
+        const colors = ['#38bdf8', '#f43f5e', '#10b981', '#eab308'];
+        const c = colors[Math.floor(Math.random() * colors.length)];
+        createCelestialEntity({
+            kind: 'planet',
+            name: `Rogue Planet-${Math.floor(Math.random() * 99)}`,
+            typeLabel: 'Rogue Exoplanet',
+            tex: 'gas',
+            c1: c,
+            c2: '#1e293b',
+            radius: 0.95 * massMult,
+            mass: 4.5 * massMult,
+            position: pos,
+            velocity: vel,
+            realRadius: `${(4.5 * massMult).toFixed(1)} M⊕`,
+            desc: 'Free-floating rogue planet hurled through the system.'
+        });
+    } else if (activeTool === 'spawn-blackhole') {
+        const bh = createCelestialEntity({
+            kind: 'blackhole',
+            name: `Singularity BH-${Math.floor(Math.random() * 90 + 10)}`,
+            typeLabel: 'Kerr Black Hole (Event Horizon)',
+            radius: 1.55 * massMult,
+            mass: 2600 * massMult,
+            position: pos,
+            velocity: vel,
+            realRadius: `${Math.round(2600 * massMult)} M☉`,
+            desc: 'Supermassive black hole with relativistic photon ring and accretion disk. Shreds nearby planets via tidal spaghettification!'
+        });
+        selectEntity(bh);
+        showEventToast('🕳️ BLACK HOLE SPAWNED! Watch nearby planets spiral in!');
+    } else if (activeTool === 'spawn-star') {
+        const st = createCelestialEntity({
+            kind: 'star',
+            name: `Blue Supergiant-${Math.floor(Math.random() * 90 + 10)}`,
+            typeLabel: 'O-Type Blue Supergiant Star',
+            c1: '#7dd3fc',
+            c2: '#0284c7',
+            radius: 3.6 * massMult,
+            mass: 1850 * massMult,
+            lightIntensity: 3.2,
+            position: pos,
+            velocity: vel,
+            realRadius: `${Math.round(1850 * massMult)} M☉`,
+            desc: 'Luminous blue supergiant casting intense blue starlight and massive gravity.'
+        });
+        selectEntity(st);
+        showEventToast('☀️ GIANT STAR SPAWNED!');
+    } else if (activeTool === 'spawn-supernova') {
+        triggerExplosion(pos, '#38bdf8', 2.4 * massMult);
+        triggerExplosion(pos, '#f97316', 1.8 * massMult);
+        // Outward radial blast wave on nearby planets
+        bodies.forEach(b => {
+            const diff = new THREE.Vector3().subVectors(b.pos, pos);
+            const d = diff.length();
+            if (d > 0.5 && d < 35) {
+                b.vel.addScaledVector(diff.normalize(), (28 * massMult) / Math.sqrt(d));
+            }
+        });
+        showEventToast('💥 SUPERNOVA SHOCKWAVE DETONATED!');
+    }
+}
+
+// --- CAMERA ORBIT CONTROLLER + POINTER INTERACTION ---
 const camControl = {
     theta: 0.45,
-    phi: 0.58,
+    phi: 0.56,
     radius: 75,
     targetTheta: 0.45,
-    targetPhi: 0.58,
+    targetPhi: 0.56,
     targetRadius: 75,
     focusPos: new THREE.Vector3(0, 0, 0),
     isDragging: false,
@@ -1171,52 +1370,76 @@ const camControl = {
 };
 
 canvas.addEventListener('pointerdown', (e) => {
-    camControl.isDragging = true;
-    camControl.dragMoved = false;
-    camControl.prevX = e.clientX;
-    camControl.prevY = e.clientY;
+    if (activeTool === 'inspect') {
+        camControl.isDragging = true;
+        camControl.dragMoved = false;
+        camControl.prevX = e.clientX;
+        camControl.prevY = e.clientY;
+    } else {
+        throwStartWorld = getPlaneIntersection(e.clientX, e.clientY);
+        if (throwStartWorld) {
+            const geo = new THREE.BufferGeometry().setFromPoints([throwStartWorld, throwStartWorld.clone()]);
+            aimLine = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+            worldGroup.add(aimLine);
+        }
+    }
 });
 
 window.addEventListener('pointermove', (e) => {
-    if (!camControl.isDragging) return;
-    const dx = e.clientX - camControl.prevX;
-    const dy = e.clientY - camControl.prevY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) camControl.dragMoved = true;
-
-    camControl.prevX = e.clientX;
-    camControl.prevY = e.clientY;
-
-    camControl.targetTheta -= dx * 0.0065;
-    camControl.targetPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camControl.targetPhi - dy * 0.0065));
+    if (activeTool === 'inspect' && camControl.isDragging) {
+        const dx = e.clientX - camControl.prevX;
+        const dy = e.clientY - camControl.prevY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) camControl.dragMoved = true;
+        camControl.prevX = e.clientX;
+        camControl.prevY = e.clientY;
+        camControl.targetTheta -= dx * 0.0065;
+        camControl.targetPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camControl.targetPhi - dy * 0.0065));
+    } else if (throwStartWorld && aimLine) {
+        const currWorld = getPlaneIntersection(e.clientX, e.clientY);
+        if (currWorld) {
+            const posAttr = aimLine.geometry.attributes.position;
+            posAttr.setXYZ(1, currWorld.x, currWorld.y, currWorld.z);
+            posAttr.needsUpdate = true;
+        }
+    }
 });
 
 window.addEventListener('pointerup', (e) => {
-    if (camControl.isDragging && !camControl.dragMoved) {
-        // Raycast click on planet sphere
-        const mouse = new THREE.Vector2(
-            (e.clientX / window.innerWidth) * 2 - 1,
-            -(e.clientY / window.innerHeight) * 2 + 1
-        );
-        const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(mouse, camera);
-
-        const meshes = activeBodies.map(b => b.mesh);
-        const hits = raycaster.intersectObjects(meshes, false);
-        if (hits.length > 0) {
-            const clickedBody = activeBodies.find(b => b.mesh === hits[0].object);
-            if (clickedBody) selectCelestialBody(clickedBody);
+    if (activeTool === 'inspect') {
+        if (camControl.isDragging && !camControl.dragMoved) {
+            const mouse = new THREE.Vector2(
+                (e.clientX / window.innerWidth) * 2 - 1,
+                -(e.clientY / window.innerHeight) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+            const targetMeshes = bodies.map(b => b.innerMesh);
+            const hits = raycaster.intersectObjects(targetMeshes, false);
+            if (hits.length > 0) {
+                const hitEntity = bodies.find(b => b.innerMesh === hits[0].object);
+                if (hitEntity) selectEntity(hitEntity);
+            }
         }
+        camControl.isDragging = false;
+    } else if (throwStartWorld) {
+        const endWorld = getPlaneIntersection(e.clientX, e.clientY) || throwStartWorld.clone();
+        if (aimLine) {
+            worldGroup.remove(aimLine);
+            aimLine = null;
+        }
+        // Slingshot velocity vector from drag distance
+        const vel = new THREE.Vector3().subVectors(endWorld, throwStartWorld).multiplyScalar(0.85);
+        spawnSelectedObject(throwStartWorld.clone(), vel);
+        throwStartWorld = null;
     }
-    camControl.isDragging = false;
 });
 
 canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const zoomFactor = e.deltaY > 0 ? 1.12 : 0.89;
-    camControl.targetRadius = Math.max(1.8, Math.min(260, camControl.targetRadius * zoomFactor));
+    camControl.targetRadius = Math.max(2.2, Math.min(280, camControl.targetRadius * zoomFactor));
 }, { passive: false });
 
-// --- POPULATE 50 STAR SYSTEMS DROPDOWN & WIRE CONTROLS ---
+// --- UI WIRING ---
 const systemSelect = document.getElementById('system-select');
 REAL_STAR_SYSTEMS.forEach((sys, idx) => {
     const opt = document.createElement('option');
@@ -1225,36 +1448,56 @@ REAL_STAR_SYSTEMS.forEach((sys, idx) => {
     systemSelect.appendChild(opt);
 });
 
-systemSelect.addEventListener('change', (e) => {
-    loadStarSystem(parseInt(e.target.value, 10));
-});
+systemSelect.addEventListener('change', (e) => loadStarSystem(parseInt(e.target.value, 10)));
+document.getElementById('btn-prev-sys').addEventListener('click', () => loadStarSystem((currentSystemIndex - 1 + REAL_STAR_SYSTEMS.length) % REAL_STAR_SYSTEMS.length));
+document.getElementById('btn-next-sys').addEventListener('click', () => loadStarSystem((currentSystemIndex + 1) % REAL_STAR_SYSTEMS.length));
+document.getElementById('btn-reload-sys').addEventListener('click', () => loadStarSystem(currentSystemIndex));
 
-document.getElementById('btn-prev-sys').addEventListener('click', () => {
-    const prev = (currentSystemIndex - 1 + REAL_STAR_SYSTEMS.length) % REAL_STAR_SYSTEMS.length;
-    loadStarSystem(prev);
-});
+const TOOL_HINTS = {
+    'inspect': '<b>Camera Mode:</b> Left-drag to rotate, scroll to zoom, click any planet, star, or black hole to track it.',
+    'throw-asteroid': '<b>Throw Asteroid:</b> Click and drag anywhere in space to slingshot a high-speed asteroid into planets!',
+    'throw-planet': '<b>Throw Rogue Planet:</b> Click and drag in space to launch a rogue gas giant through the orbits!',
+    'spawn-blackhole': '<b>Spawn Black Hole:</b> Click anywhere in space (or use XYZ below) to create a Black Hole that eats nearby worlds!',
+    'spawn-star': '<b>Spawn Giant Star:</b> Click anywhere in space to ignite a massive Blue Supergiant star!',
+    'spawn-supernova': '<b>Supernova Detonator:</b> Click anywhere in space to trigger a stellar explosion shockwave!'
+};
 
-document.getElementById('btn-next-sys').addEventListener('click', () => {
-    const next = (currentSystemIndex + 1) % REAL_STAR_SYSTEMS.length;
-    loadStarSystem(next);
-});
-
-document.getElementById('btn-orbits').addEventListener('click', (e) => {
-    showOrbits = !showOrbits;
-    e.target.textContent = `Orbits: ${showOrbits ? 'ON' : 'OFF'}`;
-    e.target.classList.toggle('active', showOrbits);
-    activeBodies.forEach(b => {
-        if (b.orbitLine) b.orbitLine.visible = showOrbits;
+document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTool = btn.dataset.tool;
+        document.getElementById('tool-instructions').innerHTML = TOOL_HINTS[activeTool];
     });
+});
+
+document.getElementById('spawn-mass-slider').addEventListener('input', (e) => {
+    document.getElementById('spawn-mass-val').textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
+});
+
+document.getElementById('btn-custom-spawn').addEventListener('click', () => {
+    const x = parseFloat(document.getElementById('spawn-x').value) || 0;
+    const y = parseFloat(document.getElementById('spawn-y').value) || 0;
+    const z = parseFloat(document.getElementById('spawn-z').value) || 0;
+    if (activeTool === 'inspect') {
+        activeTool = 'spawn-blackhole';
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === 'spawn-blackhole'));
+    }
+    spawnSelectedObject(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, 0));
+});
+
+document.getElementById('btn-trails').addEventListener('click', (e) => {
+    showTrails = !showTrails;
+    e.target.textContent = `Trails: ${showTrails ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', showTrails);
+    bodies.forEach(b => { if (b.trailLine) b.trailLine.visible = showTrails; });
 });
 
 document.getElementById('btn-labels').addEventListener('click', (e) => {
     showLabels = !showLabels;
     e.target.textContent = `Labels: ${showLabels ? 'ON' : 'OFF'}`;
     e.target.classList.toggle('active', showLabels);
-    activeBodies.forEach(b => {
-        if (b.labelEl) b.labelEl.style.display = showLabels ? 'block' : 'none';
-    });
+    bodies.forEach(b => { if (b.labelEl) b.labelEl.style.display = showLabels ? 'block' : 'none'; });
 });
 
 document.getElementById('btn-pause').addEventListener('click', (e) => {
@@ -1264,55 +1507,71 @@ document.getElementById('btn-pause').addEventListener('click', (e) => {
 });
 
 document.getElementById('speed-slider').addEventListener('input', (e) => {
-    timeMultiplier = parseFloat(e.target.value);
-    document.getElementById('speed-val').textContent = `${timeMultiplier.toFixed(1)}x`;
+    simSpeed = parseFloat(e.target.value);
+    document.getElementById('speed-val').textContent = `${simSpeed.toFixed(1)}x`;
 });
 
-document.getElementById('btn-reset-cam').addEventListener('click', () => {
-    if (activeBodies.length > 0) {
-        selectCelestialBody(activeBodies[0], true);
-    }
+document.getElementById('grav-slider').addEventListener('input', (e) => {
+    gravityScale = parseFloat(e.target.value);
+    document.getElementById('grav-val').textContent = `${gravityScale.toFixed(1)}x`;
 });
 
-// --- ANIMATION LOOP ---
+// --- MAIN ANIMATION LOOP ---
 let lastTime = performance.now();
-const worldPosTemp = new THREE.Vector3();
-const screenPosTemp = new THREE.Vector3();
+const screenVec = new THREE.Vector3();
 
 function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const rawDt = Math.min(0.04, (now - lastTime) / 1000);
     lastTime = now;
 
-    // Update Planetary Orbits & Axial Rotations
-    activeBodies.forEach(b => {
-        if (b.isStar) {
-            b.mesh.rotation.y += dt * 0.12;
-        } else {
-            b.mesh.rotation.y += dt * 0.65;
-            if (!isPaused) {
-                b.angle += b.angularSpeed * timeMultiplier * dt;
-                b.mesh.position.set(
-                    Math.cos(b.angle) * b.data.dist,
-                    0,
-                    Math.sin(b.angle) * b.data.dist
-                );
-                if (b.moonPivot) {
-                    b.moonPivot.rotation.y += dt * 1.8 * timeMultiplier;
-                }
-            }
+    if (!isPaused) {
+        // Sub-step physics 4x per frame for rock-solid orbital accuracy
+        const subSteps = 4;
+        const subDt = (rawDt * simSpeed) / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+            stepNBodyPhysics(subDt);
         }
-    });
-
-    // Smooth Camera Tracking onto Selected Planet or Host Star
-    if (selectedBody) {
-        selectedBody.mesh.getWorldPosition(worldPosTemp);
-        camControl.focusPos.lerp(worldPosTemp, Math.min(1, dt * 7));
     }
 
-    camControl.theta += (camControl.targetTheta - camControl.theta) * Math.min(1, dt * 9);
-    camControl.phi += (camControl.targetPhi - camControl.phi) * Math.min(1, dt * 9);
-    camControl.radius += (camControl.targetRadius - camControl.radius) * Math.min(1, dt * 9);
+    // Update Explosions & Shockwaves
+    for (let i = activeEffects.length - 1; i >= 0; i--) {
+        const fx = activeEffects[i];
+        fx.age += rawDt;
+        const life = fx.age / fx.maxAge;
+        if (life >= 1) {
+            worldGroup.remove(fx.sparks);
+            worldGroup.remove(fx.ring);
+            activeEffects.splice(i, 1);
+            continue;
+        }
+        const posAttr = fx.sparks.geometry.attributes.position;
+        for (let k = 0; k < fx.sparkVel.length; k++) {
+            posAttr.setXYZ(
+                k,
+                posAttr.getX(k) + fx.sparkVel[k].x * rawDt,
+                posAttr.getY(k) + fx.sparkVel[k].y * rawDt,
+                posAttr.getZ(k) + fx.sparkVel[k].z * rawDt
+            );
+        }
+        posAttr.needsUpdate = true;
+        fx.sparks.material.opacity = 1 - life;
+
+        const ringScale = 1 + life * 16 * fx.scale;
+        fx.ring.scale.set(ringScale, ringScale, 1);
+        fx.ring.material.opacity = (1 - life) * 0.85;
+        fx.ring.lookAt(camera.position);
+    }
+
+    // Smooth Camera Tracking
+    if (selectedBody && bodies.includes(selectedBody)) {
+        camControl.focusPos.lerp(selectedBody.pos, Math.min(1, rawDt * 7));
+        document.getElementById('stat-vel').textContent = `${(selectedBody.vel.length() * 2.4).toFixed(1)} km/s`;
+    }
+
+    camControl.theta += (camControl.targetTheta - camControl.theta) * Math.min(1, rawDt * 9);
+    camControl.phi += (camControl.targetPhi - camControl.phi) * Math.min(1, rawDt * 9);
+    camControl.radius += (camControl.targetRadius - camControl.radius) * Math.min(1, rawDt * 9);
 
     camera.position.set(
         camControl.focusPos.x + camControl.radius * Math.sin(camControl.phi) * Math.cos(camControl.theta),
@@ -1321,16 +1580,16 @@ function animate(now) {
     );
     camera.lookAt(camControl.focusPos);
 
-    // Update Floating 3D Screen Labels
+    // Project 3D Screen Labels
     if (showLabels) {
-        activeBodies.forEach(b => {
-            b.mesh.getWorldPosition(screenPosTemp);
-            screenPosTemp.y += b.radius * 1.15;
-            screenPosTemp.project(camera);
+        bodies.forEach(b => {
+            screenVec.copy(b.pos);
+            screenVec.y += b.radius * 1.25;
+            screenVec.project(camera);
 
-            if (screenPosTemp.z < 1) {
-                const x = (screenPosTemp.x * 0.5 + 0.5) * window.innerWidth;
-                const y = (-(screenPosTemp.y * 0.5) + 0.5) * window.innerHeight;
+            if (screenVec.z < 1) {
+                const x = (screenVec.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(screenVec.y * 0.5) + 0.5) * window.innerHeight;
                 b.labelEl.style.display = 'block';
                 b.labelEl.style.left = `${x}px`;
                 b.labelEl.style.top = `${y}px`;
@@ -1349,7 +1608,6 @@ window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Boot Solar System
 loadStarSystem(0);
 requestAnimationFrame(animate);
 </script>
