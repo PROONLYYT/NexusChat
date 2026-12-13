@@ -611,7 +611,7 @@
     </div>
 
     <!-- + ADD 100 SPACE OBJECTS CATALOG DRAWER -->
-    <div class="glass-panel" id="catalog-drawer">
+    <div class="glass-panel collapsed" id="catalog-drawer">
         <div class="drawer-header">
             <span class="panel-header">＋ Spawn 100 Space Objects</span>
             <button class="ui-btn" style="padding:3px 8px;" onclick="toggleCatalog(false)">✕</button>
@@ -631,7 +631,7 @@
         <div id="catalog-grid"></div>
 
         <div style="border-top:1px solid rgba(148,163,184,0.2); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-            <div style="font-size:11px; color:#cbd5e1; display:flex; justify-content:space-between;">
+            <div style="font-size:11px; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center;">
                 <span>Selected: <strong id="selected-catalog-name" style="color:#10b981;">Camera Inspect Mode</strong></span>
                 <button class="ui-btn" style="padding:2px 7px; font-size:10px;" onclick="setInspectMode()">🔭 Inspect Mode</button>
             </div>
@@ -641,7 +641,7 @@
                 <span id="spawn-mass-val">1.2x</span>
             </div>
             <div style="font-size:10.5px; color:#94a3b8;">
-                💡 <b>Click &amp; drag anywhere in 3D space</b> to launch the selected object into orbit, or click below to spawn immediately:
+                💡 <b>Click anywhere in 3D space</b> when an object is selected to launch it into orbit, or click below:
             </div>
             <button class="ui-btn btn-add-hero" style="width:100%;" onclick="quickSpawnSelected()">⚡ SPAWN IN ORBIT NOW</button>
         </div>
@@ -738,7 +738,7 @@
  * 30 CUSTOMIZATION PARAMETERS, CUSTOM SOLAR SYSTEM CREATOR & SYNTHESIZED AUDIO
  */
 
-// --- 1. BRAND NEW SYNTHESIZED SOUND ENGINE FOR EVERYTHING (WEB AUDIO API) ---
+// --- 1. SYNTHESIZED SOUND ENGINE (WEB AUDIO API) ---
 const SoundFX = {
     enabled: true,
     ctx: null,
@@ -863,7 +863,6 @@ const SoundFX = {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
 
-        // Sub-bass shockwave boom
         const sub = this.ctx.createOscillator();
         const subGain = this.ctx.createGain();
         sub.type = 'sawtooth';
@@ -874,7 +873,6 @@ const SoundFX = {
         sub.connect(subGain); subGain.connect(this.ctx.destination);
         sub.start(now); sub.stop(now + 1.16);
 
-        // White noise plasma roar
         const bufferSize = this.ctx.sampleRate * 0.9;
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -931,7 +929,6 @@ const SoundFX = {
 // --- 2. 100 REAL & EXOTIC SPACE OBJECTS CATALOG ---
 const SPACE_OBJECT_CATALOG = [];
 (function build100SpaceObjects() {
-    // 20 Stars
     const stars = [
         ['The Sun (G2V)', 'star', 'star', '#ffbe3b', '#ff7700', 3.8, 1200, 'Main-sequence yellow dwarf star.'],
         ['UY Scuti (Hypergiant)', 'star', 'star', '#ff4500', '#991b1b', 6.8, 2800, 'One of the largest known red hypergiant stars.'],
@@ -956,7 +953,6 @@ const SPACE_OBJECT_CATALOG = [];
     ];
     stars.forEach(s => SPACE_OBJECT_CATALOG.push({ name: s[0], cat: 'star', kind: s[1], tex: s[2], c1: s[3], c2: s[4], r: s[5], mass: s[6], desc: s[7] }));
 
-    // 25 Planets & Exoplanets
     const planets = [
         ['Earth (Ocean World)', 'planet', 'earth', '#1d5bbf', '#368a47', 0.85, 2.5, 'Living ocean world with night city lights & clouds.'],
         ['Mercury', 'planet', 'rock', '#9c958e', '#57534e', 0.45, 0.8, 'Cratered inner silicate world.'],
@@ -986,7 +982,6 @@ const SPACE_OBJECT_CATALOG = [];
     ];
     planets.forEach(p => SPACE_OBJECT_CATALOG.push({ name: p[0], cat: 'planet', kind: p[1], tex: p[2], c1: p[3], c2: p[4], r: p[5], mass: p[6], desc: p[7], rings: p[8] || null }));
 
-    // 15 Black Holes & Singularities
     const blackHoles = [
         ['Sagittarius A* (Milky Way Core)', 2.4, 4800, 'Supermassive 4.3-million solar mass black hole at our Galaxy center.'],
         ['TON 618 (Ultramassive BH)', 3.2, 6500, 'Colossal 66-billion solar mass quasar black hole.'],
@@ -1006,7 +1001,6 @@ const SPACE_OBJECT_CATALOG = [];
     ];
     blackHoles.forEach(bh => SPACE_OBJECT_CATALOG.push({ name: bh[0], cat: 'blackhole', kind: 'blackhole', tex: 'blackhole', c1: '#ff8c24', c2: '#93c5fd', r: bh[1], mass: bh[2], desc: bh[3] }));
 
-    // 20 Nebulae & Star Clusters
     const nebulae = [
         ['Orion Nebula (M42)', '#f43f5e', '#38bdf8', 6.5, 'Stellar nursery glowing with ionized hydrogen & oxygen.'],
         ['Pillars of Creation (M16)', '#f59e0b', '#10b981', 7.2, 'Towering columns of interstellar gas and dust in Eagle Nebula.'],
@@ -1031,7 +1025,6 @@ const SPACE_OBJECT_CATALOG = [];
     ];
     nebulae.forEach(n => SPACE_OBJECT_CATALOG.push({ name: n[0], cat: 'nebula', kind: 'nebula', tex: 'nebula', c1: n[1], c2: n[2], r: n[3], mass: 120, desc: n[4] }));
 
-    // 20 Moons, Comets, Asteroids & Cosmic Relics
     const smallObjs = [
         ['The Moon (Luna)', 'planet', 'rock', '#cbd5e1', '#64748b', 0.36, 0.25, 'Earth’s cratered natural satellite.'],
         ['Titan (Methane Moon)', 'planet', 'gas', '#f59e0b', '#b45309', 0.48, 0.45, 'Saturn’s hazy orange moon with liquid methane lakes.'],
@@ -1355,7 +1348,6 @@ const REAL_STAR_SYSTEMS = [
     }
 ];
 
-// Populate remaining 48 real systems cleanly
 const MORE_SYSTEMS = [
     ['3. Kepler-90 (8 Planets)', '2,545 ly', 'G0V Star', '#ffd966', 1350, [['Kepler-90 b', 'rock', '#a89f91', 0.72, 9, '0.07 AU', '1.3× Earth'], ['Kepler-90 i', 'lava', '#d9534f', 0.74, 14, '0.12 AU', '1.3× Earth'], ['Kepler-90 e', 'ice', '#4299e1', 1.05, 22, '0.42 AU', '2.7× Earth'], ['Kepler-90 h', 'gas', '#d99b52', 2.05, 38, '1.01 AU', '11.3× Earth']]],
     ['4. Proxima Centauri', '4.25 ly', 'M5.5Ve Flare Star', '#ff5233', 700, [['Proxima d', 'rock', '#9e8c7e', 0.52, 8.5, '0.029 AU', '0.81× Earth'], ['Proxima b', 'earth', '#2b6cb0', 0.78, 14.5, '0.049 AU', '1.03× Earth']]],
@@ -1402,14 +1394,12 @@ renderer.toneMappingExposure = CUSTOM_30_CONFIG.exposure;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(CUSTOM_30_CONFIG.bgTint);
 
-// Huge far clipping plane (15,000) so you can zoom out across the entire Milky Way Galaxy!
 const camera = new THREE.PerspectiveCamera(CUSTOM_30_CONFIG.fov, window.innerWidth / window.innerHeight, 0.1, 15000);
 
 const ambientLight = new THREE.AmbientLight(0x1e293b, CUSTOM_30_CONFIG.ambientLight);
 const hemiRimLight = new THREE.HemisphereLight(0x38bdf8, 0x090d16, CUSTOM_30_CONFIG.rimLight);
 scene.add(ambientLight, hemiRimLight);
 
-// Deep Background Starfield + Full 3D Spiral Milky Way Galaxy!
 let starfieldPoints = null;
 let milkyWayPoints = null;
 let milkyWayCoreSprite = null;
@@ -1417,7 +1407,6 @@ const galaxyGroup = new THREE.Group();
 scene.add(galaxyGroup);
 
 function buildMilkyWayAndStarfield() {
-    // 1. Background Universe Stars
     const bgGeo = new THREE.BufferGeometry();
     const bgCount = 6000;
     const bgPos = new Float32Array(bgCount * 3);
@@ -1438,7 +1427,6 @@ function buildMilkyWayAndStarfield() {
     starfieldPoints = new THREE.Points(bgGeo, new THREE.PointsMaterial({ size: 5.5, vertexColors: true, transparent: true, opacity: CUSTOM_30_CONFIG.starfieldBrightness }));
     scene.add(starfieldPoints);
 
-    // 2. Full 3D Milky Way Spiral Galaxy (4 major spiral arms + Galactic Bulge + Nebula Knots)
     const mwGeo = new THREE.BufferGeometry();
     const mwCount = 16000;
     const mwPos = new Float32Array(mwCount * 3);
@@ -1460,7 +1448,7 @@ function buildMilkyWayAndStarfield() {
         const ySpread = (Math.random() - 0.5) * (95 * Math.exp(-radius / 650) + 18);
 
         mwPos[i * 3] = Math.cos(angle) * radius;
-        mwPos[i * 3 + 1] = ySpread - 45; // Slightly below orbital plane so solar systems sit cleanly inside the Orion Arm!
+        mwPos[i * 3 + 1] = ySpread - 45;
         mwPos[i * 3 + 2] = Math.sin(angle) * radius;
 
         const t = Math.min(1, radius / 1300);
@@ -1480,7 +1468,6 @@ function buildMilkyWayAndStarfield() {
     }));
     galaxyGroup.add(milkyWayPoints);
 
-    // Glowing Sagittarius A* Galactic Core Bulge
     const coreTex = createNebulaSpriteTexture('#fde68a', '#f97316');
     milkyWayCoreSprite = new THREE.Sprite(new THREE.SpriteMaterial({
         map: coreTex,
@@ -1515,6 +1502,19 @@ let simSpeed = 1.0;
 let gravityScale = 1.0;
 let zoomSpeedMult = 2.6;
 const BASE_G = 1.45;
+
+// Camera Orbit & Zoom State
+const camOrbit = {
+    yaw: 0.45,
+    pitch: 0.42,
+    distance: 46,
+    targetDistance: 46,
+    targetPos: new THREE.Vector3(0, 0, 0),
+    isDragging: false,
+    dragMoved: false,
+    lastX: 0,
+    lastY: 0
+};
 
 function createGlowSprite(colorHex, scale) {
     const c = document.createElement('canvas'); c.width = 128; c.height = 128;
@@ -1585,7 +1585,6 @@ function createCelestialEntity(opts) {
         pointLight = new THREE.PointLight(opts.c1 || '#fff5e0', opts.lightIntensity || CUSTOM_30_CONFIG.starIntensity, 650, 0.3);
         group.add(pointLight);
     } else if (opts.kind === 'nebula') {
-        // Volumetric Multi-Layered Glowing Nebula Cloud!
         const nebTex = createNebulaSpriteTexture(opts.c1 || '#f43f5e', opts.c2 || '#38bdf8');
         mesh = new THREE.Mesh(
             new THREE.SphereGeometry(opts.radius * 0.35, 16, 16),
@@ -1709,7 +1708,6 @@ function triggerSupernovaAnimation(pos, colorHex, scale = 1.2) {
     const s = scale * CUSTOM_30_CONFIG.explosionScale;
     SoundFX.playSupernova(Math.min(1.8, s));
 
-    // 1. Expanding Plasma Particle Burst
     const count = 85;
     const geo = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 3);
@@ -1725,7 +1723,6 @@ function triggerSupernovaAnimation(pos, colorHex, scale = 1.2) {
     const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ color: colorHex, size: 0.9 * s, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending }));
     worldGroup.add(sparks);
 
-    // 2. Dual Shockwave Rings
     const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.4, 1.05, 48),
         new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
@@ -1733,7 +1730,6 @@ function triggerSupernovaAnimation(pos, colorHex, scale = 1.2) {
     ring.position.copy(pos);
     worldGroup.add(ring);
 
-    // 3. Blinding Core Flash Sphere
     const flashSphere = new THREE.Mesh(
         new THREE.SphereGeometry(0.8 * s, 24, 24),
         new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending })
@@ -1939,304 +1935,128 @@ function selectEntity(entity, resetCam = false) {
     document.getElementById('insp-desc').textContent = entity.data.desc;
     document.getElementById('stat-dist').textContent = entity.data.au;
     document.getElementById('stat-vel').textContent = (entity.vel.length() * 14.5).toFixed(1) + ' km/s';
-    document.getElementById('stat-mass').textContent = entity.data.mass;
-    document.getElementById('stat-rad').textContent = entity.data.radius + ' u';
+    document.getElementById('stat-radius').textContent = entity.data.realRadius || `${entity.mass.toFixed(1)} M`;
+    document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
 
-    // Show/hide Trigger Cataclysm button depending on object type
-    const cataclysmBtn = document.getElementById('btn-cataclysm');
-    if (cataclysmBtn) {
-        const isStarOrPlanet = entity.data.type !== 'Black Hole' && entity.data.type !== 'Supermassive Black Hole';
-        cataclysmBtn.style.display = isStarOrPlanet ? 'block' : 'none';
+    document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
+
+    const inspector = document.getElementById('inspector-panel');
+    if (inspector) {
+        inspector.classList.remove('hidden');
+        inspector.style.pointerEvents = 'auto';
     }
 
-    // Play UI selection sound
-    if (typeof playUISound === 'function') {
-        playUISound('select');
-    }
-
-    // Smooth camera focus transition
-    if (resetCam && typeof cameraState !== 'undefined') {
-        cameraState.targetZoom = Math.max(1.2, Math.min(8, 120 / (entity.data.radius || 10)));
+    if (resetCam && typeof focusCameraOn === 'function') {
+        focusCameraOn(entity);
     }
 }
 
-// ==========================================
-// 11. CATACLYSM EVENTS (SUPERNOVA & SPAGHETTIFICATION)
-// ==========================================
-const activeParticles = [];
-const shockwaves = [];
-
-function triggerCataclysm(entity = selectedBody) {
-    if (!entity || entity.isDestroyed) return;
-
-    // Check if near a Black Hole for Spaghettification / Accretion absorption
-    const nearestBH = findNearestBlackHole(entity);
-    if (nearestBH && nearestBH.dist < nearestBH.bh.data.radius * 18) {
-        startBlackHoleAbsorption(entity, nearestBH.bh);
-    } else {
-        startSupernovaExplosion(entity);
+function deselectEntity() {
+    selectedBody = null;
+    const inspector = document.getElementById('inspector-panel');
+    if (inspector) {
+        inspector.classList.add('hidden');
     }
 }
 
-function findNearestBlackHole(entity) {
-    if (typeof bodies === 'undefined') return null;
-    let closest = null;
-    let minDist = Infinity;
+function initGameControls() {
+    // Ensure overlays don't block clicks once game starts
+    const startOverlay = document.getElementById('start-screen') || document.getElementById('title-screen');
+    const startBtns = document.querySelectorAll('#start-btn, .start-game-btn, [data-action="start"]');
 
-    for (const b of bodies) {
-        if (b === entity || b.isDestroyed) continue;
-        if (b.data.type && b.data.type.includes('Black Hole')) {
-            const dx = b.x - entity.x;
-            const dy = b.y - entity.y;
-            const d = Math.hypot(dx, dy);
-            if (d < minDist) {
-                minDist = d;
-                closest = { bh: b, dist: d };
+    startBtns.forEach(btn => {
+        btn.style.pointerEvents = 'auto';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (startOverlay) {
+                startOverlay.style.display = 'none';
+                startOverlay.style.pointerEvents = 'none';
             }
-        }
-    }
-    return closest;
-}
-
-function startSupernovaExplosion(entity) {
-    entity.isDestroyed = true;
-    if (typeof playUISound === 'function') playUISound('supernova');
-
-    // Expanding relativistic shockwave ring
-    shockwaves.push({
-        x: entity.x,
-        y: entity.y,
-        radius: entity.data.radius * 0.5,
-        maxRadius: Math.max(450, entity.data.radius * 28),
-        speed: 9,
-        alpha: 1.0,
-        color: entity.data.color || '#ffaa44'
+            gameStarted = true;
+            isPaused = false;
+            if (typeof startSimulation === 'function') {
+                startSimulation();
+            }
+        });
     });
 
-    // Eject high-velocity nebula & plasma debris particles
-    const particleCount = 180;
-    for (let i = 0; i < particleCount; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1.5 + Math.random() * 11;
-        activeParticles.push({
-            x: entity.x,
-            y: entity.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            size: 1.5 + Math.random() * 4.5,
-            life: 1.0,
-            decay: 0.006 + Math.random() * 0.012,
-            color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#38bdf8' : (entity.data.color || '#f97316'))
+    // Pause / Play toggle
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) {
+        pauseBtn.addEventListener('click', () => {
+            isPaused = !isPaused;
+            pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
         });
     }
 
-    // Leave behind a compact remnant (Neutron Star or Stellar Black Hole)
-    const isMassive = (entity.data.radius || 10) >= 22;
-    entity.name = isMassive ? `${entity.name} (Stellar Black Hole)` : `${entity.name} (Pulsar Remnant)`;
-    entity.data.type = isMassive ? 'Black Hole' : 'Neutron Star';
-    entity.data.radius = isMassive ? 10 : 5;
-    entity.data.color = isMassive ? '#000000' : '#7dd3fc';
-    entity.data.temp = isMassive ? '0.00000006 K (Hawking)' : '1,200,000 K';
-    entity.data.desc = isMassive
-        ? 'Collapsed stellar core surrounded by a glowing relativistic accretion disk.'
-        : 'Ultra-dense rapidly spinning stellar remnant emitting twin X-ray beams.';
-    entity.isDestroyed = false;
+    // Time scale controls
+    const speedBtns = document.querySelectorAll('[data-speed]');
+    speedBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            timeScale = parseFloat(btn.getAttribute('data-speed')) || 1;
+            speedBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
 
-    if (selectedBody === entity) {
-        selectEntity(entity, false);
-    }
-}
-
-function startBlackHoleAbsorption(entity, blackHole) {
-    if (entity.isBeingAbsorbed) return;
-    entity.isBeingAbsorbed = true;
-    entity.absorber = blackHole;
-    if (typeof playUISound === 'function') playUISound('blackhole');
-
-    // Create tidal disruption stream particles spiraling inward
-    for (let i = 0; i < 120; i++) {
-        const angle = Math.atan2(entity.y - blackHole.y, entity.x - blackHole.x) + (Math.random() - 0.5) * 0.6;
-        const dist = Math.hypot(entity.x - blackHole.x, entity.y - blackHole.y);
-        activeParticles.push({
-            x: entity.x,
-            y: entity.y,
-            vx: -Math.sin(angle) * 4,
-            vy: Math.cos(angle) * 4,
-            targetBH: blackHole,
-            orbitDist: dist,
-            orbitAngle: angle,
-            size: 2 + Math.random() * 3,
-            life: 1.0,
-            decay: 0.008,
-            color: entity.data.color || '#fb923c'
+    // System switcher
+    const nextSysBtn = document.getElementById('btn-next-system');
+    if (nextSysBtn && Array.isArray(REAL_STAR_SYSTEMS)) {
+        nextSysBtn.addEventListener('click', () => {
+            currentSystemIndex = (currentSystemIndex + 1) % REAL_STAR_SYSTEMS.length;
+            if (typeof loadStarSystem === 'function') {
+                loadStarSystem(currentSystemIndex);
+            }
         });
     }
-}
 
-function updateAndRenderCataclysms(ctx) {
-    // 1. Render expanding shockwaves
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
-        const sw = shockwaves[i];
-        sw.radius += sw.speed;
-        sw.alpha -= 0.012;
-
-        if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
-            shockwaves.splice(i, 1);
-            continue;
-        }
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = sw.color;
-        ctx.globalAlpha = Math.max(0, sw.alpha);
-        ctx.lineWidth = 4 * sw.alpha;
-        ctx.shadowBlur = 25;
-        ctx.shadowColor = sw.color;
-        ctx.stroke();
-        ctx.restore();
-    }
-
-    // 2. Render explosion & accretion stream particles
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = activeParticles.length - 1; i >= 0; i--) {
-        const p = activeParticles[i];
-
-        if (p.targetBH) {
-            // Spiral inward into the black hole event horizon
-            p.orbitDist *= 0.965;
-            p.orbitAngle += 0.14;
-            p.x = p.targetBH.x + Math.cos(p.orbitAngle) * p.orbitDist;
-            p.y = p.targetBH.y + Math.sin(p.orbitAngle) * p.orbitDist;
-            if (p.orbitDist <= p.targetBH.data.radius) {
-                activeParticles.splice(i, 1);
-                continue;
-            }
-        } else {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vx *= 0.985;
-            p.vy *= 0.985;
-        }
-
-        p.life -= p.decay;
-        if (p.life <= 0) {
-            activeParticles.splice(i, 1);
-            continue;
-        }
-
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.restore();
-}
-
-// ==========================================
-// 12. WEB AUDIO PROCEDURAL SOUND ENGINE
-// ==========================================
-let audioCtx = null;
-let soundEnabled = true;
-
-function initAudio() {
-    if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+    // Close inspector button
+    const closeInspBtn = document.getElementById('btn-close-inspector');
+    if (closeInspBtn) {
+        closeInspBtn.addEventListener('click', deselectEntity);
     }
 }
 
-function playUISound(type) {
-    if (!soundEnabled) return;
-    initAudio();
-    if (!audioCtx) return;
-
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (type === 'select') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.start(now);
-        osc.stop(now + 0.09);
-    } else if (type === 'spawn') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.start(now);
-        osc.stop(now + 0.2);
-    } else if (type === 'supernova') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.exponentialRampToValueAtTime(28, now + 1.1);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-        osc.start(now);
-        osc.stop(now + 1.15);
-    } else if (type === 'blackhole') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.9);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-        osc.start(now);
-        osc.stop(now + 0.95);
+function updateHUD() {
+    if (!selectedBody) return;
+    const velEl = document.getElementById('stat-vel');
+    if (velEl && selectedBody.vel) {
+        velEl.textContent = (selectedBody.vel.length() * 14.5).toFixed(1) + ' km/s';
     }
 }
 
-// ==========================================
-// 13. MAIN SIMULATION LOOP & BOOTSTRAP
-// ==========================================
-let lastFrameTime = performance.now();
+function animate() {
+    requestAnimationFrame(animate);
 
-function mainLoop(now) {
-    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
-    lastFrameTime = now;
-
-    if (typeof updateSimulation === 'function') {
-        updateSimulation(dt);
-    }
-    if (typeof renderScene === 'function') {
-        renderScene();
-    }
-
-    const canvas = document.getElementById('space-canvas') || document.querySelector('canvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-            ctx.save();
-            if (typeof cameraState !== 'undefined') {
-                ctx.translate(canvas.width / 2, canvas.height / 2);
-                ctx.scale(cameraState.zoom || 1, cameraState.zoom || 1);
-                ctx.translate(-(cameraState.x || 0), -(cameraState.y || 0));
-            }
-            updateAndRenderCataclysms(ctx);
-            ctx.restore();
+    if (typeof isPaused !== 'undefined' && !isPaused) {
+        const dt = 0.016 * (typeof timeScale !== 'undefined' ? timeScale : 1);
+        if (typeof updatePhysics === 'function') {
+            updatePhysics(dt);
         }
+        updateHUD();
     }
 
-    requestAnimationFrame(mainLoop);
+    if (typeof controls !== 'undefined' && controls.update) {
+        controls.update();
+    }
+
+    if (typeof renderer !== 'undefined' && typeof scene !== 'undefined' && typeof camera !== 'undefined') {
+        renderer.render(scene, camera);
+    }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    if (typeof initSpaceEngine === 'function') {
-        initSpaceEngine();
+    initGameControls();
+    if (typeof initScene === 'function' && !window.sceneInitialized) {
+        initScene();
+        window.sceneInitialized = true;
     }
-    requestAnimationFrame(mainLoop);
+    animate();
 });
 </script>
 </body>
 </html>
+
+
