@@ -1937,8 +1937,7 @@ function selectEntity(entity, resetCam = false) {
     document.getElementById('stat-vel').textContent = (entity.vel.length() * 14.5).toFixed(1) + ' km/s';
     document.getElementById('stat-radius').textContent = entity.data.realRadius || `${entity.mass.toFixed(1)} M`;
     document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
-
-    document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
+        document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
 
     const inspector = document.getElementById('inspector-panel');
     if (inspector) {
@@ -1959,27 +1958,79 @@ function deselectEntity() {
     }
 }
 
-function initGameControls() {
-    // Ensure overlays don't block clicks once game starts
-    const startOverlay = document.getElementById('start-screen') || document.getElementById('title-screen');
-    const startBtns = document.querySelectorAll('#start-btn, .start-game-btn, [data-action="start"]');
+// Dismiss the welcome overlay and enable simulation interaction
+function dismissWelcomeOverlay() {
+    document.querySelectorAll('div, section').forEach(el => {
+        if (
+            el.innerText &&
+            el.innerText.includes('MILKY WAY GALAXY & UNIVERSE SANDBOX') &&
+            el.offsetHeight > 300
+        ) {
+            el.style.display = 'none';
+            el.style.pointerEvents = 'none';
+        }
+    });
 
+    const startOverlay = document.getElementById('start-screen') || document.getElementById('title-screen');
+    if (startOverlay) {
+        startOverlay.style.display = 'none';
+        startOverlay.style.pointerEvents = 'none';
+    }
+
+    gameStarted = true;
+    isPaused = false;
+    if (typeof startSimulation === 'function') {
+        startSimulation();
+    }
+}
+
+// Global fallback functions in case HTML elements use inline onclick attributes
+window.startGame = window.startExperience = window.launchMode = window.selectMode = function(mode) {
+    dismissWelcomeOverlay();
+    if (mode === 'galaxy' && typeof setMilkyWayView === 'function') setMilkyWayView();
+    if (mode === 'studio' && typeof openSystemBuilder === 'function') openSystemBuilder();
+};
+
+function initGameControls() {
+    // Standard start button selectors
+    const startBtns = document.querySelectorAll('#start-btn, .start-game-btn, [data-action="start"]');
     startBtns.forEach(btn => {
         btn.style.pointerEvents = 'auto';
         btn.style.cursor = 'pointer';
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (startOverlay) {
-                startOverlay.style.display = 'none';
-                startOverlay.style.pointerEvents = 'none';
-            }
-            gameStarted = true;
-            isPaused = false;
-            if (typeof startSimulation === 'function') {
-                startSimulation();
-            }
+            dismissWelcomeOverlay();
         });
+    });
+
+    // Match the exact welcome screen cards and buttons by visible text
+    const triggers = [
+        'EXPLORE STAR SYSTEMS',
+        'FULL MILKY WAY GALAXY',
+        'CUSTOM SYSTEM STUDIO',
+        'Open 100-Object Sandbox'
+    ];
+
+    document.querySelectorAll('div, button, a').forEach(el => {
+        const text = (el.textContent || '').trim();
+        if (triggers.some(t => text.startsWith(t)) && text.length < 260) {
+            el.style.cursor = 'pointer';
+            el.style.pointerEvents = 'auto';
+            el.style.position = 'relative';
+            el.style.zIndex = '9999';
+
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dismissWelcomeOverlay();
+
+                if (text.startsWith('FULL MILKY WAY GALAXY') && typeof setMilkyWayView === 'function') {
+                    setMilkyWayView();
+                } else if (text.startsWith('CUSTOM SYSTEM STUDIO') && typeof openSystemBuilder === 'function') {
+                    openSystemBuilder();
+                }
+            });
+        }
     });
 
     // Pause / Play toggle
@@ -2047,14 +2098,21 @@ function animate() {
     }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+// Initialize immediately if DOM is already loaded, otherwise wait for DOMContentLoaded
+function bootstrap() {
     initGameControls();
     if (typeof initScene === 'function' && !window.sceneInitialized) {
         initScene();
         window.sceneInitialized = true;
     }
     animate();
-});
+}
+
+if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootstrap);
+} else {
+    bootstrap();
+}
 </script>
 </body>
 </html>
