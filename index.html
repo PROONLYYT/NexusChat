@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>RIVALS 3D — Smart Arena Duel</title>
+  <title>APEX OVERDRIVE — 3D Shader Hypercar Game</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * {
@@ -16,11 +16,11 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: #0b0f19;
+      background: #05070e;
       font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      color: #fff;
+      color: #ffffff;
     }
-    #game-wrap {
+    #app {
       position: relative;
       width: 100vw;
       height: 100vh;
@@ -31,1613 +31,1727 @@
       height: 100%;
     }
 
-    /* Crosshair (Center Screen) */
-    #crosshair {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 24px;
-      height: 24px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 12;
-      transition: transform 0.08s ease;
-    }
-    #crosshair::before, #crosshair::after {
-      content: '';
-      position: absolute;
-      background: #00ffcc;
-      box-shadow: 0 0 6px rgba(0, 255, 204, 0.9);
-    }
-    #crosshair::before {
-      top: 11px; left: 2px; width: 20px; height: 2px;
-    }
-    #crosshair::after {
-      left: 11px; top: 2px; width: 2px; height: 20px;
-    }
-    #crosshair.hit {
-      transform: translate(-50%, -50%) scale(1.45) rotate(45deg);
-    }
-    #crosshair.hit::before, #crosshair.hit::after {
-      background: #ff3b5c;
-      box-shadow: 0 0 8px #ff3b5c;
-    }
-
-    /* Top Scoreboard HUD */
-    #top-hud {
+    /* Author Proof Watermark Badge */
+    #proof-badge {
       position: absolute;
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: rgba(13, 19, 33, 0.82);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 14px;
-      padding: 8px 20px;
-      z-index: 15;
-      pointer-events: none;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    }
-    .team-score {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 1.15rem;
-    }
-    .badge-you {
-      background: #2563eb;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      letter-spacing: 1px;
-    }
-    .badge-bot {
-      background: #e11d48;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      letter-spacing: 1px;
-    }
-    #round-info {
-      font-size: 0.85rem;
-      color: #94a3b8;
-      font-weight: 700;
-      padding: 0 8px;
-      border-left: 1px solid rgba(255,255,255,0.15);
-      border-right: 1px solid rgba(255,255,255,0.15);
-    }
-
-    /* Mode Switcher Pill (Top Right) */
-    #mode-switch {
-      position: absolute;
-      top: 12px;
-      right: 14px;
-      z-index: 25;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: #38bdf8;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-    }
-    #mode-switch:hover {
-      background: rgba(56, 189, 248, 0.2);
-    }
-
-    /* Simulated Player Chat Feed (Top Left) */
-    #chat-box {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      width: 240px;
-      max-height: 110px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      pointer-events: none;
-      z-index: 14;
+      background: rgba(10, 14, 26, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      padding: 5px 14px;
+      border-radius: 999px;
       font-size: 0.78rem;
-    }
-    .chat-msg {
-      background: rgba(10, 15, 28, 0.65);
-      padding: 4px 8px;
-      border-radius: 6px;
-      border-left: 3px solid #38bdf8;
-      animation: fadeIn 0.2s ease;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      z-index: 35;
+      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
     }
 
-    /* Bottom Status HUD (Health, Stamina, Weapons) */
-    #bottom-hud {
+    /* Speed Warp Vignette Overlay */
+    #warp-overlay {
       position: absolute;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      z-index: 15;
+      inset: 0;
       pointer-events: none;
+      background: radial-gradient(circle at center, transparent 52%, rgba(0, 240, 255, 0.25) 100%);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 8;
     }
-    .bars-row {
-      display: flex;
-      gap: 12px;
-      background: rgba(13, 19, 33, 0.82);
-      padding: 8px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.14);
-      backdrop-filter: blur(6px);
+
+    /* Brake Screen Vignette */
+    #brake-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 58%, rgba(255, 30, 86, 0.28) 100%);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 8;
     }
-    .bar-wrap {
-      width: 130px;
-    }
-    .bar-label {
+
+    /* Top Telemetry HUD */
+    #hud-top {
+      position: absolute;
+      top: 44px;
+      left: 16px;
+      right: 16px;
       display: flex;
       justify-content: space-between;
-      font-size: 0.72rem;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 15;
+      gap: 10px;
+    }
+    .panel {
+      background: rgba(10, 14, 26, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 242, 254, 0.35);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+    .label {
+      font-size: 0.68rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #7dd3fc;
       font-weight: 700;
-      margin-bottom: 3px;
-      color: #cbd5e1;
+    }
+    .big-num {
+      font-size: 1.65rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(90deg, #ffffff, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sub-text {
+      font-size: 0.8rem;
+      color: #f472b6;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Quick Action Bar (Cars, Shaders, Camera) */
+    #quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+      justify-content: flex-end;
+    }
+    .chip-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      color: #e9d5ff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .chip-btn:hover {
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+    .chip-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom Speedometer, Gear, RPM & Nitro Gauge */
+    #hud-bottom {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(10, 14, 26, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 10px 22px;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+    .speed-readout {
+      text-align: center;
+      min-width: 78px;
+    }
+    #mph-val {
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+    }
+    .gear-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 2px solid #38bdf8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #gear-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #38bdf8;
+    }
+    .nitro-box {
+      width: 155px;
     }
     .bar-bg {
       width: 100%;
       height: 8px;
-      background: rgba(255,255,255,0.12);
-      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
       overflow: hidden;
+      margin-top: 4px;
     }
-    #hp-fill {
+    #rpm-fill {
+      width: 20%;
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #facc15, #ef4444);
+      transition: width 0.06s linear;
+    }
+    #nitro-fill {
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #10b981, #34d399);
-      transition: width 0.15s ease;
-    }
-    #dash-fill {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
-      transition: width 0.1s linear;
+      background: linear-gradient(90deg, #06b6d4, #a855f7, #f43f5e);
+      transition: width 0.08s linear;
     }
 
-    /* Weapon Hotbar */
-    #weapon-bar {
-      display: flex;
-      gap: 8px;
-      pointer-events: auto;
-    }
-    .wep-slot {
-      background: rgba(15, 23, 42, 0.85);
-      border: 2px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 6px 12px;
+    /* Floating Drift / Near-Miss Banner */
+    #event-toast {
+      position: absolute;
+      top: 25%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #38bdf8;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 16;
       text-align: center;
-      cursor: pointer;
-      min-width: 78px;
-      transition: all 0.12s ease;
     }
-    .wep-slot.active {
-      border-color: #38bdf8;
-      background: rgba(30, 58, 138, 0.75);
-      transform: translateY(-3px);
-      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
-    }
-    .wep-key {
-      font-size: 0.65rem;
-      color: #94a3b8;
-      font-weight: 800;
-    }
-    .wep-name {
-      font-size: 0.8rem;
-      font-weight: 700;
+    #event-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -65%) scale(1);
     }
 
-    /* =========================================
-       CUSTOM MOBILE TOUCH UI (Hidden on Laptop)
-       ========================================= */
-    #mobile-ui {
+    /* Laptop Controls Hint */
+    #laptop-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      background: rgba(10, 14, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      line-height: 1.55;
+      pointer-events: none;
+      z-index: 14;
+    }
+    #laptop-controls b { color: #e2e8f0; }
+
+    /* Mobile Touch Controls */
+    #mobile-controls {
       display: none;
       position: absolute;
       inset: 0;
       pointer-events: none;
       z-index: 18;
     }
-    body.is-mobile #mobile-ui {
-      display: block;
-    }
-    body.is-mobile #bottom-hud {
-      bottom: 12px;
-      transform: translateX(-50%) scale(0.88);
+    body.mobile-mode #mobile-controls { display: block; }
+    body.mobile-mode #laptop-controls { display: none; }
+    body.mobile-mode #hud-bottom {
+      bottom: 118px;
+      transform: translateX(-50%) scale(0.84);
     }
 
-    /* Virtual Left Joystick */
-    #joy-zone {
+    .touch-pad {
       position: absolute;
-      bottom: 26px;
-      left: 24px;
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      pointer-events: auto;
+      bottom: 20px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #joy-knob {
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: rgba(56, 189, 248, 0.75);
-      border: 2px solid #fff;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-      transform: translate(0px, 0px);
-    }
-
-    /* Right Side Touch Look Area */
-    #look-zone {
-      position: absolute;
-      top: 60px;
-      right: 0;
-      width: 55%;
-      height: calc(100% - 60px);
+      gap: 10px;
       pointer-events: auto;
     }
+    #steer-pad { left: 16px; }
+    #pedal-pad { right: 16px; align-items: flex-end; }
 
-    /* Mobile Action Buttons */
-    .mob-btn {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(15, 23, 42, 0.72);
-      border: 2px solid rgba(255, 255, 255, 0.35);
+    .t-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid rgba(56, 189, 248, 0.55);
       color: #fff;
-      font-weight: 800;
+      font-size: 1.05rem;
+      font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      pointer-events: auto;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
     }
-    .mob-btn:active {
-      background: rgba(56, 189, 248, 0.55);
+    .t-btn:active, .t-btn.pressed {
+      background: rgba(56, 189, 248, 0.45);
       transform: scale(0.94);
     }
-    #mob-fire {
-      bottom: 42px;
-      right: 28px;
-      width: 78px;
-      height: 78px;
-      background: rgba(225, 29, 72, 0.72);
-      border-color: #fda4af;
-      font-size: 0.95rem;
+    #t-gas {
+      height: 80px;
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.25);
     }
-    #mob-jump {
-      bottom: 132px;
-      right: 34px;
-      width: 56px;
-      height: 56px;
-      font-size: 0.8rem;
-    }
-    #mob-slide {
-      bottom: 36px;
-      right: 120px;
-      width: 56px;
-      height: 56px;
+    #t-brake {
+      border-color: #f43f5e;
+      background: rgba(244, 63, 94, 0.25);
       font-size: 0.78rem;
     }
-    #mob-reload {
-      bottom: 106px;
-      right: 104px;
-      width: 48px;
-      height: 48px;
-      font-size: 0.72rem;
+    #t-nitro {
+      border-color: #c084fc;
+      background: rgba(192, 132, 252, 0.25);
+      font-size: 0.78rem;
+    }
+    #t-horn {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.22);
+      font-size: 1.1rem;
     }
 
-    /* Laptop Controls Hint Banner */
-    #laptop-hint {
-      position: absolute;
-      bottom: 14px;
-      right: 16px;
-      background: rgba(13, 19, 33, 0.75);
-      border: 1px solid rgba(255,255,255,0.12);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.74rem;
-      color: #94a3b8;
-      line-height: 1.5;
-      pointer-events: none;
-      z-index: 14;
-    }
-    body.is-mobile #laptop-hint {
-      display: none;
-    }
-    #laptop-hint b {
-      color: #e2e8f0;
-    }
-
-    /* Damage Flash & Banner */
-    #damage-vignette {
+    /* Garage / Start Overlay */
+    #garage-overlay {
       position: absolute;
       inset: 0;
-      pointer-events: none;
-      box-shadow: inset 0 0 70px rgba(225, 29, 72, 0);
-      transition: box-shadow 0.15s ease;
-      z-index: 11;
-    }
-    #center-banner {
-      position: absolute;
-      top: 32%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: 2px;
-      text-shadow: 0 4px 16px rgba(0,0,0,0.85);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      z-index: 20;
-      text-align: center;
-    }
-
-    /* Start / Pause Overlay */
-    #overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.86), rgba(6, 10, 19, 0.96));
+      background: radial-gradient(circle at center, rgba(14, 21, 42, 0.65) 0%, rgba(4, 6, 14, 0.92) 100%);
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
+      padding: 46px 16px 22px 16px;
       z-index: 30;
-      padding: 20px;
     }
-    #overlay.hidden {
-      display: none;
-    }
-    .menu-card {
-      background: rgba(17, 24, 39, 0.94);
-      border: 2px solid #38bdf8;
-      border-radius: 20px;
-      padding: 28px;
-      max-width: 460px;
-      width: 100%;
+    #garage-overlay.hidden { display: none; }
+
+    .garage-header {
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
     }
-    .menu-card h1 {
-      margin: 0 0 8px 0;
-      font-size: 2rem;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
+    .garage-header h1 {
+      margin: 0;
+      font-size: 2.1rem;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #38bdf8, #c084fc, #fb7185);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .menu-card p {
+    .garage-header p {
+      margin: 5px 0 0 0;
       color: #cbd5e1;
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin-bottom: 18px;
+      font-size: 0.9rem;
     }
-    .device-select {
-      display: flex;
+
+    .garage-bottom {
+      background: rgba(12, 18, 34, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 22px;
+      padding: 18px 22px;
+      max-width: 560px;
+      width: 100%;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+    .car-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
-    .dev-btn {
-      flex: 1;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(30, 41, 59, 0.8);
+    .car-card {
+      background: rgba(30, 41, 59, 0.7);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .car-card.active {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.35);
+      transform: translateY(-2px);
+    }
+    .car-card .c-name {
+      font-weight: 800;
+      font-size: 0.85rem;
       color: #fff;
+    }
+    .car-card .c-spec {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    .shader-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sh-pill {
+      flex: 1;
+      min-width: 105px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
+      text-align: center;
     }
-    .dev-btn.selected {
-      border-color: #38bdf8;
-      background: rgba(2, 132, 199, 0.35);
+    .sh-pill.active {
+      border-color: #c084fc;
+      color: #fff;
+      background: rgba(126, 34, 206, 0.4);
     }
-    #start-btn {
+
+    #drive-btn {
       width: 100%;
       padding: 14px;
       border: none;
-      border-radius: 12px;
-      background: linear-gradient(90deg, #2563eb, #06b6d4);
+      border-radius: 14px;
+      background: linear-gradient(90deg, #0284c7, #7c3aed, #e11d48);
       color: #fff;
-      font-size: 1.1rem;
-      font-weight: 800;
-      letter-spacing: 1px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5);
+      box-shadow: 0 8px 25px rgba(124, 58, 237, 0.55);
     }
-    #start-btn:hover {
-      filter: brightness(1.1);
-    }
+    #drive-btn:hover { filter: brightness(1.1); }
   </style>
 </head>
 <body>
-  <div id="game-wrap">
-    <div id="crosshair"></div>
-    <div id="damage-vignette"></div>
-    <div id="center-banner">ROUND 1</div>
+  <div id="app">
+    <!-- Author Proof Badge -->
+    <div id="proof-badge">Done by RyanMathew (proof)</div>
 
-    <!-- Top Score HUD -->
-    <div id="top-hud">
-      <div class="team-score">
-        <span class="badge-you">YOU</span>
-        <span id="you-wins">0</span>
+    <div id="warp-overlay"></div>
+    <div id="brake-overlay"></div>
+    <div id="event-toast">DRIFT +500!</div>
+
+    <!-- Top Telemetry & Live Customizers -->
+    <div id="hud-top">
+      <div class="panel">
+        <div class="label">OVERDRIVE SCORE</div>
+        <div class="big-num" id="score-val">0</div>
+        <div class="sub-text" id="combo-val">1.0x FLOW</div>
       </div>
-      <div id="round-info">FIRST TO 5 • 1v1 DUEL</div>
-      <div class="team-score">
-        <span id="bot-wins">0</span>
-        <span class="badge-bot" id="bot-name-badge">ProBlox_AI</span>
-      </div>
-    </div>
 
-    <!-- Toggle Mobile/Laptop UI anytime -->
-    <button id="mode-switch">UI: AUTO</button>
-
-    <!-- Live Player Chat Simulation -->
-    <div id="chat-box"></div>
-
-    <!-- Bottom Health, Dash & Weapon Slots -->
-    <div id="bottom-hud">
-      <div class="bars-row">
-        <div class="bar-wrap">
-          <div class="bar-label"><span>HEALTH</span><span id="hp-text">100</span></div>
-          <div class="bar-bg"><div id="hp-fill"></div></div>
-        </div>
-        <div class="bar-wrap">
-          <div class="bar-label"><span>SLIDE / DASH</span><span id="ammo-text">30 / 30</span></div>
-          <div class="bar-bg"><div id="dash-fill"></div></div>
-        </div>
-      </div>
-      <div id="weapon-bar">
-        <div class="wep-slot active" data-wep="0">
-          <div class="wep-key">[1] PRIMARY</div>
-          <div class="wep-name">Pulse AR</div>
-        </div>
-        <div class="wep-slot" data-wep="1">
-          <div class="wep-key">[2] SNIPER</div>
-          <div class="wep-name">Rail Scout</div>
-        </div>
-        <div class="wep-slot" data-wep="2">
-          <div class="wep-key">[3] MELEE</div>
-          <div class="wep-name">Cyber Blade</div>
-        </div>
+      <div id="quick-actions">
+        <button class="chip-btn" id="btn-swap-car">🏎️ CAR: VALKYRIE</button>
+        <button class="chip-btn" id="btn-swap-shader">✨ SHADER: HOLO-CHROME</button>
+        <button class="chip-btn" id="btn-swap-cam">🎥 CAM: CHASE</button>
+        <button class="chip-btn" id="btn-toggle-ui">📱 UI: AUTO</button>
       </div>
     </div>
 
-    <!-- Laptop Keyboard Controls Guide -->
-    <div id="laptop-hint">
-      <b>WASD</b> Move • <b>SPACE</b> Jump • <b>SHIFT</b> Slide Dash<br>
-      <b>CLICK / DRAG</b> Aim &amp; Fire • <b>1-3</b> Weapons • <b>R</b> Reload
-    </div>
-
-    <!-- Custom Mobile Touch Controls -->
-    <div id="mobile-ui">
-      <div id="look-zone"></div>
-      <div id="joy-zone"><div id="joy-knob"></div></div>
-      <button class="mob-btn" id="mob-fire">FIRE</button>
-      <button class="mob-btn" id="mob-jump">JUMP</button>
-      <button class="mob-btn" id="mob-slide">SLIDE</button>
-      <button class="mob-btn" id="mob-reload">R</button>
-    </div>
-
-    <!-- Start Menu Overlay -->
-    <div id="overlay">
-      <div class="menu-card">
-        <h1>RIVALS 3D ARENA</h1>
-        <p id="menu-subtitle">
-          Fast-paced 1v1 tactical arena duel with procedural PBR textures, slide movement, and adaptive smart AI players that strafe, bunny-hop, and take cover.
-        </p>
-        <div class="device-select">
-          <button class="dev-btn selected" id="pick-laptop">💻 Laptop / PC UI</button>
-          <button class="dev-btn" id="pick-mobile">📱 Mobile Touch UI</button>
+    <!-- Bottom Speedometer, Gear, RPM & Nitro -->
+    <div id="hud-bottom">
+      <div class="speed-readout">
+        <div id="mph-val">0</div>
+        <div class="label">MPH</div>
+      </div>
+      <div class="gear-badge">
+        <div id="gear-val">1</div>
+        <div class="label" style="font-size:0.55rem;">GEAR</div>
+      </div>
+      <div class="nitro-box">
+        <div style="display:flex; justify-content:space-between;">
+          <span class="label">RPM</span>
+          <span class="label" id="car-class-tag">HYPER-GT</span>
         </div>
-        <button id="start-btn">ENTER ARENA ⚔️</button>
+        <div class="bar-bg"><div id="rpm-fill"></div></div>
+        <div style="display:flex; justify-content:space-between; margin-top:5px;">
+          <span class="label">PLASMA NITRO</span>
+        </div>
+        <div class="bar-bg"><div id="nitro-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Laptop Controls Guide -->
+    <div id="laptop-controls">
+      <b>W / UP</b> Gas • <b>S / DOWN</b> Brake • <b>A / D</b> Steer • <b>H</b> Horn 📯<br>
+      <b>SPACE</b> Drift • <b>SHIFT</b> Nitro • <b>1-3</b> Cars • <b>V</b> Shader • <b>C</b> Cam (Chase/Cockpit)
+    </div>
+
+    <!-- Mobile Touch UI -->
+    <div id="mobile-controls">
+      <div class="touch-pad" id="steer-pad">
+        <button class="t-btn" id="t-left">◀</button>
+        <button class="t-btn" id="t-right">▶</button>
+        <button class="t-btn" id="t-horn">📯</button>
+      </div>
+      <div class="touch-pad" id="pedal-pad">
+        <button class="t-btn" id="t-brake">BRAKE</button>
+        <button class="t-btn" id="t-drift">DRIFT</button>
+        <button class="t-btn" id="t-nitro">NITRO</button>
+        <button class="t-btn" id="t-gas">GAS</button>
+      </div>
+    </div>
+
+    <!-- Live 3D Showroom Garage Overlay -->
+    <div id="garage-overlay">
+      <div class="garage-header">
+        <h1>APEX OVERDRIVE 3D</h1>
+        <p>GLSL Shaders • Carbon &amp; Tire Textures • Active Aero &amp; Cockpit • Dual-Tone Horn</p>
+      </div>
+
+      <div class="garage-bottom">
+        <div class="label" style="margin-bottom:8px;">1. SELECT HYPERCAR DESIGN</div>
+        <div class="car-cards">
+          <div class="car-card active" data-car="0">
+            <div class="c-name">Valkyrie GT</div>
+            <div class="c-spec">Active Airbrake • Quad Jet</div>
+          </div>
+          <div class="car-card" data-car="1">
+            <div class="c-name">Cyber Interceptor</div>
+            <div class="c-spec">Twin Turbine • Heavy</div>
+          </div>
+          <div class="car-card" data-car="2">
+            <div class="c-name">Apex Formula-0</div>
+            <div class="c-spec">Open-Wheel • DRS Wing</div>
+          </div>
+        </div>
+
+        <div class="label" style="margin-bottom:8px;">2. SELECT CUSTOM GLSL BODY SHADER</div>
+        <div class="shader-row">
+          <button class="sh-pill active" data-shader="0">Holo-Chrome</button>
+          <button class="sh-pill" data-shader="1">Cyber Neon Rim</button>
+          <button class="sh-pill" data-shader="2">Solar Magma</button>
+          <button class="sh-pill" data-shader="3">Stealth Carbon</button>
+        </div>
+
+        <button id="drive-btn">IGNITE ENGINE 🔥</button>
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================
-    // 1. HIGH-DETAIL PROCEDURAL TEXTURES & BUMP MAPS
-    // =========================================================
-    function buildRichTextures() {
-      // A. Arena Tactical Concrete Tile + Bump Map
-      const tileC = document.createElement('canvas');
-      tileC.width = 512; tileC.height = 512;
-      const tCtx = tileC.getContext('2d');
+    // =============================================================
+    // 1. PROCEDURAL HIGH-RES TEXTURES (Carbon Fiber, Tire Tread, Rim)
+    // =============================================================
+    function createCarTextures() {
+      // A. Woven Carbon Fiber Texture + Bump Map
+      const cfCanvas = document.createElement('canvas');
+      cfCanvas.width = 64;
+      cfCanvas.height = 64;
+      const cfCtx = cfCanvas.getContext('2d');
+      cfCtx.fillStyle = '#0f131a';
+      cfCtx.fillRect(0, 0, 64, 64);
 
-      const bumpC = document.createElement('canvas');
-      bumpC.width = 512; bumpC.height = 512;
-      const bCtx = bumpC.getContext('2d');
-
-      // Base slate concrete
-      tCtx.fillStyle = '#2b3344';
-      tCtx.fillRect(0, 0, 512, 512);
-      bCtx.fillStyle = '#808080';
-      bCtx.fillRect(0, 0, 512, 512);
-
-      // Subtle concrete speckle noise
-      for (let i = 0; i < 6500; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 512;
-        const shade = Math.floor(35 + Math.random() * 35);
-        tCtx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 20})`;
-        tCtx.fillRect(x, y, 2, 2);
-
-        const bVal = Math.floor(105 + Math.random() * 50);
-        bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
-        bCtx.fillRect(x, y, 2, 2);
-      }
-
-      // Grid bevels & neon trim lines
-      tCtx.strokeStyle = '#181e29';
-      tCtx.lineWidth = 6;
-      tCtx.strokeRect(3, 3, 506, 506);
-      tCtx.strokeRect(256, 0, 2, 512);
-      tCtx.strokeRect(0, 256, 512, 2);
-
-      // Diagonal hazard corner accent
-      tCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-      tCtx.fillRect(16, 16, 64, 8);
-      tCtx.fillRect(16, 16, 8, 64);
-
-      bCtx.strokeStyle = '#222222';
-      bCtx.lineWidth = 6;
-      bCtx.strokeRect(3, 3, 506, 506);
-      bCtx.strokeRect(256, 0, 2, 512);
-      bCtx.strokeRect(0, 256, 512, 2);
-
-      const floorMap = new THREE.CanvasTexture(tileC);
-      floorMap.wrapS = floorMap.wrapT = THREE.RepeatWrapping;
-      floorMap.repeat.set(14, 14);
-
-      const floorBump = new THREE.CanvasTexture(bumpC);
-      floorBump.wrapS = floorBump.wrapT = THREE.RepeatWrapping;
-      floorBump.repeat.set(14, 14);
-
-      // B. Reinforced Wooden Crate Texture (for Arena Cover)
-      const woodC = document.createElement('canvas');
-      woodC.width = 256; woodC.height = 256;
-      const wCtx = woodC.getContext('2d');
-      wCtx.fillStyle = '#8b5a2b';
-      wCtx.fillRect(0, 0, 256, 256);
-
-      // Horizontal wood planks & grain
-      for (let y = 0; y < 256; y += 32) {
-        wCtx.fillStyle = y % 64 === 0 ? '#7c4d23' : '#966332';
-        wCtx.fillRect(0, y, 256, 30);
-        wCtx.fillStyle = '#4a2c11';
-        wCtx.fillRect(0, y + 30, 256, 2);
-      }
-      for (let i = 0; i < 900; i++) {
-        wCtx.fillStyle = 'rgba(45, 25, 10, 0.18)';
-        wCtx.fillRect(Math.random() * 256, Math.random() * 256, 18, 1);
-      }
-      // Heavy outer frame & diagonal brace
-      wCtx.strokeStyle = '#5c3818';
-      wCtx.lineWidth = 18;
-      wCtx.strokeRect(9, 9, 238, 238);
-      wCtx.beginPath();
-      wCtx.moveTo(16, 16);
-      wCtx.lineTo(240, 240);
-      wCtx.stroke();
-
-      // Metal corner bolts
-      wCtx.fillStyle = '#94a3b8';
-      [[14,14],[234,14],[14,234],[234,234]].forEach(([bx, by]) => {
-        wCtx.fillRect(bx, by, 8, 8);
-      });
-      const crateMap = new THREE.CanvasTexture(woodC);
-
-      // C. Brick / Stone Bunker Wall Texture
-      const wallC = document.createElement('canvas');
-      wallC.width = 256; wallC.height = 256;
-      const wlCtx = wallC.getContext('2d');
-      wlCtx.fillStyle = '#334155';
-      wlCtx.fillRect(0, 0, 256, 256);
-      for (let row = 0; row < 8; row++) {
-        const y = row * 32;
-        const offset = (row % 2) * 32;
-        for (let col = -1; col < 5; col++) {
-          const x = col * 64 + offset;
-          const v = 58 + Math.floor(Math.random() * 22);
-          wlCtx.fillStyle = `rgb(${v}, ${v + 12}, ${v + 28})`;
-          wlCtx.fillRect(x + 2, y + 2, 60, 28);
+      for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+          const offset = (y / 8) % 2 === 0 ? 0 : 4;
+          cfCtx.fillStyle = '#1e2533';
+          cfCtx.fillRect((x + offset) % 64, y, 4, 4);
+          cfCtx.fillStyle = '#2b3548';
+          cfCtx.fillRect((x + offset + 4) % 64, y + 4, 4, 4);
         }
       }
-      const wallMap = new THREE.CanvasTexture(wallC);
-      wallMap.wrapS = wallMap.wrapT = THREE.RepeatWrapping;
-      wallMap.repeat.set(3, 1);
+      const carbonTex = new THREE.CanvasTexture(cfCanvas);
+      carbonTex.wrapS = carbonTex.wrapT = THREE.RepeatWrapping;
+      carbonTex.repeat.set(8, 8);
 
-      // D. Roblox-Style Avatar Face Texture
-      const faceC = document.createElement('canvas');
-      faceC.width = 128; faceC.height = 128;
-      const fCtx = faceC.getContext('2d');
-      fCtx.fillStyle = '#facc15'; // Classic Roblox yellow head
-      fCtx.fillRect(0, 0, 128, 128);
-      // Determined eyes
-      fCtx.fillStyle = '#0f172a';
-      fCtx.beginPath();
-      fCtx.arc(44, 52, 7, 0, Math.PI * 2);
-      fCtx.arc(84, 52, 7, 0, Math.PI * 2);
-      fCtx.fill();
-      // Eyebrows
-      fCtx.lineWidth = 4;
-      fCtx.strokeStyle = '#0f172a';
-      fCtx.beginPath();
-      fCtx.moveTo(32, 38); fCtx.lineTo(54, 43);
-      fCtx.moveTo(96, 38); fCtx.lineTo(74, 43);
-      fCtx.stroke();
-      // Confident smirk
-      fCtx.beginPath();
-      fCtx.arc(64, 72, 18, 0.15 * Math.PI, 0.85 * Math.PI);
-      fCtx.stroke();
-      const faceMap = new THREE.CanvasTexture(faceC);
+      // B. Racing Tire Tread Texture + Bump Map
+      const tireCanvas = document.createElement('canvas');
+      tireCanvas.width = 128;
+      tireCanvas.height = 128;
+      const tCtx = tireCanvas.getContext('2d');
+      tCtx.fillStyle = '#12141a';
+      tCtx.fillRect(0, 0, 128, 128);
 
-      return { floorMap, floorBump, crateMap, wallMap, faceMap };
+      tCtx.strokeStyle = '#050608';
+      tCtx.lineWidth = 4;
+      for (let y = 0; y < 128; y += 16) {
+        tCtx.beginPath();
+        tCtx.moveTo(0, y);
+        tCtx.lineTo(64, y + 8);
+        tCtx.lineTo(128, y);
+        tCtx.stroke();
+      }
+      const tireTex = new THREE.CanvasTexture(tireCanvas);
+      tireTex.wrapS = tireTex.wrapT = THREE.RepeatWrapping;
+      tireTex.repeat.set(2, 6);
+
+      // C. Brushed Metallic Brake Rotor Disc Texture
+      const discCanvas = document.createElement('canvas');
+      discCanvas.width = 128;
+      discCanvas.height = 128;
+      const dCtx = discCanvas.getContext('2d');
+      dCtx.fillStyle = '#64748b';
+      dCtx.fillRect(0, 0, 128, 128);
+      dCtx.strokeStyle = '#94a3b8';
+      dCtx.lineWidth = 2;
+      for (let r = 20; r < 60; r += 6) {
+        dCtx.beginPath();
+        dCtx.arc(64, 64, r, 0, Math.PI * 2);
+        dCtx.stroke();
+      }
+      // Drilled cooling holes
+      dCtx.fillStyle = '#0f172a';
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+        dCtx.beginPath();
+        dCtx.arc(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42, 3, 0, Math.PI * 2);
+        dCtx.fill();
+      }
+      const rotorTex = new THREE.CanvasTexture(discCanvas);
+
+      return { carbonTex, tireTex, rotorTex };
     }
 
-    // =========================================================
-    // 2. SOUND EFFECTS SYNTHESIZER (Web Audio)
-    // =========================================================
-    const SFX = {
-      ctx: null,
-      init() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      },
-      tone(freq, type, dur, vol = 0.1, slideTo = null) {
-        if (!this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + dur);
-        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + dur);
-      },
-      shootAR() { this.tone(420, 'sawtooth', 0.09, 0.09, 110); },
-      shootSniper() { this.tone(780, 'square', 0.25, 0.15, 90); },
-      swingBlade() { this.tone(300, 'sine', 0.14, 0.12, 650); },
-      hitMarker() { this.tone(1150, 'triangle', 0.07, 0.14); },
-      dash() { this.tone(220, 'sine', 0.18, 0.1, 480); }
-    };
+    let carTextures;
 
-    // =========================================================
-    // 3. WEAPON DEFINITIONS
-    // =========================================================
-    const WEAPONS = [
-      { name: 'Pulse AR', damage: 18, cooldown: 0.14, maxAmmo: 30, range: 65, color: 0x38bdf8, speedMult: 1.0 },
-      { name: 'Rail Scout', damage: 65, cooldown: 0.95, maxAmmo: 5, range: 95, color: 0xf43f5e, speedMult: 0.92 },
-      { name: 'Cyber Blade', damage: 45, cooldown: 0.35, maxAmmo: Infinity, range: 4.2, color: 0x10b981, speedMult: 1.22 }
+    // =============================================================
+    // 2. CUSTOM GLSL SHADERS (Car Paint + Animated Cyber Highway)
+    // =============================================================
+    const SHADER_PRESETS = [
+      {
+        name: 'Holo-Chrome',
+        c1: new THREE.Color(0x0ea5e9),
+        c2: new THREE.Color(0xd946ef),
+        rim: new THREE.Color(0x38bdf8),
+        iridescence: 1.0,
+        pulse: 0.0
+      },
+      {
+        name: 'Cyber Neon Rim',
+        c1: new THREE.Color(0x090d16),
+        c2: new THREE.Color(0x1e1b4b),
+        rim: new THREE.Color(0x00ffcc),
+        iridescence: 0.25,
+        pulse: 1.0
+      },
+      {
+        name: 'Solar Magma',
+        c1: new THREE.Color(0xdc2626),
+        c2: new THREE.Color(0xf59e0b),
+        rim: new THREE.Color(0xfef08a),
+        iridescence: 0.7,
+        pulse: 0.8
+      },
+      {
+        name: 'Stealth Carbon',
+        c1: new THREE.Color(0x111827),
+        c2: new THREE.Color(0x374151),
+        rim: new THREE.Color(0xf43f5e),
+        iridescence: 0.15,
+        pulse: 0.3
+      }
     ];
 
-    // =========================================================
-    // 4. SCENE, ARENA & BLOCKY CHARACTER BUILDERS
-    // =========================================================
-    let scene, camera, renderer, textures;
-    let colliders = []; // AABB boxes for walls & crates
-    let tracers = [];
-    let botPlayer, viewModelGroup;
-
-    // Player Physics & Combat State
-    const player = {
-      pos: new THREE.Vector3(0, 0, 22),
-      vel: new THREE.Vector3(0, 0, 0),
-      yaw: 0,
-      pitch: 0,
-      hp: 100,
-      maxHp: 100,
-      grounded: true,
-      slideEnergy: 100,
-      isSliding: false,
-      slideTimer: 0,
-      weaponIdx: 0,
-      ammo: [30, 5, Infinity],
-      fireTimer: 0,
-      reloading: false,
-      wins: 0
+    const carShaderUniforms = {
+      uTime: { value: 0 },
+      uColorA: { value: SHADER_PRESETS[0].c1.clone() },
+      uColorB: { value: SHADER_PRESETS[0].c2.clone() },
+      uRimColor: { value: SHADER_PRESETS[0].rim.clone() },
+      uIridescence: { value: 1.0 },
+      uPulse: { value: 0.0 }
     };
 
-    // Smart AI Opponent State
-    const BOT_NAMES = ['itz_KairoRBX', 'VexDuelist', 'BloxSnipz', 'NovaStrafe'];
-    const bot = {
-      name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)],
-      pos: new THREE.Vector3(0, 0, -22),
-      vel: new THREE.Vector3(0, 0, 0),
-      yaw: Math.PI,
-      hp: 100,
-      maxHp: 100,
-      grounded: true,
-      strafeDir: 1,
-      decisionTimer: 0,
-      fireTimer: 0,
-      jumpTimer: 1.5,
-      slideCooldown: 0,
-      state: 'ENGAGE', // ENGAGE, FLANK, RETREAT_COVER
-      weaponIdx: 0,
-      wins: 0
+    const customCarPaintMaterial = new THREE.ShaderMaterial({
+      uniforms: carShaderUniforms,
+      vertexShader: `
+        varying vec3 vNormalWorld;
+        varying vec3 vViewDir;
+        varying vec3 vLocalPos;
+
+        void main() {
+          vLocalPos = position;
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - worldPos.xyz);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        uniform vec3 uRimColor;
+        uniform float uIridescence;
+        uniform float uPulse;
+
+        varying vec3 vNormalWorld;
+        varying vec3 vViewDir;
+        varying vec3 vLocalPos;
+
+        void main() {
+          vec3 N = normalize(vNormalWorld);
+          vec3 V = normalize(vViewDir);
+
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5);
+          float shift = clamp(fresnel * 1.3 + sin(vLocalPos.z * 2.5 + vLocalPos.x * 2.0 + uTime * 1.4) * 0.25 * uIridescence, 0.0, 1.0);
+          vec3 basePaint = mix(uColorA, uColorB, shift);
+
+          vec3 lightDir = normalize(vec3(0.4, 0.9, 0.5));
+          vec3 H = normalize(lightDir + V);
+          float spec = pow(max(dot(N, H), 0.0), 56.0);
+
+          float scan = sin(vLocalPos.z * 8.0 - uTime * 7.0) * 0.5 + 0.5;
+          float energyBand = smoothstep(0.88, 1.0, scan) * uPulse * 0.45;
+
+          vec3 finalCol = basePaint + (uRimColor * fresnel * 1.15) + vec3(1.0) * spec * 0.8 + (uRimColor * energyBand);
+          gl_FragColor = vec4(finalCol, 1.0);
+        }
+      `
+    });
+
+    const roadUniforms = {
+      uTime: { value: 0 },
+      uSpeedOffset: { value: 0 },
+      uNitroGlow: { value: 0 },
+      uBrakeGlow: { value: 0 }
     };
 
-    let isRunning = false;
-    let roundActive = false;
-    let isMobileMode = ('ontouchstart' in window) || window.innerWidth < 820;
+    const customRoadMaterial = new THREE.ShaderMaterial({
+      uniforms: roadUniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uSpeedOffset;
+        uniform float uNitroGlow;
+        uniform float uBrakeGlow;
+        varying vec2 vUv;
 
-    // Input States
-    const keys = {};
-    const joyVec = { x: 0, y: 0 };
-    let mobileFiring = false;
+        void main() {
+          float x = vUv.x * 2.0 - 1.0;
+          float zScroll = fract(vUv.y * 28.0 - uSpeedOffset);
 
-    function addChatMessage(sender, text, isBot = false) {
-      const box = document.getElementById('chat-box');
-      const div = document.createElement('div');
-      div.className = 'chat-msg';
-      div.style.borderLeftColor = isBot ? '#f43f5e' : '#38bdf8';
-      div.innerHTML = `<strong style="color:${isBot ? '#fda4af' : '#7dd3fc'}">${sender}:</strong> ${text}`;
-      box.appendChild(div);
-      if (box.children.length > 4) box.removeChild(box.firstChild);
+          float grain = fract(sin(dot(floor(vec2(vUv.x * 320.0, (vUv.y * 28.0 - uSpeedOffset) * 200.0)), vec2(12.9898, 78.233))) * 43758.5453);
+          vec3 col = vec3(0.05, 0.07, 0.12) + grain * 0.028;
+
+          float dash = step(0.45, zScroll);
+          float lane1 = smoothstep(0.018, 0.004, abs(abs(x) - 0.33)) * dash;
+          float centerLine = smoothstep(0.022, 0.005, abs(x)) * dash;
+          float edgeRail = smoothstep(0.045, 0.01, abs(abs(x) - 0.92));
+
+          vec3 laneColor = mix(vec3(0.1, 0.75, 1.0), vec3(0.95, 0.25, 0.65), uNitroGlow);
+          laneColor = mix(laneColor, vec3(1.0, 0.15, 0.25), uBrakeGlow * 0.7);
+          vec3 edgeColor = mix(vec3(0.65, 0.2, 1.0), vec3(0.0, 1.0, 0.85), sin(uTime * 3.0) * 0.5 + 0.5);
+
+          col += laneColor * (lane1 * 0.75 + centerLine * 0.95);
+          col += edgeColor * edgeRail * 1.4;
+          col += vec3(0.08, 0.14, 0.25) * (1.0 - abs(x)) * 0.4;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    // =============================================================
+    // 3. AUDIO ENGINE (Engine Synth + Dual-Tone Hypercar Horn + Tire Screech)
+    // =============================================================
+    const SoundFX = {
+      ctx: null,
+      engineOsc: null,
+      engineGain: null,
+      hornActive: false,
+      hornOsc1: null,
+      hornOsc2: null,
+      hornGain: null,
+
+      init() {
+        if (this.ctx) return;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Engine Synth
+        this.engineOsc = this.ctx.createOscillator();
+        this.engineGain = this.ctx.createGain();
+        this.engineOsc.type = 'sawtooth';
+        this.engineOsc.frequency.value = 55;
+        this.engineGain.gain.value = 0.03;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 280;
+
+        this.engineOsc.connect(filter);
+        filter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+        this.engineOsc.start();
+      },
+
+      startHorn() {
+        this.init();
+        if (this.hornActive || !this.ctx) return;
+        this.hornActive = true;
+
+        // Realistic Dual-Tone Fiamm-style Supercar Horn (410Hz + 515Hz)
+        this.hornOsc1 = this.ctx.createOscillator();
+        this.hornOsc2 = this.ctx.createOscillator();
+        this.hornGain = this.ctx.createGain();
+
+        this.hornOsc1.type = 'sawtooth';
+        this.hornOsc2.type = 'square';
+        this.hornOsc1.frequency.value = 410;
+        this.hornOsc2.frequency.value = 515;
+
+        const hornFilter = this.ctx.createBiquadFilter();
+        hornFilter.type = 'bandpass';
+        hornFilter.frequency.value = 850;
+        hornFilter.Q.value = 1.2;
+
+        this.hornGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+        this.hornGain.gain.linearRampToValueAtTime(0.16, this.ctx.currentTime + 0.04);
+
+        this.hornOsc1.connect(hornFilter);
+        this.hornOsc2.connect(hornFilter);
+        hornFilter.connect(this.hornGain);
+        this.hornGain.connect(this.ctx.destination);
+
+        this.hornOsc1.start();
+        this.hornOsc2.start();
+      },
+
+      stopHorn() {
+        if (!this.hornActive || !this.ctx) return;
+        this.hornActive = false;
+        const now = this.ctx.currentTime;
+        if (this.hornGain) {
+          this.hornGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        }
+        const o1 = this.hornOsc1;
+        const o2 = this.hornOsc2;
+        setTimeout(() => {
+          try { o1.stop(); o2.stop(); } catch (e) {}
+        }, 80);
+      },
+
+      updateEngine(speedRatio, isNitro, isBraking) {
+        if (!this.ctx || !this.engineOsc) return;
+        let targetFreq = 50 + speedRatio * 125 + (isNitro ? 45 : 0);
+        if (isBraking) targetFreq *= 0.85;
+        this.engineOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.07);
+        this.engineGain.gain.setTargetAtTime(isDriving ? 0.048 : 0.015, this.ctx.currentTime, 0.1);
+      },
+
+      playChime(freq = 660) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.5, this.ctx.currentTime + 0.18);
+        g.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.2);
+      },
+
+      playCrash() {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(120, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(35, this.ctx.currentTime + 0.35);
+        g.gain.setValueAtTime(0.22, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.36);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.36);
+      }
+    };
+
+    // =============================================================
+    // 4. INSANE 3D HYPERCAR BUILDERS (With Interior Cockpit, Glowing Brake Rotors & Active Aero Spoiler)
+    // =============================================================
+    const CAR_SPECS = [
+      { name: 'Valkyrie GT', tag: 'HYPER-GT', topSpeed: 235, accel: 58, handling: 15.5 },
+      { name: 'Cyber Interceptor', tag: 'TWIN-TURBINE', topSpeed: 248, accel: 64, handling: 14.2 },
+      { name: 'Apex Formula-0', tag: 'PROTO-AERO', topSpeed: 242, accel: 62, handling: 17.5 }
+    ];
+
+    function createDetailedWheel(radius, width, rimColorHex) {
+      // Outer steer pivot so front wheels physically turn left/right!
+      const steerPivot = new THREE.Group();
+      const spinGroup = new THREE.Group();
+
+      // Textured Rubber Tire with Bump Map
+      const tire = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, width, 28),
+        new THREE.MeshStandardMaterial({
+          map: carTextures.tireTex,
+          bumpMap: carTextures.tireTex,
+          bumpScale: 0.04,
+          roughness: 0.72
+        })
+      );
+      tire.rotation.z = Math.PI / 2;
+      spinGroup.add(tire);
+
+      // Glowing Neon Rim Lip
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, width + 0.02, 20),
+        new THREE.MeshBasicMaterial({ color: rimColorHex })
+      );
+      rim.rotation.z = Math.PI / 2;
+      spinGroup.add(rim);
+
+      // Textured Drilled Brake Rotor Disc (glows cherry-red when braking!)
+      const rotorMat = new THREE.MeshStandardMaterial({
+        map: carTextures.rotorTex,
+        color: 0x94a3b8,
+        emissive: 0xff1100,
+        emissiveIntensity: 0.0,
+        metalness: 0.85,
+        roughness: 0.25
+      });
+      const rotor = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.04, 20),
+        rotorMat
+      );
+      rotor.rotation.z = Math.PI / 2;
+      spinGroup.add(rotor);
+
+      // Center Lock Hub
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius * 0.26, radius * 0.26, width + 0.06, 12),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.2 })
+      );
+      hub.rotation.z = Math.PI / 2;
+      spinGroup.add(hub);
+
+      steerPivot.add(spinGroup);
+      return { steerPivot, spinGroup, rotorMat };
     }
 
-    function initScene() {
-      textures = buildRichTextures();
+    function buildHypercarModel(designIndex) {
+      const car = new THREE.Group();
+      // Body Tilt Group (pitches forward under braking, squats under Nitro!)
+      const bodyPitchGroup = new THREE.Group();
+      car.add(bodyPitchGroup);
+
+      const carbonMat = new THREE.MeshStandardMaterial({
+        map: carTextures.carbonTex,
+        bumpMap: carTextures.carbonTex,
+        bumpScale: 0.02,
+        metalness: 0.5,
+        roughness: 0.35
+      });
+
+      // Semi-transparent tinted canopy glass so you can see the interior cockpit & steering wheel!
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x091124,
+        metalness: 0.85,
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.52
+      });
+
+      const neonCyan = new THREE.MeshBasicMaterial({ color: 0x00f2fe });
+      const brakeLightMat = new THREE.MeshStandardMaterial({
+        color: 0x660015,
+        emissive: 0xff0033,
+        emissiveIntensity: 0.4
+      });
+
+      // Detailed Interior Cockpit (Dashboard, Glowing Digital Screen, Animated Steering Wheel & Seat)
+      const cockpitGroup = new THREE.Group();
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.45), carbonMat);
+      dash.position.set(0, 0.78, -0.65);
+      cockpitGroup.add(dash);
+
+      const dashScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.45, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x00ffcc })
+      );
+      dashScreen.position.set(0, 0.91, -0.44);
+      dashScreen.rotation.x = -0.35;
+      cockpitGroup.add(dashScreen);
+
+      // Animated Steering Wheel (rotates when you turn + horn center button!)
+      const steeringWheel = new THREE.Group();
+      steeringWheel.position.set(0, 0.86, -0.36);
+      steeringWheel.rotation.x = -0.35;
+      const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 10, 20), carbonMat);
+      const hornPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      hornPad.rotation.x = Math.PI / 2;
+      steeringWheel.add(wheelRing);
+      steeringWheel.add(hornPad);
+      cockpitGroup.add(steeringWheel);
+
+      // Racing Bucket Seat
+      const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.55, 0.12), carbonMat);
+      seatBack.position.set(0, 0.82, 0.28);
+      seatBack.rotation.x = -0.18;
+      cockpitGroup.add(seatBack);
+
+      bodyPitchGroup.add(cockpitGroup);
+
+      const wheelObjects = [];
+      const flames = [];
+      let activeWing = null;
+
+      if (designIndex === 0) {
+        // DESIGN 0: VALKYRIE GT (Wedge Hypercar + Active Airbrake Wing + Quad Jet)
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.48, 4.6), customCarPaintMaterial);
+        chassis.position.set(0, 0.5, 0);
+        bodyPitchGroup.add(chassis);
+
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.22, 1.3), customCarPaintMaterial);
+        nose.position.set(0, 0.36, -2.05);
+        nose.rotation.x = 0.18;
+        bodyPitchGroup.add(nose);
+
+        // Carbon Fiber Front Splitter
+        const frontLip = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.08, 0.55), carbonMat);
+        frontLip.position.set(0, 0.21, -2.55);
+        bodyPitchGroup.add(frontLip);
+
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.46, 2.05), glassMat);
+        canopy.position.set(0, 0.92, -0.15);
+        bodyPitchGroup.add(canopy);
+
+        const roofScoop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 1.2), carbonMat);
+        roofScoop.position.set(0, 1.18, 0.25);
+        bodyPitchGroup.add(roofScoop);
+
+        [-1.05, 1.05].forEach(sx => {
+          const pod = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 2.7), customCarPaintMaterial);
+          pod.position.set(sx, 0.52, 0.1);
+          bodyPitchGroup.add(pod);
+        });
+
+        // Active Hydraulic Rear Airbrake Wing (flips upward when braking!)
+        [-0.65, 0.65].forEach(wx => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.35), carbonMat);
+          strut.position.set(wx, 1.02, 1.95);
+          strut.rotation.x = -0.25;
+          bodyPitchGroup.add(strut);
+        });
+        activeWing = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.1, 0.58), carbonMat);
+        activeWing.position.set(0, 1.35, 2.1);
+        activeWing.rotation.x = 0.1;
+        bodyPitchGroup.add(activeWing);
+
+        // Bright Tail Brake Light Strip
+        const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.14, 0.12), brakeLightMat);
+        tailBar.position.set(0, 0.68, 2.31);
+        bodyPitchGroup.add(tailBar);
+
+        [-0.45, -0.18, 0.18, 0.45].forEach(ex => {
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.9, 10), neonCyan);
+          flame.rotation.x = Math.PI / 2;
+          flame.position.set(ex, 0.44, 2.65);
+          bodyPitchGroup.add(flame);
+          flames.push(flame);
+        });
+
+        [[-1.08, 0.42, -1.45], [1.08, 0.42, -1.45], [-1.12, 0.46, 1.45], [1.12, 0.46, 1.45]].forEach(([wx, wy, wz], idx) => {
+          const wObj = createDetailedWheel(idx >= 2 ? 0.46 : 0.42, 0.34, 0x00f2fe);
+          wObj.steerPivot.position.set(wx, wy, wz);
+          car.add(wObj.steerPivot);
+          wheelObjects.push(wObj);
+        });
+
+      } else if (designIndex === 1) {
+        // DESIGN 1: CYBER INTERCEPTOR (Armored Muscle + Twin Roof Turbines + Active Airflap)
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.6, 4.8), customCarPaintMaterial);
+        hull.position.set(0, 0.56, 0);
+        bodyPitchGroup.add(hull);
+
+        const hoodCowl = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 1.6), carbonMat);
+        hoodCowl.position.set(0, 0.96, -1.1);
+        bodyPitchGroup.add(hoodCowl);
+
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.42, 1.9), glassMat);
+        visor.position.set(0, 1.02, 0.15);
+        bodyPitchGroup.add(visor);
+
+        // Active Rear Trunk Airbrake Flap
+        activeWing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.65), carbonMat);
+        activeWing.position.set(0, 0.92, 2.15);
+        bodyPitchGroup.add(activeWing);
+
+        const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.18, 0.12), brakeLightMat);
+        tailBar.position.set(0, 0.66, 2.41);
+        bodyPitchGroup.add(tailBar);
+
+        [-0.55, 0.55].forEach(tx => {
+          const turbine = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.55, 16), carbonMat);
+          turbine.rotation.x = Math.PI / 2;
+          turbine.position.set(tx, 1.36, 0.65);
+          bodyPitchGroup.add(turbine);
+
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 10, 20), new THREE.MeshBasicMaterial({ color: 0xff1e56 }));
+          ring.position.set(tx, 1.36, 1.42);
+          bodyPitchGroup.add(ring);
+
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.3, 12), new THREE.MeshBasicMaterial({ color: 0xff1e56 }));
+          flame.rotation.x = Math.PI / 2;
+          flame.position.set(tx, 1.36, 2.05);
+          bodyPitchGroup.add(flame);
+          flames.push(flame);
+        });
+
+        [[-1.22, 0.48, -1.5], [1.22, 0.48, -1.5], [-1.26, 0.52, 1.5], [1.26, 0.52, 1.5]].forEach(([wx, wy, wz], idx) => {
+          const wObj = createDetailedWheel(idx >= 2 ? 0.52 : 0.48, 0.4, 0xf43f5e);
+          wObj.steerPivot.position.set(wx, wy, wz);
+          car.add(wObj.steerPivot);
+          wheelObjects.push(wObj);
+        });
+
+      } else {
+        // DESIGN 2: APEX FORMULA-0 (Open-Wheel Prototype + Active DRS Wing + Halo)
+        const monocoque = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 4.9), customCarPaintMaterial);
+        monocoque.position.set(0, 0.46, 0);
+        bodyPitchGroup.add(monocoque);
+
+        [-0.82, 0.82].forEach(sx => {
+          const sidepod = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 2.2), customCarPaintMaterial);
+          sidepod.position.set(sx, 0.46, 0.35);
+          bodyPitchGroup.add(sidepod);
+        });
+
+        const frontFoil = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.08, 0.65), carbonMat);
+        frontFoil.position.set(0, 0.25, -2.35);
+        bodyPitchGroup.add(frontFoil);
+
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 8, 16, Math.PI), carbonMat);
+        halo.rotation.x = Math.PI / 2;
+        halo.position.set(0, 0.82, -0.2);
+        bodyPitchGroup.add(halo);
+
+        const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 1.6), customCarPaintMaterial);
+        sharkFin.position.set(0, 0.98, 1.15);
+        bodyPitchGroup.add(sharkFin);
+
+        // Active DRS Rear Wing
+        activeWing = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 0.55), carbonMat);
+        activeWing.position.set(0, 1.25, 2.2);
+        bodyPitchGroup.add(activeWing);
+
+        // Formula Rain/Brake LED Light
+        const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.12), brakeLightMat);
+        tailBar.position.set(0, 0.52, 2.48);
+        bodyPitchGroup.add(tailBar);
+
+        const centerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.4, 12), neonCyan);
+        centerFlame.rotation.x = Math.PI / 2;
+        centerFlame.position.set(0, 0.48, 2.95);
+        bodyPitchGroup.add(centerFlame);
+        flames.push(centerFlame);
+
+        [[-1.25, 0.44, -1.55], [1.25, 0.44, -1.55], [-1.3, 0.48, 1.55], [1.3, 0.48, 1.55]].forEach(([wx, wy, wz], idx) => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.12), carbonMat);
+          arm.position.set(wx * 0.55, wy, wz);
+          bodyPitchGroup.add(arm);
+
+          const wObj = createDetailedWheel(idx >= 2 ? 0.48 : 0.44, 0.42, 0xa855f7);
+          wObj.steerPivot.position.set(wx, wy, wz);
+          car.add(wObj.steerPivot);
+          wheelObjects.push(wObj);
+        });
+      }
+
+      const underGlow = new THREE.PointLight(0x38bdf8, 1.8, 9);
+      underGlow.position.set(0, 0.4, 0);
+      car.add(underGlow);
+
+      car.userData = {
+        bodyPitchGroup,
+        steeringWheel,
+        activeWing,
+        brakeLightMat,
+        wheelObjects,
+        flames,
+        underGlow
+      };
+      return car;
+    }
+
+    // =============================================================
+    // 5. SCENE, HIGHWAY ENVIRONMENT & PARTICLE SPARKS / SMOKE
+    // =============================================================
+    let scene, camera, renderer;
+    let activeCarMesh;
+    let selectedCarIdx = 0;
+    let selectedShaderIdx = 0;
+    let cameraMode = 0; // 0: Chase, 1: Interior Cockpit POV, 2: Wide Action
+    let isMobileUI = ('ontouchstart' in window) || window.innerWidth < 800;
+
+    let arches = [];
+    let trafficCars = [];
+    let boostPads = [];
+    let fxParticles = []; // Tire smoke & brake sparks
+    let speedLines;
+
+    // Driving Physics State
+    let isDriving = false;
+    let carX = 0;
+    let carYaw = 0;
+    let speed = 0;
+    let nitro = 100;
+    let score = 0;
+    let flowMult = 1.0;
+    let driftCharge = 0;
+    let distanceAccumulator = 0;
+
+    const input = { left: false, right: false, gas: false, brake: false, drift: false, nitro: false };
+
+    function showToast(msg, color = '#38bdf8') {
+      const el = document.getElementById('event-toast');
+      el.textContent = msg;
+      el.style.color = color;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 850);
+    }
+
+    function spawnTireParticle(x, y, z, colorHex, size = 0.24) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(size, size, size),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.75 })
+      );
+      mesh.position.set(x + (Math.random() - 0.5) * 0.3, y, z);
+      scene.add(mesh);
+      fxParticles.push({
+        mesh,
+        vx: (Math.random() - 0.5) * 2.5,
+        vy: Math.random() * 2.2 + 0.6,
+        vz: 8 + Math.random() * 6,
+        life: 0.35
+      });
+    }
+
+    function initWorld() {
+      carTextures = createCarTextures();
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d1526);
-      scene.fog = new THREE.FogExp2(0x0d1526, 0.011);
+      scene.background = new THREE.Color(0x05070e);
+      scene.fog = new THREE.FogExp2(0x05070e, 0.0085);
 
-      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 160);
-      camera.rotation.order = 'YXZ';
+      camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 240);
+      camera.position.set(0, 3.2, 6.8);
 
       renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      document.getElementById('game-wrap').prepend(renderer.domElement);
+      document.getElementById('app').prepend(renderer.domElement);
 
-      // Three-Point Arena Lighting
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.75);
+      const hemi = new THREE.HemisphereLight(0x93c5fd, 0x1e1b4b, 1.05);
       scene.add(hemi);
 
-      const sun = new THREE.DirectionalLight(0xffffff, 1.0);
-      sun.position.set(25, 45, 20);
-      sun.castShadow = true;
-      sun.shadow.mapSize.width = 1024;
-      sun.shadow.mapSize.height = 1024;
-      sun.shadow.camera.left = -38;
-      sun.shadow.camera.right = 38;
-      sun.shadow.camera.top = 38;
-      sun.shadow.camera.bottom = -38;
-      scene.add(sun);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      dirLight.position.set(12, 24, 15);
+      scene.add(dirLight);
 
-      // Textured Arena Floor
-      const floor = new THREE.Mesh(
-        new THREE.BoxGeometry(64, 1, 64),
-        new THREE.MeshStandardMaterial({
-          map: textures.floorMap,
-          bumpMap: textures.floorBump,
-          bumpScale: 0.08,
-          roughness: 0.65,
-          metalness: 0.15
-        })
+      const roadGeo = new THREE.PlaneGeometry(24, 340);
+      const roadMesh = new THREE.Mesh(roadGeo, customRoadMaterial);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.z = -140;
+      scene.add(roadMesh);
+
+      const gridHelper = new THREE.GridHelper(340, 68, 0x6d28d9, 0x1e1b4b);
+      gridHelper.position.set(0, -0.05, -140);
+      scene.add(gridHelper);
+
+      const archGeo = new THREE.TorusGeometry(13.5, 0.16, 8, 32, Math.PI);
+      const archMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      for (let i = 0; i < 14; i++) {
+        const arch = new THREE.Mesh(archGeo, archMat);
+        arch.position.set(0, 0, -i * 22);
+        scene.add(arch);
+        arches.push(arch);
+      }
+
+      const pCount = 350;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 40;
+        pPos[i * 3 + 1] = Math.random() * 14 + 0.5;
+        pPos[i * 3 + 2] = -Math.random() * 180;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      speedLines = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.22, transparent: true, opacity: 0.75 })
       );
-      floor.position.y = -0.5;
-      floor.receiveShadow = true;
-      scene.add(floor);
+      scene.add(speedLines);
 
-      buildArenaGeometry();
-      buildBotAvatar();
-      buildViewModel();
-
-      document.getElementById('bot-name-badge').textContent = bot.name;
-      applyDeviceUI(isMobileMode);
-      bindInputs();
-      window.addEventListener('resize', onResize);
+      equipCar(0);
+      applyShaderPreset(0);
+      setUIMode(isMobileUI);
+      setupEventHandlers();
+      window.addEventListener('resize', onWindowResize);
     }
 
-    function addSolidBlock(x, y, z, w, h, d, material) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
+    function equipCar(idx) {
+      selectedCarIdx = idx;
+      if (activeCarMesh) scene.remove(activeCarMesh);
+      activeCarMesh = buildHypercarModel(idx);
+      activeCarMesh.position.set(carX, 0, 0);
+      scene.add(activeCarMesh);
 
-      colliders.push({
-        minX: x - w / 2, maxX: x + w / 2,
-        minY: y - h / 2, maxY: y + h / 2,
-        minZ: z - d / 2, maxZ: z + d / 2,
-        center: new THREE.Vector3(x, y, z)
-      });
-      return mesh;
+      document.getElementById('btn-swap-car').textContent = `🏎️ CAR: ${CAR_SPECS[idx].name.toUpperCase()}`;
+      document.getElementById('car-class-tag').textContent = CAR_SPECS[idx].tag;
+      document.querySelectorAll('.car-card').forEach((c, i) => c.classList.toggle('active', i === idx));
     }
 
-    function buildArenaGeometry() {
-      const wallMat = new THREE.MeshStandardMaterial({ map: textures.wallMap, roughness: 0.7 });
-      const crateMat = new THREE.MeshStandardMaterial({ map: textures.crateMap, roughness: 0.6 });
-      const neonMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.6
-      });
+    function applyShaderPreset(idx) {
+      selectedShaderIdx = idx;
+      const p = SHADER_PRESETS[idx];
+      carShaderUniforms.uColorA.value.copy(p.c1);
+      carShaderUniforms.uColorB.value.copy(p.c2);
+      carShaderUniforms.uRimColor.value.copy(p.rim);
+      carShaderUniforms.uIridescence.value = p.iridescence;
+      carShaderUniforms.uPulse.value = p.pulse;
 
-      // Outer Perimeter Walls
-      addSolidBlock(0, 3, -32, 64, 6, 2, wallMat);
-      addSolidBlock(0, 3, 32, 64, 6, 2, wallMat);
-      addSolidBlock(-32, 3, 0, 2, 6, 64, wallMat);
-      addSolidBlock(32, 3, 0, 2, 6, 64, wallMat);
-
-      // Symmetrical Tactical Cover Layout (Classic Rivals Arena Style)
-      // Center Bridge / Pillar
-      addSolidBlock(0, 1.5, 0, 4.5, 3.0, 4.5, wallMat);
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.25, 4.7), neonMat);
-      trim.position.set(0, 3.05, 0);
-      scene.add(trim);
-
-      // Mid-lane Wooden Crate Stacks
-      addSolidBlock(-9, 1.1, 0, 2.4, 2.2, 2.4, crateMat);
-      addSolidBlock(9, 1.1, 0, 2.4, 2.2, 2.4, crateMat);
-
-      // Spawn Side Cover Bunkers
-      addSolidBlock(-6.5, 1.2, 13, 4.2, 2.4, 1.6, wallMat);
-      addSolidBlock(6.5, 1.2, 13, 4.2, 2.4, 1.6, wallMat);
-      addSolidBlock(0, 0.9, 15, 2.2, 1.8, 2.2, crateMat);
-
-      addSolidBlock(-6.5, 1.2, -13, 4.2, 2.4, 1.6, wallMat);
-      addSolidBlock(6.5, 1.2, -13, 4.2, 2.4, 1.6, wallMat);
-      addSolidBlock(0, 0.9, -15, 2.2, 1.8, 2.2, crateMat);
-
-      // Flank Pillars
-      addSolidBlock(-18, 2.0, -10, 3, 4, 3, wallMat);
-      addSolidBlock(18, 2.0, -10, 3, 4, 3, wallMat);
-      addSolidBlock(-18, 2.0, 10, 3, 4, 3, wallMat);
-      addSolidBlock(18, 2.0, 10, 3, 4, 3, wallMat);
+      if (activeCarMesh && activeCarMesh.userData.underGlow) {
+        activeCarMesh.userData.underGlow.color.copy(p.rim);
+      }
+      document.getElementById('btn-swap-shader').textContent = `✨ SHADER: ${p.name.toUpperCase()}`;
+      document.querySelectorAll('.sh-pill').forEach((s, i) => s.classList.toggle('active', i === idx));
     }
 
-    function buildBotAvatar() {
-      // Blocky Roblox-style R15/R6 Character Rig
-      botPlayer = new THREE.Group();
-
-      const torsoMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
-      const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
-      const headMaterials = [
-        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
-        new THREE.MeshStandardMaterial({ map: textures.faceMap }), // Front face
-        new THREE.MeshStandardMaterial({ color: 0xfacc15 })
-      ];
-
-      // Legs
-      botPlayer.leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), limbMat);
-      botPlayer.leftLeg.position.set(-0.24, 0.475, 0);
-      botPlayer.leftLeg.castShadow = true;
-      botPlayer.add(botPlayer.leftLeg);
-
-      botPlayer.rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), limbMat);
-      botPlayer.rightLeg.position.set(0.24, 0.475, 0);
-      botPlayer.rightLeg.castShadow = true;
-      botPlayer.add(botPlayer.rightLeg);
-
-      // Torso
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.5), torsoMat);
-      torso.position.y = 1.48;
-      torso.castShadow = true;
-      botPlayer.add(torso);
-
-      // Head + Cap
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), headMaterials);
-      head.position.y = 2.34;
-      head.castShadow = true;
-      botPlayer.add(head);
-
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(0.66, 0.18, 0.76),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a })
-      );
-      cap.position.set(0, 2.68, 0.06);
-      botPlayer.add(cap);
-
-      // Arms + Blaster
-      botPlayer.leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), limbMat);
-      botPlayer.leftArm.position.set(-0.68, 1.48, 0.15);
-      botPlayer.leftArm.rotation.x = -0.5;
-      botPlayer.add(botPlayer.leftArm);
-
-      botPlayer.rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), limbMat);
-      botPlayer.rightArm.position.set(0.68, 1.48, 0.35);
-      botPlayer.rightArm.rotation.x = -Math.PI / 2.2;
-      botPlayer.add(botPlayer.rightArm);
-
-      const botGun = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.22, 0.85),
-        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x881337 })
-      );
-      botGun.position.set(0.68, 1.45, 0.85);
-      botPlayer.add(botGun);
-
-      // Floating 3D Health Bar above Bot's Head
-      const hpBg = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.3, 0.16),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
-      );
-      hpBg.position.y = 3.05;
-      botPlayer.add(hpBg);
-
-      botPlayer.hpBar = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.24, 0.11),
-        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide })
-      );
-      botPlayer.hpBar.position.set(0, 3.05, 0.01);
-      botPlayer.add(botPlayer.hpBar);
-      botPlayer.hpContainer = hpBg;
-
-      scene.add(botPlayer);
+    function setUIMode(mobile) {
+      isMobileUI = mobile;
+      document.body.classList.toggle('mobile-mode', mobile);
+      document.getElementById('btn-toggle-ui').textContent = mobile ? '📱 UI: MOBILE' : '💻 UI: LAPTOP';
     }
 
-    function buildViewModel() {
-      // First-Person Weapon Viewmodel attached to Camera
-      viewModelGroup = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.18, 0.65),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
-      );
-      const barrelGlow = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.06, 0.68),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-      );
-      barrelGlow.position.y = 0.06;
-      viewModelGroup.add(body);
-      viewModelGroup.add(barrelGlow);
-      viewModelGroup.barrelGlow = barrelGlow;
+    // =============================================================
+    // 6. TRAFFIC & NITRO PAD SPAWNER (Traffic Honks Back!)
+    // =============================================================
+    const LANE_CENTERS = [-7.5, -2.5, 2.5, 7.5];
 
-      viewModelGroup.position.set(0.32, -0.26, -0.52);
-      camera.add(viewModelGroup);
-      scene.add(camera);
-    }
+    function spawnHighwayWave(zPos) {
+      const lanes = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+      const count = Math.random() < 0.55 ? 2 : 1;
 
-    // =========================================================
-    // 5. ADAPTIVE LAPTOP & MOBILE CONTROLS
-    // =========================================================
-    function applyDeviceUI(mobile) {
-      isMobileMode = mobile;
-      document.body.classList.toggle('is-mobile', mobile);
-      document.getElementById('mode-switch').textContent = mobile ? 'UI: MOBILE 📱' : 'UI: LAPTOP 💻';
-      document.getElementById('pick-mobile').classList.toggle('selected', mobile);
-      document.getElementById('pick-laptop').classList.toggle('selected', !mobile);
-    }
+      for (let i = 0; i < count; i++) {
+        const laneX = LANE_CENTERS[lanes[i]];
+        const drone = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 0.75, 4.2),
+          new THREE.MeshStandardMaterial({
+            map: carTextures.carbonTex,
+            color: 0x334155,
+            metalness: 0.6,
+            roughness: 0.3
+          })
+        );
+        body.position.y = 0.55;
+        drone.add(body);
 
-    function selectWeapon(idx) {
-      player.weaponIdx = idx;
-      player.reloading = false;
-      document.querySelectorAll('.wep-slot').forEach((el, i) => {
-        el.classList.toggle('active', i === idx);
-      });
-      viewModelGroup.barrelGlow.material.color.setHex(WEAPONS[idx].color);
-      updateHUD();
-    }
+        const beacon = new THREE.Mesh(
+          new THREE.BoxGeometry(1.85, 0.14, 0.12),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        beacon.position.set(0, 0.72, 2.12);
+        drone.add(beacon);
 
-    function triggerSlideDash() {
-      if (player.slideEnergy >= 35 && !player.isSliding) {
-        player.isSliding = true;
-        player.slideTimer = 0.32;
-        player.slideEnergy -= 35;
-        SFX.dash();
+        drone.position.set(laneX, 0, zPos);
+        scene.add(drone);
+        trafficCars.push({ mesh: drone, x: laneX, speed: 55 + Math.random() * 25, passed: false, dodgedHorn: false });
+      }
+
+      if (Math.random() < 0.45) {
+        const padX = LANE_CENTERS[lanes[count]];
+        const pad = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.4, 5.0),
+          new THREE.MeshBasicMaterial({ color: 0x00ffcc, side: THREE.DoubleSide })
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(padX, 0.04, zPos - 8);
+        scene.add(pad);
+        boostPads.push({ mesh: pad, x: padX });
       }
     }
 
-    function triggerJump() {
-      if (player.grounded) {
-        player.vel.y = 10.5;
-        player.grounded = false;
-      }
-    }
-
-    function triggerReload() {
-      const wep = WEAPONS[player.weaponIdx];
-      if (wep.maxAmmo === Infinity || player.ammo[player.weaponIdx] === wep.maxAmmo || player.reloading) return;
-      player.reloading = true;
-      document.getElementById('ammo-text').textContent = 'RELOADING...';
-      setTimeout(() => {
-        player.ammo[player.weaponIdx] = wep.maxAmmo;
-        player.reloading = false;
-        updateHUD();
-      }, 950);
-    }
-
-    function bindInputs() {
-      // Menu & Mode Toggle Buttons
-      document.getElementById('pick-laptop').addEventListener('click', () => applyDeviceUI(false));
-      document.getElementById('pick-mobile').addEventListener('click', () => applyDeviceUI(true));
-      document.getElementById('mode-switch').addEventListener('click', () => applyDeviceUI(!isMobileMode));
-
-      document.getElementById('start-btn').addEventListener('click', () => {
-        SFX.init();
-        document.getElementById('overlay').classList.add('hidden');
-        if (!isMobileMode && renderer.domElement.requestPointerLock) {
-          renderer.domElement.requestPointerLock();
-        }
-        if (!isRunning) {
-          isRunning = true;
-          startRound();
+    // =============================================================
+    // 7. LAPTOP & MOBILE CONTROLS BINDING
+    // =============================================================
+    function triggerHorn() {
+      SoundFX.startHorn();
+      showToast('📯 BEEP BEEP!', '#facc15');
+      // Traffic cars ahead in your lane nervously swerve slightly when you honk!
+      trafficCars.forEach(t => {
+        if (!t.dodgedHorn && t.mesh.position.z < 0 && t.mesh.position.z > -75 && Math.abs(t.x - carX) < 3.2) {
+          t.dodgedHorn = true;
+          const shift = t.x < 0 ? -1.4 : 1.4;
+          t.x = Math.max(-8.2, Math.min(8.2, t.x + shift));
+          t.mesh.position.x = t.x;
         }
       });
+    }
 
-      // Weapon Slot Clicks / Taps
-      document.querySelectorAll('.wep-slot').forEach(slot => {
-        slot.addEventListener('click', () => selectWeapon(Number(slot.dataset.wep)));
+    function setupEventHandlers() {
+      document.querySelectorAll('.car-card').forEach(card => {
+        card.addEventListener('click', () => equipCar(Number(card.dataset.car)));
+      });
+      document.querySelectorAll('.sh-pill').forEach(pill => {
+        pill.addEventListener('click', () => applyShaderPreset(Number(pill.dataset.shader)));
       });
 
-      // Laptop Keyboard Listeners
+      document.getElementById('drive-btn').addEventListener('click', () => {
+        SoundFX.init();
+        document.getElementById('garage-overlay').classList.add('hidden');
+        isDriving = true;
+        speed = 85;
+      });
+
+      document.getElementById('btn-swap-car').addEventListener('click', () => {
+        equipCar((selectedCarIdx + 1) % CAR_SPECS.length);
+        SoundFX.playChime(580);
+      });
+      document.getElementById('btn-swap-shader').addEventListener('click', () => {
+        applyShaderPreset((selectedShaderIdx + 1) % SHADER_PRESETS.length);
+        SoundFX.playChime(740);
+      });
+      document.getElementById('btn-swap-cam').addEventListener('click', () => {
+        cameraMode = (cameraMode + 1) % 3;
+        const labels = ['CHASE', 'COCKPIT', 'WIDE'];
+        document.getElementById('btn-swap-cam').textContent = `🎥 CAM: ${labels[cameraMode]}`;
+      });
+      document.getElementById('btn-toggle-ui').addEventListener('click', () => {
+        setUIMode(!isMobileUI);
+      });
+
+      // Laptop Keyboard Events
       window.addEventListener('keydown', (e) => {
-        keys[e.code] = true;
-        if (e.code === 'Space') triggerJump();
-        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') triggerSlideDash();
-        if (e.code === 'Digit1') selectWeapon(0);
-        if (e.code === 'Digit2') selectWeapon(1);
-        if (e.code === 'Digit3') selectWeapon(2);
-        if (e.code === 'KeyR') triggerReload();
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') input.gas = true;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') input.brake = true;
+        if (e.code === 'Space') { e.preventDefault(); input.drift = true; }
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.nitro = true;
+        if (e.code === 'KeyH') triggerHorn();
+
+        if (e.code === 'Digit1') equipCar(0);
+        if (e.code === 'Digit2') equipCar(1);
+        if (e.code === 'Digit3') equipCar(2);
+        if (e.code === 'KeyV') applyShaderPreset((selectedShaderIdx + 1) % SHADER_PRESETS.length);
+        if (e.code === 'KeyC') document.getElementById('btn-swap-cam').click();
       });
+
       window.addEventListener('keyup', (e) => {
-        keys[e.code] = false;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') input.gas = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') input.brake = false;
+        if (e.code === 'Space') input.drift = false;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.nitro = false;
+        if (e.code === 'KeyH') SoundFX.stopHorn();
       });
 
-      // Laptop Mouse Aim (Supports both PointerLock and Drag-to-Look for iFrame compatibility)
-      let isMouseDown = false;
-      let lastX = 0, lastY = 0;
-
-      renderer.domElement.addEventListener('mousedown', (e) => {
-        if (isMobileMode) return;
-        isMouseDown = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
-          renderer.domElement.requestPointerLock();
-        }
-        attemptPlayerFire();
-      });
-      window.addEventListener('mouseup', () => { isMouseDown = false; });
-
-      window.addEventListener('mousemove', (e) => {
-        if (isMobileMode || !roundActive) return;
-        if (document.pointerLockElement === renderer.domElement) {
-          player.yaw -= e.movementX * 0.0024;
-          player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.0024));
-        } else if (isMouseDown) {
-          const dx = e.clientX - lastX;
-          const dy = e.clientY - lastY;
-          lastX = e.clientX;
-          lastY = e.clientY;
-          player.yaw -= dx * 0.004;
-          player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.004));
-        }
-      });
-
-      // Mobile Virtual Joystick
-      const joyZone = document.getElementById('joy-zone');
-      const joyKnob = document.getElementById('joy-knob');
-      let joyTouchId = null;
-
-      joyZone.addEventListener('touchstart', (e) => {
-        const t = e.changedTouches[0];
-        joyTouchId = t.identifier;
-        updateJoystick(t);
-      });
-      joyZone.addEventListener('touchmove', (e) => {
-        for (let t of e.changedTouches) {
-          if (t.identifier === joyTouchId) updateJoystick(t);
-        }
-      });
-      const resetJoy = (e) => {
-        for (let t of e.changedTouches) {
-          if (t.identifier === joyTouchId) {
-            joyTouchId = null;
-            joyVec.x = 0; joyVec.y = 0;
-            joyKnob.style.transform = 'translate(0px, 0px)';
-          }
-        }
-      };
-      joyZone.addEventListener('touchend', resetJoy);
-      joyZone.addEventListener('touchcancel', resetJoy);
-
-      function updateJoystick(touch) {
-        const rect = joyZone.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const maxR = 40;
-        let dx = touch.clientX - cx;
-        let dy = touch.clientY - cy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > maxR) {
-          dx = (dx / dist) * maxR;
-          dy = (dy / dist) * maxR;
-        }
-        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        joyVec.x = dx / maxR;
-        joyVec.y = dy / maxR;
+      // Mobile Touch Pedals, Steering & Horn
+      function bindTouchHold(id, prop) {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); input[prop] = true; el.classList.add('pressed'); });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); input[prop] = false; el.classList.remove('pressed'); });
+        el.addEventListener('touchcancel', () => { input[prop] = false; el.classList.remove('pressed'); });
       }
+      bindTouchHold('t-left', 'left');
+      bindTouchHold('t-right', 'right');
+      bindTouchHold('t-gas', 'gas');
+      bindTouchHold('t-brake', 'brake');
+      bindTouchHold('t-drift', 'drift');
+      bindTouchHold('t-nitro', 'nitro');
 
-      // Mobile Look Zone (Right half swipe)
-      const lookZone = document.getElementById('look-zone');
-      let lookTouchId = null, lookLastX = 0, lookLastY = 0;
-      lookZone.addEventListener('touchstart', (e) => {
-        const t = e.changedTouches[0];
-        lookTouchId = t.identifier;
-        lookLastX = t.clientX;
-        lookLastY = t.clientY;
-      });
-      lookZone.addEventListener('touchmove', (e) => {
-        for (let t of e.changedTouches) {
-          if (t.identifier === lookTouchId) {
-            const dx = t.clientX - lookLastX;
-            const dy = t.clientY - lookLastY;
-            lookLastX = t.clientX;
-            lookLastY = t.clientY;
-            player.yaw -= dx * 0.0055;
-            player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.0055));
-          }
-        }
-      });
-
-      // Mobile Action Buttons
-      const fireBtn = document.getElementById('mob-fire');
-      fireBtn.addEventListener('touchstart', () => { mobileFiring = true; attemptPlayerFire(); });
-      fireBtn.addEventListener('touchend', () => { mobileFiring = false; });
-      document.getElementById('mob-jump').addEventListener('touchstart', triggerJump);
-      document.getElementById('mob-slide').addEventListener('touchstart', triggerSlideDash);
-      document.getElementById('mob-reload').addEventListener('touchstart', triggerReload);
+      const hornBtn = document.getElementById('t-horn');
+      hornBtn.addEventListener('touchstart', (e) => { e.preventDefault(); triggerHorn(); hornBtn.classList.add('pressed'); });
+      hornBtn.addEventListener('touchend', (e) => { e.preventDefault(); SoundFX.stopHorn(); hornBtn.classList.remove('pressed'); });
+      hornBtn.addEventListener('touchcancel', () => { SoundFX.stopHorn(); hornBtn.classList.remove('pressed'); });
     }
 
-    // =========================================================
-    // 6. COLLISION & RAYCAST COMBAT
-    // =========================================================
-    function resolveCollisions(pos, radius = 0.65, height = 2.0) {
-      for (const box of colliders) {
-        if (pos.y + height <= box.minY || pos.y >= box.maxY) continue;
-        const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
-        const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
-        const dx = pos.x - closestX;
-        const dz = pos.z - closestZ;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < radius * radius) {
-          const dist = Math.sqrt(distSq) || 0.001;
-          const overlap = radius - dist;
-          pos.x += (dx / dist) * overlap;
-          pos.z += (dz / dist) * overlap;
-        }
-      }
-    }
-
-    function hasLineOfSight(fromPos, toPos) {
-      const dir = new THREE.Vector3().subVectors(toPos, fromPos);
-      const maxDist = dir.length();
-      dir.normalize();
-      const ray = new THREE.Ray(fromPos, dir);
-      const targetPt = new THREE.Vector3();
-
-      for (const box of colliders) {
-        const b3 = new THREE.Box3(
-          new THREE.Vector3(box.minX, box.minY, box.minZ),
-          new THREE.Vector3(box.maxX, box.maxY, box.maxZ)
-        );
-        const hit = ray.intersectBox(b3, targetPt);
-        if (hit && fromPos.distanceTo(hit) < maxDist) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    function spawnLaserTracer(start, end, colorHex) {
-      const points = [start.clone(), end.clone()];
-      const geo = new THREE.BufferGeometry().setFromPoints(points);
-      const mat = new THREE.LineBasicMaterial({ color: colorHex });
-      const line = new THREE.Line(geo, mat);
-      scene.add(line);
-      tracers.push({ line, life: 0.12 });
-    }
-
-    function attemptPlayerFire() {
-      if (!roundActive || player.reloading || player.fireTimer > 0) return;
-      const wep = WEAPONS[player.weaponIdx];
-
-      if (wep.maxAmmo !== Infinity && player.ammo[player.weaponIdx] <= 0) {
-        triggerReload();
-        return;
-      }
-
-      if (wep.maxAmmo !== Infinity) {
-        player.ammo[player.weaponIdx]--;
-        updateHUD();
-      }
-      player.fireTimer = wep.cooldown;
-
-      // Recoil animation on viewmodel
-      viewModelGroup.position.z = -0.38;
-
-      if (player.weaponIdx === 0) SFX.shootAR();
-      else if (player.weaponIdx === 1) SFX.shootSniper();
-      else SFX.swingBlade();
-
-      // Raycast from camera center
-      const origin = camera.position.clone();
-      const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
-      const endPoint = origin.clone().addScaledVector(dir, wep.range);
-
-      // Check Wall Obstruction Distance
-      let wallDist = wep.range;
-      const ray = new THREE.Ray(origin, dir);
-      const hitPt = new THREE.Vector3();
-      for (const box of colliders) {
-        const b3 = new THREE.Box3(
-          new THREE.Vector3(box.minX, box.minY, box.minZ),
-          new THREE.Vector3(box.maxX, box.maxY, box.maxZ)
-        );
-        const res = ray.intersectBox(b3, hitPt);
-        if (res) {
-          const d = origin.distanceTo(res);
-          if (d < wallDist) {
-            wallDist = d;
-            endPoint.copy(res);
-          }
-        }
-      }
-
-      // Check Hit on Bot Hitbox
-      const botCenter = bot.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
-      const toBot = botCenter.clone().sub(origin);
-      const proj = toBot.dot(dir);
-      if (proj > 0 && proj < wallDist) {
-        const closestPoint = origin.clone().addScaledVector(dir, proj);
-        const perpDist = closestPoint.distanceTo(botCenter);
-        if (perpDist < 1.15) {
-          endPoint.copy(closestPoint);
-          damageBot(wep.damage);
-        }
-      }
-
-      if (player.weaponIdx !== 2) {
-        const muzzle = viewModelGroup.getWorldPosition(new THREE.Vector3());
-        spawnLaserTracer(muzzle, endPoint, wep.color);
-      }
-    }
-
-    function damageBot(amount) {
-      bot.hp = Math.max(0, bot.hp - amount);
-      botPlayer.hpBar.scale.x = Math.max(0.001, bot.hp / bot.maxHp);
-      SFX.hitMarker();
-
-      // Crosshair hitmarker flash
-      const ch = document.getElementById('crosshair');
-      ch.classList.add('hit');
-      setTimeout(() => ch.classList.remove('hit'), 110);
-
-      // Bot smartly reacts when taking heavy damage by dodging/sliding!
-      if (bot.hp < 45 && bot.state !== 'RETREAT_COVER') {
-        bot.state = 'RETREAT_COVER';
-        bot.strafeDir *= -1;
-        if (Math.random() < 0.35) {
-          addChatMessage(bot.name, 'bro chill!! 😅', true);
-        }
-      }
-
-      if (bot.hp <= 0) {
-        player.wins++;
-        updateScoreboard();
-        const ggLines = ['gg wp!', 'clean shot ngl', 'rematch next round 🔥', 'okay you cracked'];
-        addChatMessage(bot.name, ggLines[Math.floor(Math.random() * ggLines.length)], true);
-        endRound('YOU WON THE ROUND! 🏆');
-      }
-    }
-
-    function damagePlayer(amount) {
-      if (!roundActive) return;
-      player.hp = Math.max(0, player.hp - amount);
-      updateHUD();
-
-      const vig = document.getElementById('damage-vignette');
-      vig.style.boxShadow = 'inset 0 0 85px rgba(225, 29, 72, 0.75)';
-      setTimeout(() => { vig.style.boxShadow = 'inset 0 0 70px rgba(225, 29, 72, 0)'; }, 180);
-
-      if (player.hp <= 0) {
-        bot.wins++;
-        updateScoreboard();
-        const flexLines = ['GG! 😎', 'too fast with the strafe', 'close duel!', '1v1 me again'];
-        addChatMessage(bot.name, flexLines[Math.floor(Math.random() * flexLines.length)], true);
-        endRound(`${bot.name} TOOK THE ROUND!`);
-      }
-    }
-
-    // =========================================================
-    // 7. SMART HUMAN-LIKE AI BOT CONTROLLER
-    // =========================================================
-    function updateSmartBot(dt) {
-      const playerEye = player.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
-      const botEye = bot.pos.clone().add(new THREE.Vector3(0, 1.6, 0));
-      const distToPlayer = bot.pos.distanceTo(player.pos);
-      const canSee = hasLineOfSight(botEye, playerEye);
-
-      // Face the player smoothly
-      const dx = player.pos.x - bot.pos.x;
-      const dz = player.pos.z - bot.pos.z;
-      const targetYaw = Math.atan2(dx, dz);
-      botPlayer.rotation.y = targetYaw;
-      botPlayer.hpContainer.lookAt(camera.position);
-      botPlayer.hpBar.lookAt(camera.position);
-
-      // Tactical Decision Making every ~0.8s
-      bot.decisionTimer -= dt;
-      if (bot.decisionTimer <= 0) {
-        bot.decisionTimer = 0.65 + Math.random() * 0.55;
-        bot.strafeDir = Math.random() < 0.5 ? 1 : -1;
-
-        if (bot.hp < 35 && canSee) {
-          bot.state = 'RETREAT_COVER';
-        } else if (!canSee || distToPlayer > 22) {
-          bot.state = 'FLANK';
-        } else {
-          bot.state = 'ENGAGE';
-        }
-      }
-
-      // Bunny-hop like real Roblox Rivals players during gunfights
-      bot.jumpTimer -= dt;
-      if (bot.jumpTimer <= 0 && bot.grounded && canSee) {
-        bot.vel.y = 9.5;
-        bot.grounded = false;
-        bot.jumpTimer = 1.2 + Math.random() * 1.4;
-      }
-
-      // Compute Movement Vector based on Tactical State
-      const forward = new THREE.Vector3(Math.sin(targetYaw), 0, Math.cos(targetYaw));
-      const right = new THREE.Vector3(Math.cos(targetYaw), 0, -Math.sin(targetYaw));
-      const moveDir = new THREE.Vector3();
-
-      if (bot.state === 'FLANK') {
-        moveDir.addScaledVector(forward, 1.0);
-        moveDir.addScaledVector(right, bot.strafeDir * 0.65);
-      } else if (bot.state === 'ENGAGE') {
-        // Human-like counter-strafing while keeping optimal mid-range distance
-        const rangeAdjust = distToPlayer > 14 ? 0.45 : (distToPlayer < 8 ? -0.45 : 0);
-        moveDir.addScaledVector(forward, rangeAdjust);
-        moveDir.addScaledVector(right, bot.strafeDir * 0.95);
-      } else if (bot.state === 'RETREAT_COVER') {
-        // Backpedal & weave behind nearest crate/pillar
-        moveDir.addScaledVector(forward, -0.85);
-        moveDir.addScaledVector(right, bot.strafeDir * 0.9);
-      }
-
-      if (moveDir.lengthSq() > 0) moveDir.normalize();
-      const botSpeed = bot.state === 'RETREAT_COVER' ? 11.2 : 9.8;
-      bot.pos.x += moveDir.x * botSpeed * dt;
-      bot.pos.z += moveDir.z * botSpeed * dt;
-
-      // Gravity for Bot
-      bot.vel.y -= 24 * dt;
-      bot.pos.y += bot.vel.y * dt;
-      if (bot.pos.y <= 0) {
-        bot.pos.y = 0;
-        bot.vel.y = 0;
-        bot.grounded = true;
-      }
-
-      resolveCollisions(bot.pos, 0.65, 2.5);
-      botPlayer.position.copy(bot.pos);
-
-      // Animate Bot Legs while moving
-      if (moveDir.lengthSq() > 0.01) {
-        const swing = Math.sin(performance.now() * 0.014) * 0.55;
-        botPlayer.leftLeg.rotation.x = swing;
-        botPlayer.rightLeg.rotation.x = -swing;
-      } else {
-        botPlayer.leftLeg.rotation.x = 0;
-        botPlayer.rightLeg.rotation.x = 0;
-      }
-
-      // Smart Shooting with Realistic Reaction & Accuracy Spread
-      bot.fireTimer -= dt;
-      if (canSee && distToPlayer < 48 && bot.fireTimer <= 0) {
-        bot.fireTimer = 0.28 + Math.random() * 0.16;
-        const muzzle = bot.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
-
-        // Accuracy decreases if player is sliding or jumping fast
-        let hitChance = 0.36;
-        if (player.isSliding) hitChance *= 0.45;
-        if (!player.grounded) hitChance *= 0.7;
-
-        const aimTarget = playerEye.clone();
-        if (Math.random() < hitChance) {
-          damagePlayer(11);
-        } else {
-          // Deliberate near-miss shot around player
-          aimTarget.x += (Math.random() - 0.5) * 2.6;
-          aimTarget.y += (Math.random() - 0.5) * 1.4;
-        }
-        spawnLaserTracer(muzzle, aimTarget, 0xf43f5e);
-      }
-    }
-
-    // =========================================================
-    // 8. ROUND FLOW & MAIN LOOP
-    // =========================================================
-    function showBanner(text) {
-      const b = document.getElementById('center-banner');
-      b.textContent = text;
-      b.style.opacity = '1';
-      setTimeout(() => { b.style.opacity = '0'; }, 1400);
-    }
-
-    function updateScoreboard() {
-      document.getElementById('you-wins').textContent = player.wins;
-      document.getElementById('bot-wins').textContent = bot.wins;
-    }
-
-    function updateHUD() {
-      document.getElementById('hp-text').textContent = player.hp;
-      document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
-      document.getElementById('dash-fill').style.width = `${player.slideEnergy}%`;
-
-      const wep = WEAPONS[player.weaponIdx];
-      if (!player.reloading) {
-        document.getElementById('ammo-text').textContent =
-          wep.maxAmmo === Infinity ? '∞' : `${player.ammo[player.weaponIdx]} / ${wep.maxAmmo}`;
-      }
-    }
-
-    function startRound() {
-      player.pos.set(0, 0, 23);
-      player.vel.set(0, 0, 0);
-      player.yaw = 0;
-      player.pitch = 0;
-      player.hp = 100;
-      player.slideEnergy = 100;
-      player.ammo = [30, 5, Infinity];
-
-      bot.pos.set(0, 0, -23);
-      bot.vel.set(0, 0, 0);
-      bot.hp = 100;
-      bot.state = 'FLANK';
-      botPlayer.hpBar.scale.x = 1;
-
-      roundActive = true;
-      updateHUD();
-      showBanner(`ROUND ${player.wins + bot.wins + 1} — FIGHT!`);
-    }
-
-    function endRound(msg) {
-      roundActive = false;
-      if (player.wins >= 5 || bot.wins >= 5) {
-        const champion = player.wins >= 5 ? 'VICTORY! YOU DOMINATED THE ARENA 🏆' : `${bot.name} WON THE MATCH!`;
-        showBanner(champion);
-        setTimeout(() => {
-          player.wins = 0;
-          bot.wins = 0;
-          updateScoreboard();
-          startRound();
-        }, 2500);
-      } else {
-        showBanner(msg);
-        setTimeout(startRound, 1800);
-      }
-    }
-
-    function onResize() {
+    function onWindowResize() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
+    // =============================================================
+    // 8. MAIN SIMULATION, ACTIVE ANIMATIONS & SHADER RENDER LOOP
+    // =============================================================
     const clock = new THREE.Clock();
+    let spawnAccumulator = 0;
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
 
-      // Update Laser Tracers
-      for (let i = tracers.length - 1; i >= 0; i--) {
-        tracers[i].life -= dt;
-        if (tracers[i].life <= 0) {
-          scene.remove(tracers[i].line);
-          tracers.splice(i, 1);
+      carShaderUniforms.uTime.value = elapsed;
+      roadUniforms.uTime.value = elapsed;
+
+      // Update Tire Smoke & Brake Sparks
+      for (let i = fxParticles.length - 1; i >= 0; i--) {
+        const p = fxParticles[i];
+        p.life -= dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.material.opacity = Math.max(0, p.life * 2);
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          fxParticles.splice(i, 1);
         }
       }
 
-      // Recover weapon recoil
-      viewModelGroup.position.z += (-0.52 - viewModelGroup.position.z) * 14 * dt;
-
-      if (roundActive) {
-        player.fireTimer = Math.max(0, player.fireTimer - dt);
-        if (mobileFiring && player.weaponIdx === 0) attemptPlayerFire();
-
-        // Recharge Slide Dash Energy
-        if (player.slideEnergy < 100) {
-          player.slideEnergy = Math.min(100, player.slideEnergy + 22 * dt);
-          document.getElementById('dash-fill').style.width = `${player.slideEnergy}%`;
+      if (!isDriving) {
+        if (activeCarMesh) {
+          activeCarMesh.rotation.y = elapsed * 0.65;
         }
-
-        // Gather Movement Inputs (Keyboard WASD/Arrows OR Mobile Joystick)
-        let moveForward = 0;
-        let moveRight = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
-
-        if (isMobileMode) {
-          moveForward -= joyVec.y;
-          moveRight += joyVec.x;
-        }
-
-        const forwardVec = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        const rightVec = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
-        const wishDir = new THREE.Vector3()
-          .addScaledVector(forwardVec, moveForward)
-          .addScaledVector(rightVec, moveRight);
-
-        if (wishDir.lengthSq() > 1) wishDir.normalize();
-
-        let speed = 10.5 * WEAPONS[player.weaponIdx].speedMult;
-        if (player.isSliding) {
-          speed = 19.5;
-          player.slideTimer -= dt;
-          if (player.slideTimer <= 0) player.isSliding = false;
-        }
-
-        player.pos.x += wishDir.x * speed * dt;
-        player.pos.z += wishDir.z * speed * dt;
-
-        // Player Jump & Gravity
-        player.vel.y -= 25 * dt;
-        player.pos.y += player.vel.y * dt;
-        if (player.pos.y <= 0) {
-          player.pos.y = 0;
-          player.vel.y = 0;
-          player.grounded = true;
-        }
-
-        resolveCollisions(player.pos, 0.65, 2.0);
-
-        // Camera Eye Height (drops low during Slide Dash!)
-        const targetEyeY = player.pos.y + (player.isSliding ? 0.95 : 1.75);
-        camera.position.x = player.pos.x;
-        camera.position.z = player.pos.z;
-        camera.position.y += (targetEyeY - camera.position.y) * 16 * dt;
-        camera.rotation.y = player.yaw;
-        camera.rotation.x = player.pitch;
-
-        // Weapon Bobbing when walking
-        if (wishDir.lengthSq() > 0.05 && player.grounded) {
-          viewModelGroup.position.y = -0.26 + Math.sin(performance.now() * 0.015) * 0.014;
-        }
-
-        updateSmartBot(dt);
+        camera.position.set(Math.sin(elapsed * 0.4) * 5.2, 2.3, Math.cos(elapsed * 0.4) * 5.2);
+        camera.lookAt(0, 0.75, 0);
+        renderer.render(scene, camera);
+        return;
       }
+
+      const spec = CAR_SPECS[selectedCarIdx];
+      const usingNitro = input.nitro && nitro > 2 && speed > 40;
+      const isBraking = input.brake && speed > 15;
+
+      // Acceleration, Hard Braking & Nitro Boost
+      if (usingNitro) {
+        speed += spec.accel * 1.95 * dt;
+        nitro = Math.max(0, nitro - 28 * dt);
+      } else {
+        nitro = Math.min(100, nitro + 7 * dt);
+        if (input.gas) {
+          speed += spec.accel * dt;
+        } else if (input.brake) {
+          speed -= spec.accel * 2.1 * dt;
+        } else {
+          const cruiseSpeed = 85;
+          speed += (cruiseSpeed - speed) * 0.7 * dt;
+        }
+      }
+
+      const maxAllowed = usingNitro ? spec.topSpeed + 55 : spec.topSpeed;
+      speed = Math.max(0, Math.min(maxAllowed, speed));
+
+      // Steering & Drift Mechanics
+      let steer = 0;
+      if (input.left) steer -= 1;
+      if (input.right) steer += 1;
+
+      const isDrifting = input.drift && Math.abs(steer) > 0 && speed > 75;
+      const steerGrip = isDrifting ? spec.handling * 1.38 : spec.handling;
+
+      carX += steer * steerGrip * dt;
+      carX = Math.max(-9.6, Math.min(9.6, carX));
+
+      // =============================================================
+      // INSANE MECHANICAL CAR ANIMATIONS (Braking Nose-Dive, Active Airbrake Wing, Glowing Rotors, Steering Wheel)
+      // =============================================================
+      const uData = activeCarMesh.userData;
+
+      // 1. Chassis Suspension Pitch (Nose dives forward when braking, squats back on Nitro!)
+      const targetPitch = isBraking ? -0.055 : (usingNitro ? 0.042 : (input.gas ? 0.02 : 0));
+      uData.bodyPitchGroup.rotation.x += (targetPitch - uData.bodyPitchGroup.rotation.x) * 14 * dt;
+
+      // 2. Body Roll & Drift Slip Angle
+      const targetYaw = isDrifting ? -steer * 0.34 : -steer * 0.14;
+      carYaw += (targetYaw - carYaw) * 12 * dt;
+      activeCarMesh.position.x = carX;
+      activeCarMesh.rotation.y = carYaw;
+      uData.bodyPitchGroup.rotation.z += (steer * 0.075 - uData.bodyPitchGroup.rotation.z) * 12 * dt;
+
+      // 3. Cockpit Steering Wheel Rotation (Plus horn press vibration!)
+      const targetWheelTurn = -steer * 0.75;
+      uData.steeringWheel.rotation.z += (targetWheelTurn - uData.steeringWheel.rotation.z) * 15 * dt;
+      uData.steeringWheel.position.z = SoundFX.hornActive ? -0.38 : -0.36;
+
+      // 4. Active Hydraulic Airbrake Spoiler Flap
+      if (uData.activeWing) {
+        const targetWingAngle = isBraking ? 0.68 : (usingNitro ? -0.08 : 0.1);
+        uData.activeWing.rotation.x += (targetWingAngle - uData.activeWing.rotation.x) * 16 * dt;
+      }
+
+      // 5. Tail Brake Lights & Glowing Red-Hot Brake Rotors + Brake Sparks/Tire Smoke
+      uData.brakeLightMat.emissiveIntensity = isBraking ? 3.2 : 0.45;
+      document.getElementById('brake-overlay').style.opacity = isBraking ? '0.9' : '0';
+
+      uData.wheelObjects.forEach((wObj, idx) => {
+        wObj.spinGroup.rotation.x -= speed * 0.12 * dt;
+        // Front wheels physically turn left/right
+        if (idx < 2) {
+          wObj.steerPivot.rotation.y += (-steer * 0.36 - wObj.steerPivot.rotation.y) * 15 * dt;
+        }
+        // Brake discs glow orange-red under heavy braking!
+        const targetHeat = isBraking ? 2.2 : 0.0;
+        wObj.rotorMat.emissiveIntensity += (targetHeat - wObj.rotorMat.emissiveIntensity) * 10 * dt;
+      });
+
+      if ((isBraking || isDrifting) && Math.random() < 0.75) {
+        const pColor = isBraking ? 0xff9e00 : 0xe2e8f0;
+        const pSize = isBraking ? 0.14 : 0.28;
+        spawnTireParticle(carX - 1.05, 0.15, 1.45, pColor, pSize);
+        spawnTireParticle(carX + 1.05, 0.15, 1.45, pColor, pSize);
+      }
+
+      // 6. Afterburner Jet Flames
+      uData.flames.forEach(f => {
+        const s = usingNitro ? (1.4 + Math.random() * 0.6) : (speed > 40 ? 0.55 + Math.random() * 0.25 : 0.01);
+        f.scale.set(1, s, 1);
+      });
+
+      // Accumulate Drift Points
+      if (isDrifting) {
+        driftCharge += speed * dt * 1.8;
+        nitro = Math.min(100, nitro + 14 * dt);
+      } else if (driftCharge > 60) {
+        const pts = Math.round(driftCharge * flowMult);
+        score += pts;
+        flowMult = Math.min(5.0, +(flowMult + 0.2).toFixed(1));
+        showToast(`DRIFT +${pts}!`, '#c084fc');
+        SoundFX.playChime(620);
+        driftCharge = 0;
+      } else {
+        driftCharge = 0;
+      }
+
+      // Forward World Scrolling
+      const worldUnitsPerSec = speed * 0.52;
+      roadUniforms.uSpeedOffset.value += worldUnitsPerSec * 0.082 * dt;
+      roadUniforms.uNitroGlow.value += ((usingNitro ? 1.0 : 0.0) - roadUniforms.uNitroGlow.value) * 8 * dt;
+      roadUniforms.uBrakeGlow.value += ((isBraking ? 1.0 : 0.0) - roadUniforms.uBrakeGlow.value) * 10 * dt;
+
+      document.getElementById('warp-overlay').style.opacity = usingNitro ? '0.95' : '0';
+
+      arches.forEach(arch => {
+        arch.position.z += worldUnitsPerSec * dt;
+        if (arch.position.z > 16) arch.position.z -= 308;
+      });
+
+      const sPos = speedLines.geometry.attributes.position.array;
+      for (let i = 0; i < sPos.length; i += 3) {
+        sPos[i + 2] += worldUnitsPerSec * 1.6 * dt;
+        if (sPos[i + 2] > 12) sPos[i + 2] = -175;
+      }
+      speedLines.geometry.attributes.position.needsUpdate = true;
+
+      // Spawn & Update Traffic Drones + Nitro Pads
+      spawnAccumulator += worldUnitsPerSec * dt;
+      if (spawnAccumulator >= 38) {
+        spawnAccumulator = 0;
+        spawnHighwayWave(-190);
+      }
+
+      for (let i = trafficCars.length - 1; i >= 0; i--) {
+        const t = trafficCars[i];
+        const relSpeed = (speed - t.speed) * 0.52;
+        t.mesh.position.z += relSpeed * dt;
+
+        if (!t.passed && t.mesh.position.z > 2.5) {
+          t.passed = true;
+          if (Math.abs(t.x - carX) < 3.4 && speed > 90) {
+            const bonus = Math.round(150 * flowMult);
+            score += bonus;
+            flowMult = Math.min(5.0, +(flowMult + 0.2).toFixed(1));
+            showToast(`NEAR MISS +${bonus}!`, '#38bdf8');
+            SoundFX.playChime(820);
+          }
+        }
+
+        if (Math.abs(t.mesh.position.z) < 3.8 && Math.abs(t.x - carX) < 1.85) {
+          SoundFX.playCrash();
+          speed = Math.max(45, speed * 0.45);
+          flowMult = 1.0;
+          showToast('IMPACT! FLOW RESET', '#f43f5e');
+          scene.remove(t.mesh);
+          trafficCars.splice(i, 1);
+          continue;
+        }
+
+        if (t.mesh.position.z > 22 || t.mesh.position.z < -230) {
+          scene.remove(t.mesh);
+          trafficCars.splice(i, 1);
+        }
+      }
+
+      for (let i = boostPads.length - 1; i >= 0; i--) {
+        const pad = boostPads[i];
+        pad.mesh.position.z += worldUnitsPerSec * dt;
+        if (Math.abs(pad.mesh.position.z) < 3.2 && Math.abs(pad.x - carX) < 2.1) {
+          nitro = 100;
+          speed = Math.min(spec.topSpeed + 60, speed + 45);
+          score += Math.round(200 * flowMult);
+          showToast('⚡ PLASMA SURGE!', '#00ffcc');
+          SoundFX.playChime(940);
+          scene.remove(pad.mesh);
+          boostPads.splice(i, 1);
+          continue;
+        }
+        if (pad.mesh.position.z > 18) {
+          scene.remove(pad.mesh);
+          boostPads.splice(i, 1);
+        }
+      }
+
+      distanceAccumulator += speed * dt * 0.25;
+      if (distanceAccumulator >= 1) {
+        const add = Math.floor(distanceAccumulator);
+        score += Math.round(add * flowMult);
+        distanceAccumulator -= add;
+      }
+
+      // Dynamic Camera & FOV Warp (Chase, Interior Cockpit POV, Wide)
+      const targetFov = 68 + (speed / 280) * 24 + (usingNitro ? 10 : 0) - (isBraking ? 6 : 0);
+      camera.fov += (targetFov - camera.fov) * 8 * dt;
+      camera.updateProjectionMatrix();
+
+      if (cameraMode === 0) {
+        // Chase Cam (moves closer slightly under braking!)
+        const targetZ = isBraking ? 5.6 : (usingNitro ? 7.3 : 6.4);
+        camera.position.x += (carX * 0.72 - camera.position.x) * 10 * dt;
+        camera.position.y += ((isBraking ? 2.6 : 2.85) - camera.position.y) * 10 * dt;
+        camera.position.z += (targetZ - camera.position.z) * 8 * dt;
+        camera.lookAt(carX * 0.85, 1.0, -14);
+      } else if (cameraMode === 1) {
+        // Interior Cockpit Driver POV (shows animated steering wheel & digital dash!)
+        camera.position.set(carX, 1.12, 0.15);
+        camera.lookAt(carX - carYaw * 10, 0.92, -22);
+      } else {
+        // Wide Cinematic Drift Cam
+        camera.position.x += (carX * 0.5 - camera.position.x) * 6 * dt;
+        camera.position.y += (4.8 - camera.position.y) * 6 * dt;
+        camera.position.z += (9.2 - camera.position.z) * 6 * dt;
+        camera.lookAt(carX * 0.6, 0.8, -12);
+      }
+
+      // Update Speed, Gear, RPM & Nitro HUD
+      const gear = Math.min(7, Math.max(1, Math.floor(speed / 38) + 1));
+      const gearRpm = ((speed % 38) / 38) * 80 + 20;
+      document.getElementById('mph-val').textContent = Math.round(speed);
+      document.getElementById('gear-val').textContent = gear;
+      document.getElementById('rpm-fill').style.width = `${Math.min(100, gearRpm)}%`;
+      document.getElementById('score-val').textContent = score.toLocaleString();
+      document.getElementById('combo-val').textContent = `${flowMult.toFixed(1)}x FLOW`;
+      document.getElementById('nitro-fill').style.width = `${nitro}%`;
+      SoundFX.updateEngine(speed / 260, usingNitro, isBraking);
 
       renderer.render(scene, camera);
     }
 
     window.onload = function () {
-      initScene();
-      addChatMessage('System', 'Welcome to Rivals 3D! First to 5 rounds wins.');
-      setTimeout(() => addChatMessage(bot.name, 'gl hf! ready for 1v1?', true), 1200);
+      initWorld();
       animate();
     };
   </script>
