@@ -1,2120 +1,1179 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Space Engine 3D: Milky Way, 100+ Objects & Custom Universe Sandbox</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        body, html {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #010206;
-            color: #f8fafc;
-            font-family: 'Inter', sans-serif;
-        }
-
-        #space-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            display: block;
-            z-index: 1;
-            cursor: crosshair;
-        }
-
-        /* --- GLASSMORPHISM HUD --- */
-        .glass-panel {
-            background: rgba(7, 11, 22, 0.84);
-            border: 1px solid rgba(56, 189, 248, 0.26);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border-radius: 14px;
-            padding: 12px 15px;
-            pointer-events: auto;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-
-        /* --- FULLSCREEN MAIN MENU OVERLAY --- */
-        #main-menu {
-            position: fixed;
-            inset: 0;
-            z-index: 100;
-            background: radial-gradient(circle at center, rgba(6, 10, 24, 0.42) 0%, rgba(1, 2, 8, 0.88) 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            text-align: center;
-            transition: opacity 0.45s ease, visibility 0.45s ease;
-        }
-
-        #main-menu.hidden {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
-
-        .menu-badge {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 3px;
-            color: #38bdf8;
-            background: rgba(56, 189, 248, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.4);
-            padding: 6px 16px;
-            border-radius: 999px;
-            margin-bottom: 16px;
-            text-transform: uppercase;
-        }
-
-        .menu-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(28px, 5.5vw, 62px);
-            font-weight: 900;
-            letter-spacing: 3px;
-            line-height: 1.1;
-            background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 35%, #c084fc 70%, #fb923c 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 6px 28px rgba(56, 189, 248, 0.35));
-            margin-bottom: 12px;
-        }
-
-        .menu-subtitle {
-            max-width: 660px;
-            font-size: clamp(13px, 1.6vw, 16px);
-            color: #cbd5e1;
-            line-height: 1.6;
-            margin-bottom: 30px;
-        }
-
-        .menu-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 14px;
-            width: 100%;
-            max-width: 820px;
-            margin-bottom: 24px;
-        }
-
-        .menu-card {
-            background: rgba(12, 18, 36, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 16px;
-            padding: 20px 18px;
-            cursor: pointer;
-            text-align: left;
-            transition: all 0.2s ease;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .menu-card:hover {
-            transform: translateY(-4px);
-            border-color: #38bdf8;
-            background: rgba(20, 32, 62, 0.94);
-            box-shadow: 0 14px 35px rgba(56, 189, 248, 0.28);
-        }
-
-        .menu-card-icon {
-            font-size: 28px;
-            margin-bottom: 10px;
-            display: block;
-        }
-
-        .menu-card h3 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 14px;
-            font-weight: 700;
-            color: #ffffff;
-            margin-bottom: 6px;
-        }
-
-        .menu-card p {
-            font-size: 12px;
-            color: #94a3b8;
-            line-height: 1.45;
-        }
-
-        .menu-footer-opts {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        /* --- TOP NAVIGATION BAR --- */
-        #top-bar {
-            position: fixed;
-            top: 12px;
-            left: 12px;
-            right: 12px;
-            z-index: 30;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            pointer-events: none;
-        }
-
-        .brand-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(13px, 1.8vw, 17px);
-            font-weight: 900;
-            letter-spacing: 1.5px;
-            background: linear-gradient(90deg, #38bdf8, #c084fc, #f97316);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .brand-sub {
-            font-size: 11px;
-            color: #94a3b8;
-        }
-
-        .top-controls {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        select, .ui-btn, input[type="text"], input[type="number"] {
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            color: #f8fafc;
-            border-radius: 8px;
-            padding: 7px 11px;
-            font-family: 'Inter', sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            outline: none;
-            transition: all 0.14s;
-        }
-
-        .ui-btn, select { cursor: pointer; }
-        select { max-width: 225px; }
-
-        select:hover, .ui-btn:hover {
-            border-color: #38bdf8;
-            background: rgba(30, 41, 59, 0.96);
-        }
-
-        .ui-btn.active {
-            background: rgba(56, 189, 248, 0.25);
-            border-color: #38bdf8;
-            color: #7dd3fc;
-        }
-
-        .btn-add-hero {
-            background: linear-gradient(135deg, #10b981, #059669);
-            border: 1px solid #6ee7b7;
-            color: #ffffff;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11.5px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
-        }
-
-        .btn-add-hero:hover {
-            filter: brightness(1.15);
-            background: linear-gradient(135deg, #10b981, #059669);
-        }
-
-        .btn-builder-hero {
-            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-            border: 1px solid #c4b5fd;
-            color: #ffffff;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        /* --- + ADD 100 SPACE OBJECTS CATALOG DRAWER --- */
-        #catalog-drawer {
-            position: fixed;
-            top: 74px;
-            left: 12px;
-            width: 340px;
-            max-width: calc(100vw - 24px);
-            max-height: calc(100vh - 150px);
-            z-index: 45;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            transition: transform 0.25s ease, opacity 0.25s ease;
-        }
-
-        #catalog-drawer.collapsed {
-            transform: translateX(-370px);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .drawer-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-            padding-bottom: 8px;
-        }
-
-        .panel-header {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1.2px;
-            color: #38bdf8;
-            text-transform: uppercase;
-        }
-
-        .cat-tabs {
-            display: flex;
-            gap: 4px;
-            flex-wrap: wrap;
-        }
-
-        .cat-pill {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            color: #cbd5e1;
-            border-radius: 6px;
-            padding: 4px 8px;
-            font-size: 10.5px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .cat-pill.active {
-            background: #38bdf8;
-            color: #020617;
-            border-color: #38bdf8;
-        }
-
-        #catalog-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            overflow-y: auto;
-            max-height: 250px;
-            padding-right: 4px;
-        }
-
-        .obj-card {
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 8px;
-            padding: 7px 8px;
-            cursor: pointer;
-            text-align: left;
-            transition: all 0.12s;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .obj-card:hover {
-            border-color: #38bdf8;
-            background: rgba(30, 41, 59, 0.95);
-        }
-
-        .obj-card.selected {
-            border-color: #10b981;
-            background: rgba(16, 185, 129, 0.2);
-            box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
-        }
-
-        .obj-name {
-            font-size: 11px;
-            font-weight: 700;
-            color: #f8fafc;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .obj-meta {
-            font-size: 9.5px;
-            color: #94a3b8;
-        }
-
-        /* --- CUSTOM SOLAR SYSTEM & 30-PARAMETER STUDIO MODAL --- */
-        #builder-drawer {
-            position: fixed;
-            top: 74px;
-            left: 12px;
-            width: 375px;
-            max-width: calc(100vw - 24px);
-            max-height: calc(100vh - 150px);
-            z-index: 46;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            overflow-y: auto;
-            transition: transform 0.25s ease, opacity 0.25s ease;
-        }
-
-        #builder-drawer.collapsed {
-            transform: translateX(-410px);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .custom-grid-30 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 7px;
-            max-height: 290px;
-            overflow-y: auto;
-            padding-right: 4px;
-        }
-
-        .param-box {
-            background: rgba(15, 23, 42, 0.78);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 8px;
-            padding: 6px 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .param-box label {
-            font-size: 10px;
-            color: #cbd5e1;
-            font-weight: 600;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .param-box input[type="range"] {
-            width: 100%;
-            accent-color: #a855f7;
-        }
-
-        .param-box input[type="color"] {
-            width: 100%;
-            height: 24px;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-        }
-
-        /* --- RIGHT ASTROPHYSICS INSPECTOR --- */
-        #inspector-panel {
-            position: fixed;
-            top: 74px;
-            right: 12px;
-            width: 270px;
-            z-index: 25;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .insp-type {
-            font-size: 10px;
-            color: #38bdf8;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .insp-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 15px;
-            font-weight: 700;
-            color: #ffffff;
-        }
-
-        .insp-desc {
-            font-size: 11.5px;
-            line-height: 1.45;
-            color: #cbd5e1;
-        }
-
-        .stat-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-        }
-
-        .stat-box {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 7px;
-            padding: 7px;
-        }
-
-        .stat-lbl { font-size: 9px; color: #94a3b8; }
-        .stat-val {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            color: #f8fafc;
-            margin-top: 2px;
-        }
-
-        /* --- BOTTOM CONTROLS --- */
-        #bottom-bar {
-            position: fixed;
-            bottom: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 25;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: center;
-            max-width: 96vw;
-        }
-
-        .slider-wrap {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11.5px;
-            color: #cbd5e1;
-        }
-
-        input[type="range"] {
-            accent-color: #38bdf8;
-            cursor: pointer;
-            width: 85px;
-        }
-
-        /* Event Alert Toast */
-        #event-toast {
-            position: fixed;
-            top: 74px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 60;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #fde047;
-            background: rgba(10, 15, 30, 0.92);
-            border: 1px solid rgba(250, 204, 21, 0.55);
-            padding: 8px 16px;
-            border-radius: 999px;
-            opacity: 0;
-            transition: opacity 0.25s;
-            pointer-events: none;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
-        }
-
-        /* Floating Labels */
-        #labels-layer {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 10;
-            overflow: hidden;
-        }
-
-        .planet-label {
-            position: absolute;
-            transform: translate(-50%, -140%);
-            font-family: 'Orbitron', sans-serif;
-            font-size: 9.5px;
-            font-weight: 700;
-            color: #f1f5f9;
-            text-shadow: 0 1px 4px #000000;
-            background: rgba(8, 12, 24, 0.65);
-            padding: 2px 6px;
-            border-radius: 4px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            white-space: nowrap;
-        }
-
-        @media (max-width: 820px) {
-            #inspector-panel { display: none; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Santa's 3D Midnight Sleigh Run</title>
+  <!-- Load Three.js from approved Cloudflare CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #071124;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ffffff;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* HUD Overlay */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-box {
+      background: rgba(10, 22, 46, 0.75);
+      backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 215, 0, 0.5);
+      border-radius: 14px;
+      padding: 10px 18px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+    .hud-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ffd700;
+      margin-bottom: 2px;
+    }
+    .hud-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    }
+    .hud-sub {
+      font-size: 0.85rem;
+      color: #a3d5ff;
+      margin-top: 2px;
+    }
+    #lives-display {
+      font-size: 1.3rem;
+      letter-spacing: 3px;
+    }
+    /* Custom Modal / Overlay */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(12, 28, 58, 0.85) 0%, rgba(4, 10, 24, 0.95) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+    #overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .card {
+      background: rgba(16, 36, 74, 0.9);
+      border: 2px solid #ffd700;
+      border-radius: 24px;
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(255, 215, 0, 0.2);
+    }
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 2rem;
+      background: linear-gradient(135deg, #fff 0%, #ffd700 50%, #ff4d4d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p {
+      color: #cfe4ff;
+      line-height: 1.5;
+      margin: 0 0 20px 0;
+      font-size: 0.98rem;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+    .controls-grid div span {
+      color: #ffd700;
+      font-weight: bold;
+    }
+    button.play-btn {
+      background: linear-gradient(180deg, #ff3b3b 0%, #b80d0d 100%);
+      color: white;
+      border: 2px solid #ffd700;
+      border-radius: 50px;
+      padding: 14px 38px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(212, 36, 38, 0.6), inset 0 2px 4px rgba(255,255,255,0.4);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.play-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 25px rgba(212, 36, 38, 0.8), inset 0 2px 4px rgba(255,255,255,0.5);
+    }
+    button.play-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    /* Floating feedback toast */
+    #toast {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 15;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, -80%);
+    }
+    /* Mobile Touch Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 20px;
+      left: 0;
+      width: 100%;
+      display: none;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .touch-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 215, 0, 0.6);
+      color: white;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+    .touch-btn:active {
+      background: rgba(255, 215, 0, 0.4);
+    }
+    @media (max-width: 768px) {
+      #touch-controls { display: flex; }
+      h1 { font-size: 1.6rem; }
+      .hud-value { font-size: 1.3rem; }
+    }
+  </style>
 </head>
 <body>
+  <div id="game-container">
+    <!-- Heads-Up Display -->
+    <div id="hud">
+      <div class="hud-box">
+        <div class="hud-title">Score &amp; Combo</div>
+        <div class="hud-value" id="score-val">0</div>
+        <div class="hud-sub" id="combo-val">Multiplier: 1x</div>
+      </div>
+      <div class="hud-box" style="text-align: right;">
+        <div class="hud-title">Sleigh Integrity</div>
+        <div id="lives-display">❤️❤️❤️</div>
+        <div class="hud-sub" id="speed-val">Speed: 100%</div>
+      </div>
+    </div>
 
-    <canvas id="space-canvas"></canvas>
-    <div id="labels-layer"></div>
-    <div id="event-toast">SUPERNOVA SHOCKWAVE DETONATED!</div>
+    <!-- Floating Message -->
+    <div id="toast">+100!</div>
 
-    <!-- FULLSCREEN MAIN MENU -->
-    <div id="main-menu">
-        <div class="menu-badge">Milky Way Galaxy &amp; Universe Sandbox</div>
-        <h1 class="menu-title">SPACE ENGINE 3D ULTRA</h1>
-        <p class="menu-subtitle">
-            Explore the entire 3D Milky Way spiral galaxy, visit 50 real star systems, spawn 100+ stars, black holes, nebulae, pulsars, and exoplanets, or build your own custom solar system with 30 astrophysics sliders.
+    <!-- Mobile On-Screen Buttons (Also supports swipe anywhere) -->
+    <div id="touch-controls">
+      <div style="display:flex; gap:12px;">
+        <button class="touch-btn" id="btn-left" aria-label="Move Left">◀</button>
+        <button class="touch-btn" id="btn-right" aria-label="Move Right">▶</button>
+      </div>
+      <button class="touch-btn" id="btn-jump" aria-label="Jump">▲</button>
+    </div>
+
+    <!-- Start / Game Over Overlay -->
+    <div id="overlay">
+      <div class="card">
+        <h1 id="modal-title">🎄 Santa's 3D Sleigh Run</h1>
+        <p id="modal-desc">
+          Guide Santa's turbo-charged sleigh through the snowy pine valley! Collect festive gifts, grab Golden Stars for shield &amp; 2x points, and dodge icy boulders &amp; pine trees.
         </p>
-
-        <div class="menu-cards">
-            <div class="menu-card" onclick="launchMode('solar')">
-                <span class="menu-card-icon">🪐</span>
-                <h3>EXPLORE STAR SYSTEMS</h3>
-                <p>Fly through our Solar System and 49 real exoplanet systems with GLSL night city lights, atmospheres &amp; N-body gravity.</p>
-            </div>
-            <div class="menu-card" onclick="launchMode('milkyway')">
-                <span class="menu-card-icon">🌌</span>
-                <h3>FULL MILKY WAY GALAXY</h3>
-                <p>Zoom out across 100,000 light-years of spiral arms, Sagittarius A* supermassive black hole, star clusters &amp; nebulae.</p>
-            </div>
-            <div class="menu-card" onclick="launchMode('builder')">
-                <span class="menu-card-icon">🛠️</span>
-                <h3>CUSTOM SYSTEM STUDIO</h3>
-                <p>Design your own star system from scratch or customize any planet/star with 30 real-time lighting &amp; physics controls.</p>
-            </div>
+        <div class="controls-grid">
+          <div><span>◀ / ▶ or A / D:</span> Switch Lanes</div>
+          <div><span>▲ / W / Space:</span> Sleigh Hop</div>
+          <div><span>Swipe / Buttons:</span> Touch Play</div>
+          <div><span>Drag Mouse:</span> Tilt Camera</div>
         </div>
-
-        <div class="menu-footer-opts">
-            <button class="ui-btn active" id="menu-audio-btn" onclick="toggleAudioGlobal()">🔊 Sound FX &amp; Space Audio: ON</button>
-            <button class="ui-btn" onclick="launchMode('sandbox')">☄️ Open 100-Object Sandbox</button>
-        </div>
+        <button class="play-btn" id="start-btn">LAUNCH SLEIGH 🚀</button>
+      </div>
     </div>
+  </div>
 
-    <!-- TOP BAR -->
-    <div id="top-bar">
-        <div class="glass-panel" style="display:flex; align-items:center; gap:10px;">
-            <button class="ui-btn" onclick="openMainMenu()" title="Return to Main Menu">☰ Menu</button>
-            <div>
-                <div class="brand-title">SPACE ENGINE 3D ULTRA</div>
-                <div class="brand-sub" id="system-subtitle">Solar System • 0.00 ly • Milky Way Galaxy</div>
-            </div>
-        </div>
+  <script>
+    // ==========================================
+    // 1. PROCEDURAL CANVAS TEXTURE GENERATOR
+    // ==========================================
+    // Generates rich, crisp textures in-memory without external image dependencies
+    function createProceduralTextures() {
+      // A. Sparkling Snow Ground Texture (with subtle bump/grain)
+      const snowCanvas = document.createElement('canvas');
+      snowCanvas.width = 512;
+      snowCanvas.height = 512;
+      const sCtx = snowCanvas.getContext('2d');
+      sCtx.fillStyle = '#e8f4fc';
+      sCtx.fillRect(0, 0, 512, 512);
 
-        <div class="glass-panel top-controls">
-            <button class="ui-btn btn-add-hero" id="btn-toggle-add">＋ ADD OBJECT (100)</button>
-            <button class="ui-btn btn-builder-hero" id="btn-toggle-builder">🛠️ 30-Param &amp; System Builder</button>
-            <button class="ui-btn" id="btn-galaxy-view">🌌 Milky Way View</button>
-            <select id="system-select" aria-label="Select Star System"></select>
-            <button class="ui-btn active" id="btn-trails">Trails</button>
-            <button class="ui-btn active" id="btn-labels">Labels</button>
-            <button class="ui-btn active" id="btn-audio">🔊 SFX: ON</button>
-            <button class="ui-btn" id="btn-reload-sys" style="border-color:#f97316; color:#fdba74;">Reset</button>
-        </div>
-    </div>
+      // Subtle snowdrifts and ice sparkles
+      for (let i = 0; i < 4500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const r = Math.random() * 2.5 + 0.5;
+        sCtx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#cbe3f5';
+        sCtx.beginPath();
+        sCtx.arc(x, y, r, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+      // Track grooves for the 3 sleigh lanes
+      sCtx.fillStyle = 'rgba(165, 205, 235, 0.35)';
+      [128, 256, 384].forEach(laneX => {
+        sCtx.fillRect(laneX - 28, 0, 12, 512);
+        sCtx.fillRect(laneX + 16, 0, 12, 512);
+      });
 
-    <!-- + ADD 100 SPACE OBJECTS CATALOG DRAWER -->
-    <div class="glass-panel collapsed" id="catalog-drawer">
-        <div class="drawer-header">
-            <span class="panel-header">＋ Spawn 100 Space Objects</span>
-            <button class="ui-btn" style="padding:3px 8px;" onclick="toggleCatalog(false)">✕</button>
-        </div>
+      const snowTex = new THREE.CanvasTexture(snowCanvas);
+      snowTex.wrapS = THREE.RepeatWrapping;
+      snowTex.wrapT = THREE.RepeatWrapping;
+      snowTex.repeat.set(1, 14);
 
-        <input type="text" id="catalog-search" placeholder="🔍 Search 100 stars, planets, black holes, nebulae...">
+      // B. Gift Box Wrapping Texture (Festive Stripes & Ribbon)
+      function makeGiftTexture(baseColor, ribbonColor, patternType) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
 
-        <div class="cat-tabs" id="cat-tabs">
-            <button class="cat-pill active" data-cat="all">All (100)</button>
-            <button class="cat-pill" data-cat="star">Stars (20)</button>
-            <button class="cat-pill" data-cat="planet">Planets (25)</button>
-            <button class="cat-pill" data-cat="blackhole">Black Holes (15)</button>
-            <button class="cat-pill" data-cat="nebula">Nebulae &amp; Clusters (20)</button>
-            <button class="cat-pill" data-cat="small">Moons, Comets &amp; Relics (20)</button>
-        </div>
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(0, 0, 256, 256);
 
-        <div id="catalog-grid"></div>
-
-        <div style="border-top:1px solid rgba(148,163,184,0.2); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
-            <div style="font-size:11px; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center;">
-                <span>Selected: <strong id="selected-catalog-name" style="color:#10b981;">Camera Inspect Mode</strong></span>
-                <button class="ui-btn" style="padding:2px 7px; font-size:10px;" onclick="setInspectMode()">🔭 Inspect Mode</button>
-            </div>
-            <div class="slider-wrap" style="justify-content:space-between;">
-                <span>Spawn Size / Mass:</span>
-                <input type="range" id="spawn-mass-slider" min="0.4" max="5" step="0.1" value="1.2">
-                <span id="spawn-mass-val">1.2x</span>
-            </div>
-            <div style="font-size:10.5px; color:#94a3b8;">
-                💡 <b>Click anywhere in 3D space</b> when an object is selected to launch it into orbit, or click below:
-            </div>
-            <button class="ui-btn btn-add-hero" style="width:100%;" onclick="quickSpawnSelected()">⚡ SPAWN IN ORBIT NOW</button>
-        </div>
-    </div>
-
-    <!-- CUSTOM SOLAR SYSTEM & 30 CUSTOMIZATION CONTROLS DRAWER -->
-    <div class="glass-panel collapsed" id="builder-drawer">
-        <div class="drawer-header">
-            <span class="panel-header">🛠️ Custom System &amp; 30 Controls</span>
-            <button class="ui-btn" style="padding:3px 8px;" onclick="toggleBuilder(false)">✕</button>
-        </div>
-
-        <div style="background:rgba(139,92,246,0.14); border:1px solid rgba(196,181,253,0.3); border-radius:10px; padding:9px; display:flex; flex-direction:column; gap:7px;">
-            <div style="font-family:'Orbitron',sans-serif; font-size:10.5px; color:#ddd6fe; font-weight:700;">CREATE YOUR OWN SOLAR SYSTEM</div>
-            <input type="text" id="custom-sys-name" value="My Custom Galaxy System" placeholder="Enter your Solar System name...">
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                <select id="custom-star-type">
-                    <option value="G2V">☀️ Yellow Sun (G2V)</option>
-                    <option value="O5V">🔵 Blue Hypergiant (O5V)</option>
-                    <option value="M5V">🔴 Red Dwarf (M5V)</option>
-                    <option value="BINARY">♊ Binary Twin Stars</option>
-                    <option value="BLACKHOLE">🕳️ Black Hole Core</option>
-                </select>
-                <select id="custom-planet-count">
-                    <option value="4">4 Custom Planets</option>
-                    <option value="6" selected>6 Custom Planets</option>
-                    <option value="9">9 Custom Planets</option>
-                    <option value="12">12 Custom Planets</option>
-                </select>
-            </div>
-            <button class="ui-btn btn-builder-hero" style="width:100%; padding:8px;" onclick="generateCustomSolarSystem()">✨ GENERATE MY SOLAR SYSTEM</button>
-        </div>
-
-        <div class="panel-header" style="margin-top:2px;">30 Real-Time Lighting &amp; Physics Tweaks</div>
-        <div class="custom-grid-30" id="custom-30-grid"></div>
-    </div>
-
-    <!-- RIGHT ASTROPHYSICS INSPECTOR -->
-    <div class="glass-panel" id="inspector-panel">
-        <div>
-            <div class="insp-type" id="insp-type">G2V Main-Sequence Star</div>
-            <div class="insp-title" id="insp-name">The Sun (Sol)</div>
-        </div>
-        <div class="insp-desc" id="insp-desc">
-            Central star illuminating all bodies with photorealistic GLSL rayleigh scattering, inverse-square starlight, and N-body gravity.
-        </div>
-        <div class="stat-grid">
-            <div class="stat-box">
-                <div class="stat-lbl">ORBIT / DISTANCE</div>
-                <div class="stat-val" id="stat-dist">0.00 AU</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-lbl">VELOCITY</div>
-                <div class="stat-val" id="stat-vel">0.0 km/s</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-lbl">MASS / CLASS</div>
-                <div class="stat-val" id="stat-radius">1.00 M☉</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-lbl">GALAXY SECTOR</div>
-                <div class="stat-val" id="stat-ly">Orion Arm</div>
-            </div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:2px;">
-            <button class="ui-btn" style="border-color:#f97316; color:#fdba74; font-size:11px;" onclick="detonateSelected()">💥 Blow Up</button>
-            <button class="ui-btn" style="border-color:#c084fc; color:#e9d5ff; font-size:11px;" onclick="collapseToBlackHole()">🕳️ Collapse BH</button>
-        </div>
-    </div>
-
-    <!-- BOTTOM SIMULATION CONTROLS -->
-    <div class="glass-panel" id="bottom-bar">
-        <button class="ui-btn" id="btn-pause">⏸ Pause</button>
-        <div class="slider-wrap">
-            <span>Time Speed:</span>
-            <input type="range" id="speed-slider" min="0" max="5" step="0.1" value="1.0">
-            <span id="speed-val">1.0x</span>
-        </div>
-        <div class="slider-wrap">
-            <span>Gravity:</span>
-            <input type="range" id="grav-slider" min="0" max="3" step="0.1" value="1.0">
-            <span id="grav-val">1.0x</span>
-        </div>
-        <div class="slider-wrap">
-            <span>Zoom Warp:</span>
-            <input type="range" id="zoom-speed-slider" min="1" max="5" step="0.2" value="2.6">
-            <span id="zoom-speed-val">2.6x</span>
-        </div>
-    </div>
-
-<script>
-/**
- * SPACE ENGINE 3D ULTRA — COMPLETE MILKY WAY GALAXY, 100 SPACE OBJECTS,
- * 30 CUSTOMIZATION PARAMETERS, CUSTOM SOLAR SYSTEM CREATOR & SYNTHESIZED AUDIO
- */
-
-// --- 1. SYNTHESIZED SOUND ENGINE (WEB AUDIO API) ---
-const SoundFX = {
-    enabled: true,
-    ctx: null,
-    droneOsc1: null,
-    droneOsc2: null,
-    filter: null,
-    masterGain: null,
-
-    init() {
-        if (this.ctx) return;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        this.ctx = new AudioCtx();
-
-        this.droneOsc1 = this.ctx.createOscillator();
-        this.droneOsc2 = this.ctx.createOscillator();
-        this.droneOsc1.type = 'sine';
-        this.droneOsc2.type = 'triangle';
-        this.droneOsc1.frequency.value = 46;
-        this.droneOsc2.frequency.value = 69.5;
-
-        this.filter = this.ctx.createBiquadFilter();
-        this.filter.type = 'lowpass';
-        this.filter.frequency.value = 170;
-
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.055;
-
-        this.droneOsc1.connect(this.filter);
-        this.droneOsc2.connect(this.filter);
-        this.filter.connect(this.masterGain);
-        this.masterGain.connect(this.ctx.destination);
-
-        this.droneOsc1.start();
-        this.droneOsc2.start();
-    },
-
-    unlock() {
-        this.init();
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    },
-
-    toggle() {
-        this.unlock();
-        this.enabled = !this.enabled;
-        if (this.masterGain && this.ctx) {
-            this.masterGain.gain.setTargetAtTime(this.enabled ? 0.055 : 0, this.ctx.currentTime, 0.2);
-        }
-        return this.enabled;
-    },
-
-    playClick() {
-        if (!this.enabled) return;
-        this.unlock();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(640, now);
-        osc.frequency.exponentialRampToValueAtTime(980, now + 0.06);
-        g.gain.setValueAtTime(0.08, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.connect(g); g.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.065);
-    },
-
-    playSpawn(kind = 'planet') {
-        if (!this.enabled) return;
-        this.unlock();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        if (kind === 'blackhole') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(140, now);
-            osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
-            g.gain.setValueAtTime(0.16, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-            osc.connect(g); g.connect(this.ctx.destination);
-            osc.start(now); osc.stop(now + 0.66);
-        } else if (kind === 'star' || kind === 'nebula') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(220, now);
-            osc.frequency.exponentialRampToValueAtTime(520, now + 0.42);
-            g.gain.setValueAtTime(0.12, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-            osc.connect(g); g.connect(this.ctx.destination);
-            osc.start(now); osc.stop(now + 0.43);
-        } else {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(320, now);
-            osc.frequency.exponentialRampToValueAtTime(680, now + 0.18);
-            g.gain.setValueAtTime(0.10, now);
-            g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-            osc.connect(g); g.connect(this.ctx.destination);
-            osc.start(now); osc.stop(now + 0.19);
-        }
-    },
-
-    playWarp() {
-        if (!this.enabled) return;
-        this.unlock();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(110, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
-        osc.frequency.exponentialRampToValueAtTime(180, now + 0.7);
-        g.gain.setValueAtTime(0.11, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-        osc.connect(g); g.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.72);
-    },
-
-    playSupernova(intensity = 1.2) {
-        if (!this.enabled) return;
-        this.unlock();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-
-        const sub = this.ctx.createOscillator();
-        const subGain = this.ctx.createGain();
-        sub.type = 'sawtooth';
-        sub.frequency.setValueAtTime(115 * intensity, now);
-        sub.frequency.exponentialRampToValueAtTime(18, now + 1.15);
-        subGain.gain.setValueAtTime(Math.min(0.28, 0.18 * intensity), now);
-        subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-        sub.connect(subGain); subGain.connect(this.ctx.destination);
-        sub.start(now); sub.stop(now + 1.16);
-
-        const bufferSize = this.ctx.sampleRate * 0.9;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(950, now);
-        filter.frequency.exponentialRampToValueAtTime(90, now + 0.9);
-        const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.18, now);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-        noise.connect(filter); filter.connect(nGain); nGain.connect(this.ctx.destination);
-        noise.start(now);
-    },
-
-    playBlackHoleConsume() {
-        if (!this.enabled) return;
-        this.unlock();
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(420, now);
-        osc.frequency.exponentialRampToValueAtTime(24, now + 0.85);
-        g.gain.setValueAtTime(0.18, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-        osc.connect(g); g.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.86);
-    },
-
-    updateDrone(kind, camDist) {
-        if (!this.enabled || !this.ctx || !this.droneOsc1) return;
-        const now = this.ctx.currentTime;
-        const prox = Math.max(0, Math.min(1, 1 - camDist / 160));
-        if (kind === 'blackhole') {
-            this.droneOsc1.frequency.setTargetAtTime(30 + prox * 15, now, 0.2);
-            this.droneOsc2.frequency.setTargetAtTime(45.2 + prox * 22, now, 0.2);
-            this.filter.frequency.setTargetAtTime(110 + prox * 300, now, 0.2);
-        } else if (kind === 'star') {
-            this.droneOsc1.frequency.setTargetAtTime(54 + prox * 18, now, 0.2);
-            this.droneOsc2.frequency.setTargetAtTime(81 + prox * 27, now, 0.2);
-            this.filter.frequency.setTargetAtTime(180 + prox * 320, now, 0.2);
-        } else {
-            this.droneOsc1.frequency.setTargetAtTime(62 + prox * 14, now, 0.2);
-            this.droneOsc2.frequency.setTargetAtTime(93 + prox * 21, now, 0.2);
-            this.filter.frequency.setTargetAtTime(150 + prox * 220, now, 0.2);
-        }
-    }
-};
-
-// --- 2. 100 REAL & EXOTIC SPACE OBJECTS CATALOG ---
-const SPACE_OBJECT_CATALOG = [];
-(function build100SpaceObjects() {
-    const stars = [
-        ['The Sun (G2V)', 'star', 'star', '#ffbe3b', '#ff7700', 3.8, 1200, 'Main-sequence yellow dwarf star.'],
-        ['UY Scuti (Hypergiant)', 'star', 'star', '#ff4500', '#991b1b', 6.8, 2800, 'One of the largest known red hypergiant stars.'],
-        ['Betelgeuse (Red Supergiant)', 'star', 'star', '#ff5722', '#b91c1c', 5.8, 2300, 'Massive red supergiant nearing supernova.'],
-        ['Rigel (Blue Supergiant)', 'star', 'star', '#7dd3fc', '#0284c7', 5.2, 2100, 'Luminous B-type blue supergiant in Orion.'],
-        ['Sirius A (Dog Star)', 'star', 'star', '#e0f2fe', '#38bdf8', 4.1, 1550, 'Brightest star in Earth’s night sky.'],
-        ['Proxima Centauri', 'star', 'star', '#ff4d29', '#991b1b', 2.4, 700, 'Nearest flare red dwarf star to the Sun.'],
-        ['Vega (A0V Star)', 'star', 'star', '#bae6fd', '#0ea5e9', 4.2, 1600, 'Rapidly rotating blue-white main sequence star.'],
-        ['Antares (Red Supergiant)', 'star', 'star', '#f97316', '#9a3412', 5.6, 2200, 'Heart of the Scorpion red supergiant.'],
-        ['Polaris (North Star)', 'star', 'star', '#fef08a', '#eab308', 4.8, 1850, 'Yellow Cepheid variable supergiant.'],
-        ['Arcturus (Orange Giant)', 'star', 'star', '#fb923c', '#c2410c', 4.7, 1750, 'Brightest red-orange giant in Boötes.'],
-        ['Aldebaran (K5 Giant)', 'star', 'star', '#ff7043', '#b91c1c', 4.9, 1800, 'Eye of Taurus orange giant star.'],
-        ['Spica (Blue Giant)', 'star', 'star', '#93c5fd', '#1d4ed8', 4.5, 1900, 'Hot blue B-type binary giant.'],
-        ['Deneb (White Supergiant)', 'star', 'star', '#f8fafc', '#93c5fd', 5.4, 2150, 'Extreme luminosity A2 supergiant.'],
-        ['Canopus (F0 Supergiant)', 'star', 'star', '#fef9c3', '#facc15', 5.1, 2000, 'Second brightest star in the night sky.'],
-        ['Altair (Fast Rotator)', 'star', 'star', '#e0f2fe', '#38bdf8', 3.9, 1450, 'Oblate fast-spinning white star.'],
-        ['Sirius B (White Dwarf)', 'star', 'star', '#ffffff', '#bae6fd', 1.4, 1150, 'Ultra-dense Earth-sized stellar remnant.'],
-        ['Crab Pulsar (Neutron Star)', 'star', 'star', '#38bdf8', '#818cf8', 1.1, 1650, 'Rapidly spinning magnetized neutron star.'],
-        ['SGR 1806-20 (Magnetar)', 'star', 'star', '#c084fc', '#6366f1', 1.2, 1800, 'Extreme magnetic field neutron star.'],
-        ['R136a1 (Wolf-Rayet)', 'star', 'star', '#60a5fa', '#1e40af', 6.4, 3100, 'Most massive and luminous known star.'],
-        ['TRAPPIST-1 (Ultra-Cool Dwarf)', 'star', 'star', '#ef4444', '#7f1d1d', 2.3, 680, 'Tiny red dwarf hosting 7 rocky worlds.']
-    ];
-    stars.forEach(s => SPACE_OBJECT_CATALOG.push({ name: s[0], cat: 'star', kind: s[1], tex: s[2], c1: s[3], c2: s[4], r: s[5], mass: s[6], desc: s[7] }));
-
-    const planets = [
-        ['Earth (Ocean World)', 'planet', 'earth', '#1d5bbf', '#368a47', 0.85, 2.5, 'Living ocean world with night city lights & clouds.'],
-        ['Mercury', 'planet', 'rock', '#9c958e', '#57534e', 0.45, 0.8, 'Cratered inner silicate world.'],
-        ['Venus', 'planet', 'gas', '#e6be7a', '#b45309', 0.80, 2.2, 'Super-dense sulfuric greenhouse atmosphere.'],
-        ['Mars', 'planet', 'rock', '#c95334', '#7c2d12', 0.60, 1.2, 'Rust-red desert world with canyons & ice caps.'],
-        ['Jupiter', 'planet', 'gas', '#d9a773', '#9a3412', 2.05, 22.0, 'Colossal banded gas giant with Great Red Spot.'],
-        ['Saturn (Ringed)', 'planet', 'gas', '#e3c888', '#a16207', 1.75, 16.0, 'Gas giant surrounded by luminous ice rings.', { inner: 2.1, outer: 3.9, c1: 'rgba(227,200,136,0.85)', c2: 'rgba(181,150,84,0.65)' }],
-        ['Uranus (Ice Giant)', 'planet', 'ice', '#7dd3fc', '#0284c7', 1.25, 8.0, 'Tilted cyan methane ice giant.', { inner: 1.5, outer: 2.0, c1: 'rgba(186,230,253,0.45)', c2: 'rgba(125,211,252,0.2)' }],
-        ['Neptune', 'planet', 'ice', '#2563eb', '#1e3a8a', 1.22, 8.5, 'Deep azure supersonic storm ice giant.'],
-        ['Pluto (Dwarf Planet)', 'planet', 'rock', '#cbb8a3', '#6b5b4b', 0.40, 0.4, 'Icy Kuiper Belt dwarf planet.'],
-        ['Kepler-22b (Super-Earth)', 'planet', 'earth', '#0ea5e9', '#1d4ed8', 1.15, 5.0, 'Habitable-zone ocean super-Earth.'],
-        ['Kepler-452b (Earth 2.0)', 'planet', 'earth', '#2563eb', '#15803d', 0.98, 3.8, 'Older cousin to Earth around a Sun-like star.'],
-        ['TRAPPIST-1e', 'planet', 'earth', '#0284c7', '#2e8b57', 0.80, 2.2, 'Temperate habitable-zone rocky exoplanet.'],
-        ['Proxima Centauri b', 'planet', 'earth', '#3b82f6', '#4d7c0f', 0.88, 2.8, 'Nearest known exoplanet to Earth.'],
-        ['55 Cancri e (Diamond Planet)', 'planet', 'lava', '#ff4500', '#1e1b4b', 1.05, 4.5, 'Carbon-rich molten lava super-Earth.'],
-        ['HD 189733b (Cobalt Giant)', 'planet', 'ice', '#1d4ed8', '#38bdf8', 1.95, 19.0, 'Hot Jupiter with raining molten glass.'],
-        ['J1407b (Super-Saturn)', 'planet', 'gas', '#f59e0b', '#78350f', 1.65, 18.0, 'Exoplanet with a gigantic 200× Saturn ring system.', { inner: 2.0, outer: 5.4, c1: 'rgba(251,191,36,0.85)', c2: 'rgba(180,83,9,0.5)' }],
-        ['WASP-12b (Hot Jupiter)', 'planet', 'lava', '#ea580c', '#450a0a', 2.20, 21.0, 'Pitch-black bloated gas giant being eaten by its star.'],
-        ['K2-18b (Hycean World)', 'planet', 'earth', '#0369a1', '#38bdf8', 1.18, 5.2, 'Hydrogen-rich ocean-covered Hycean world.'],
-        ['Gliese 667 Cc', 'planet', 'earth', '#2b6cb0', '#65a30d', 0.95, 3.5, 'Habitable super-Earth in a triple-star system.'],
-        ['LHS 1140b (Water World)', 'planet', 'earth', '#1e40af', '#60a5fa', 1.02, 4.2, 'Deep global ocean super-Earth.'],
-        ['TOI-700 d', 'planet', 'earth', '#2563eb', '#16a34a', 0.86, 2.6, 'Earth-sized habitable world orbiting a red dwarf.'],
-        ['Kepler-16b (Tatooine)', 'planet', 'gas', '#60a5fa', '#1e3a8a', 1.75, 15.0, 'Circumbinary planet orbiting two suns.'],
-        ['Osiris (HD 209458b)', 'planet', 'gas', '#38bdf8', '#0369a1', 2.05, 20.0, 'Evaporating comet-tailed hot Jupiter.'],
-        ['WASP-121b (Glowing Giant)', 'planet', 'lava', '#f97316', '#7c2d12', 2.15, 21.0, 'Ultra-hot Jupiter with glowing water vapor atmosphere.'],
-        ['Rogue Nomad Planet', 'planet', 'ice', '#475569', '#0f172a', 1.35, 9.0, 'Starless dark rogue world wandering interstellar space.']
-    ];
-    planets.forEach(p => SPACE_OBJECT_CATALOG.push({ name: p[0], cat: 'planet', kind: p[1], tex: p[2], c1: p[3], c2: p[4], r: p[5], mass: p[6], desc: p[7], rings: p[8] || null }));
-
-    const blackHoles = [
-        ['Sagittarius A* (Milky Way Core)', 2.4, 4800, 'Supermassive 4.3-million solar mass black hole at our Galaxy center.'],
-        ['TON 618 (Ultramassive BH)', 3.2, 6500, 'Colossal 66-billion solar mass quasar black hole.'],
-        ['M87* (Photographed BH)', 2.8, 5600, 'Supermassive black hole in Virgo A with relativistic jet.'],
-        ['Cygnus X-1 (Stellar BH)', 1.5, 2600, 'Famous X-ray binary stellar-mass black hole.'],
-        ['Phoenix A* Singularity', 3.4, 7000, 'One of the largest black holes in the observable universe.'],
-        ['Kerr Spinning Black Hole', 1.8, 3200, 'Rapidly rotating black hole dragging spacetime around it.'],
-        ['Schwarzschild Black Hole', 1.6, 2800, 'Classic non-rotating event horizon singularity.'],
-        ['Gaia BH1 (Nearest BH)', 1.4, 2400, 'Closest known dormant black hole to Earth (1,560 ly).'],
-        ['Centaurus A Core BH', 2.2, 4200, 'Active galactic nucleus black hole with dust lane.'],
-        ['OJ 287 Binary BH', 2.5, 4900, 'Orbital supermassive black hole pair.'],
-        ['Primordial Micro Black Hole', 0.9, 1600, 'Ancient high-density quantum singularity from the Big Bang.'],
-        ['Intermediate-Mass BH (HLX-1)', 1.9, 3400, 'Rare mid-sized black hole in a star cluster.'],
-        ['Quasar 3C 273 Blazar Core', 2.7, 5400, 'Blindingly bright active galactic nucleus.'],
-        ['V404 Cygni Microquasar', 1.5, 2500, 'Violently flaring stellar black hole.'],
-        ['Wormhole Einstein-Rosen Bridge', 1.7, 2900, 'Exotic relativistic spacetime tunnel with blue lensing halo.']
-    ];
-    blackHoles.forEach(bh => SPACE_OBJECT_CATALOG.push({ name: bh[0], cat: 'blackhole', kind: 'blackhole', tex: 'blackhole', c1: '#ff8c24', c2: '#93c5fd', r: bh[1], mass: bh[2], desc: bh[3] }));
-
-    const nebulae = [
-        ['Orion Nebula (M42)', '#f43f5e', '#38bdf8', 6.5, 'Stellar nursery glowing with ionized hydrogen & oxygen.'],
-        ['Pillars of Creation (M16)', '#f59e0b', '#10b981', 7.2, 'Towering columns of interstellar gas and dust in Eagle Nebula.'],
-        ['Crab Nebula (M1)', '#38bdf8', '#f97316', 5.8, 'Expanding supernova remnant powered by a central pulsar.'],
-        ['Helix Nebula (Eye of God)', '#06b6d4', '#f43f5e', 5.5, 'Glowing planetary nebula shed by a dying Sun-like star.'],
-        ['Ring Nebula (M57)', '#10b981', '#a855f7', 5.0, 'Symmetric glowing gas shell in Lyra.'],
-        ['Carina Nebula (NGC 3372)', '#fb7185', '#f59e0b', 7.8, 'Massive star-forming region housing Eta Carinae.'],
-        ['Horsehead Nebula', '#dc2626', '#7f1d1d', 6.2, 'Iconic dark molecular cloud silhouetted against red emission gas.'],
-        ['Veil Nebula Supernova Remnant', '#38bdf8', '#ec4899', 6.8, 'Delicate filamentary shockwaves from an ancient supernova.'],
-        ['Lagoon Nebula (M8)', '#f472b6', '#fb923c', 6.4, 'Giant interstellar cloud in Sagittarius.'],
-        ['Cat’s Eye Nebula', '#34d399', '#60a5fa', 4.8, 'Complex concentric shells of ejected stellar gas.'],
-        ['Rosette Nebula', '#ef4444', '#f472b6', 6.6, 'Cosmic rose-shaped H-II star-forming region.'],
-        ['Butterfly Nebula (NGC 6302)', '#c084fc', '#f97316', 5.6, 'Bipolar planetary nebula with extreme stellar winds.'],
-        ['Tarantula Nebula (30 Doradus)', '#38bdf8', '#facc15', 8.2, 'Most active starburst region in the Local Group.'],
-        ['Pleiades Seven Sisters (M45)', '#7dd3fc', '#bae6fd', 5.4, 'Hot blue open star cluster wrapped in reflection dust.'],
-        ['Omega Centauri Globular Cluster', '#fde68a', '#f59e0b', 6.8, 'Dense spherical swarm of 10 million ancient stars.'],
-        ['Hercules Cluster (M13)', '#fef08a', '#38bdf8', 6.0, 'Spectacular globular cluster in the northern sky.'],
-        ['Bubble Nebula (NGC 7635)', '#38bdf8', '#ec4899', 5.5, 'Expanding shell blown by a massive Wolf-Rayet star.'],
-        ['Trifid Nebula (M20)', '#f43f5e', '#3b82f6', 6.1, 'Emission, reflection, and dark nebula trifecta.'],
-        ['Soul Nebula (Westerhout 5)', '#fb7185', '#a855f7', 6.7, 'Radiant emission nebula in Cassiopeia.'],
-        ['Dark Molecular Dust Cloud', '#334155', '#0f172a', 6.0, 'Dense cold Bok globule collapsing into protostars.']
-    ];
-    nebulae.forEach(n => SPACE_OBJECT_CATALOG.push({ name: n[0], cat: 'nebula', kind: 'nebula', tex: 'nebula', c1: n[1], c2: n[2], r: n[3], mass: 120, desc: n[4] }));
-
-    const smallObjs = [
-        ['The Moon (Luna)', 'planet', 'rock', '#cbd5e1', '#64748b', 0.36, 0.25, 'Earth’s cratered natural satellite.'],
-        ['Titan (Methane Moon)', 'planet', 'gas', '#f59e0b', '#b45309', 0.48, 0.45, 'Saturn’s hazy orange moon with liquid methane lakes.'],
-        ['Europa (Ice Ocean Moon)', 'planet', 'ice', '#e0f2fe', '#7dd3fc', 0.38, 0.30, 'Fractured ice crust hiding a subsurface ocean.'],
-        ['Io (Volcanic Moon)', 'planet', 'lava', '#facc15', '#ea580c', 0.40, 0.32, 'Most volcanically active body in the Solar System.'],
-        ['Ganymede (Largest Moon)', 'planet', 'rock', '#94a3b8', '#475569', 0.50, 0.48, 'Largest moon in the Solar System, bigger than Mercury.'],
-        ['Enceladus (Geyser Moon)', 'planet', 'ice', '#ffffff', '#bae6fd', 0.30, 0.18, 'Bright icy moon spraying water geysers into space.'],
-        ['Triton (Retrograde Moon)', 'planet', 'ice', '#fbcfe8', '#60a5fa', 0.42, 0.35, 'Captured Kuiper Belt moon orbiting Neptune backwards.'],
-        ['Phobos (Mars Moon)', 'asteroid', 'rock', '#78716c', '#44403c', 0.24, 0.08, 'Potato-shaped inner moon of Mars.'],
-        ['Halley’s Comet', 'asteroid', 'ice', '#7dd3fc', '#ffffff', 0.34, 0.12, 'Famous periodic icy comet with glowing coma trail.'],
-        ['Comet Hale-Bopp', 'asteroid', 'ice', '#bae6fd', '#38bdf8', 0.38, 0.15, 'Great comet of 1997 with bright dual tails.'],
-        ['1I/ʻOumuamua (Interstellar)', 'asteroid', 'rock', '#b45309', '#78350f', 0.35, 0.10, 'Elongated interstellar visitor passing through our system.'],
-        ['Ceres (Dwarf Asteroid)', 'planet', 'rock', '#9ca3af', '#4b5563', 0.36, 0.22, 'Largest object in the Main Asteroid Belt.'],
-        ['Vesta (Protoplanet)', 'asteroid', 'rock', '#a8a29e', '#57534e', 0.32, 0.16, 'Giant differentiated asteroid with Rheasilvia crater.'],
-        ['16 Psyche (Metal Asteroid)', 'asteroid', 'rock', '#cbd5e1', '#94a3b8', 0.34, 0.25, 'Exposed iron-nickel planetary core asteroid.'],
-        ['Apophis (Near-Earth Asteroid)', 'asteroid', 'rock', '#78716c', '#292524', 0.26, 0.09, 'Close-approaching stony asteroid.'],
-        ['Bennu (Carbon Asteroid)', 'asteroid', 'rock', '#57534e', '#1c1917', 0.25, 0.08, 'Rubble-pile carbonaceous asteroid.'],
-        ['Dyson Sphere Megastructure', 'planet', 'lava', '#38bdf8', '#f59e0b', 1.45, 6.0, 'Hypothetical Type-II civilization energy-harvesting shell.'],
-        ['O’Neill Orbital Habitat', 'asteroid', 'ice', '#e2e8f0', '#38bdf8', 0.45, 0.40, 'Rotating cylindrical deep-space colony.'],
-        ['Voyager 1 Deep Space Probe', 'asteroid', 'ice', '#facc15', '#38bdf8', 0.24, 0.05, 'Humanity’s farthest interstellar spacecraft.'],
-        ['Supernova Seed Bomb', 'supernova', 'star', '#ff4500', '#facc15', 0.80, 1.0, 'Unstable stellar core that detonates on spawn!']
-    ];
-    smallObjs.forEach(m => SPACE_OBJECT_CATALOG.push({ name: m[0], cat: 'small', kind: m[1], tex: m[2], c1: m[3], c2: m[4], r: m[5], mass: m[6], desc: m[7] }));
-})();
-
-// --- 3. 30 REAL-TIME CUSTOMIZATION PARAMETERS ---
-const CUSTOM_30_CONFIG = {
-    exposure: 1.32,
-    starIntensity: 3.1,
-    ambientLight: 0.38,
-    rimLight: 0.35,
-    sunsetScatter: 0.42,
-    cityLightsGlow: 1.55,
-    atmoThickness: 1.0,
-    cloudOpacity: 0.72,
-    cloudSpeed: 0.28,
-    planetSpin: 0.60,
-    starCoronaSize: 4.8,
-    bhDiskSpeed: 2.5,
-    bhLensingGlow: 0.35,
-    rocheLimitMult: 4.4,
-    spaghettiSpeed: 0.90,
-    explosionScale: 1.3,
-    trailOpacity: 0.45,
-    starfieldBrightness: 0.92,
-    milkyWayOpacity: 0.88,
-    nebulaGlow: 0.75,
-    fov: 54,
-    camSmooth: 10.0,
-    orbitEccentricity: 1.0,
-    tidalHeating: 0.5,
-    ringOpacity: 0.85,
-    starColor: '#ffbe3b',
-    atmoColor: '#38bdf8',
-    sunsetColor: '#ff6b26',
-    nebulaTint: '#c084fc',
-    bgTint: '#010206'
-};
-
-const CUSTOM_30_SPECS = [
-    ['exposure', 'HDR Exposure', 'range', 0.5, 2.5, 0.05],
-    ['starIntensity', 'Star Brightness', 'range', 0.5, 6.0, 0.1],
-    ['ambientLight', 'Deep Space Light', 'range', 0.0, 1.5, 0.05],
-    ['rimLight', 'Fresnel Rim Light', 'range', 0.0, 1.5, 0.05],
-    ['sunsetScatter', 'Sunset Terminator', 'range', 0.0, 1.5, 0.05],
-    ['cityLightsGlow', 'Night City Lights', 'range', 0.0, 3.0, 0.1],
-    ['atmoThickness', 'Atmosphere Glow', 'range', 0.0, 2.5, 0.1],
-    ['cloudOpacity', 'Cloud Layer Alpha', 'range', 0.0, 1.0, 0.05],
-    ['cloudSpeed', 'Cloud Wind Speed', 'range', 0.0, 2.0, 0.05],
-    ['planetSpin', 'Planet Rotation', 'range', 0.0, 3.0, 0.1],
-    ['starCoronaSize', 'Star Corona Scale', 'range', 2.0, 9.0, 0.2],
-    ['bhDiskSpeed', 'Black Hole Spin', 'range', 0.2, 8.0, 0.2],
-    ['bhLensingGlow', 'Einstein Lensing', 'range', 0.0, 1.0, 0.05],
-    ['rocheLimitMult', 'Roche Shred Range', 'range', 2.0, 8.0, 0.2],
-    ['spaghettiSpeed', 'BH Suction Speed', 'range', 0.2, 2.5, 0.1],
-    ['explosionScale', 'Supernova Blast', 'range', 0.4, 3.0, 0.1],
-    ['trailOpacity', 'Orbit Trail Glow', 'range', 0.0, 1.0, 0.05],
-    ['starfieldBrightness', 'Starfield Stars', 'range', 0.1, 1.0, 0.05],
-    ['milkyWayOpacity', 'Milky Way Core', 'range', 0.1, 1.0, 0.05],
-    ['nebulaGlow', 'Nebula Clouds', 'range', 0.1, 1.5, 0.05],
-    ['fov', 'Camera FOV (°)', 'range', 30, 95, 1],
-    ['camSmooth', 'Camera Glide', 'range', 3, 20, 1],
-    ['orbitEccentricity', 'Orbit Stretch', 'range', 0.2, 2.0, 0.1],
-    ['tidalHeating', 'Lava Glow Boost', 'range', 0.0, 2.0, 0.1],
-    ['ringOpacity', 'Planetary Rings', 'range', 0.0, 1.0, 0.05],
-    ['starColor', 'Primary Star Tint', 'color'],
-    ['atmoColor', 'Atmosphere Tint', 'color'],
-    ['sunsetColor', 'Sunset Scatter Tint', 'color'],
-    ['nebulaTint', 'Galaxy Core Tint', 'color'],
-    ['bgTint', 'Space Void Tint', 'color']
-];
-
-// --- 4. PROCEDURAL HIGH-DETAIL TEXTURES & PHOTOREALISTIC GLSL SHADERS ---
-function createPlanetMaps(type, primaryHex, secondaryHex) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-    const ctx = c.getContext('2d');
-
-    const nightC = document.createElement('canvas'); nightC.width = 512; nightC.height = 256;
-    const nCtx = nightC.getContext('2d');
-    nCtx.fillStyle = '#000000'; nCtx.fillRect(0, 0, 512, 256);
-
-    ctx.fillStyle = primaryHex;
-    ctx.fillRect(0, 0, 512, 256);
-
-    if (type === 'star') {
-        for (let i = 0; i < 2400; i++) {
-            const x = Math.random() * 512, y = Math.random() * 256, r = 2 + Math.random() * 11;
-            ctx.fillStyle = Math.random() > 0.35 ? secondaryHex : '#ffffff';
-            ctx.globalAlpha = 0.2;
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-    } else if (type === 'earth') {
-        ctx.fillStyle = '#0b3270'; ctx.fillRect(0, 0, 512, 256);
-        const continents = [[85, 90, 48], [135, 148, 38], [255, 82, 56], [298, 138, 44], [388, 98, 48], [418, 165, 32]];
-        continents.forEach(([cx, cy, rad]) => {
-            for (let k = 0; k < 22; k++) {
-                const lx = cx + (Math.random() - 0.5) * rad * 1.4;
-                const ly = cy + (Math.random() - 0.5) * rad * 1.1;
-                const lr = rad * (0.28 + Math.random() * 0.45);
-                ctx.fillStyle = k % 3 === 0 ? '#658547' : '#256c36';
-                ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill();
-
-                nCtx.fillStyle = '#ffd275';
-                for (let dot = 0; dot < 15; dot++) {
-                    nCtx.fillRect(lx + (Math.random() - 0.5) * lr * 1.3, ly + (Math.random() - 0.5) * lr * 1.3, 1.6, 1.6);
-                }
+        // Decorative pattern (polka dots or candy stripes)
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        if (patternType === 'dots') {
+          for (let x = 24; x < 256; x += 48) {
+            for (let y = 24; y < 256; y += 48) {
+              ctx.beginPath();
+              ctx.arc(x, y, 8, 0, Math.PI * 2);
+              ctx.fill();
             }
+          }
+        } else {
+          for (let i = -256; i < 512; i += 32) {
+            ctx.fillRect(i, 0, 12, 256);
+          }
+        }
+
+        // Cross Ribbon
+        ctx.fillStyle = ribbonColor;
+        ctx.fillRect(108, 0, 40, 256);
+        ctx.fillRect(0, 108, 256, 40);
+
+        // Gold trim on ribbon
+        ctx.strokeStyle = '#fff5b8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(108, -4, 40, 264);
+        ctx.strokeRect(-4, 108, 264, 40);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      // C. Frosted Pine Foliage Texture
+      const pineCanvas = document.createElement('canvas');
+      pineCanvas.width = 256;
+      pineCanvas.height = 256;
+      const pCtx = pineCanvas.getContext('2d');
+      pCtx.fillStyle = '#0f4d28';
+      pCtx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1200; i++) {
+        pCtx.fillStyle = Math.random() > 0.75 ? '#e6f7ff' : (Math.random() > 0.5 ? '#186b38' : '#09361b');
+        pCtx.fillRect(Math.random() * 256, Math.random() * 256, 6, 14);
+      }
+      const pineTex = new THREE.CanvasTexture(pineCanvas);
+
+      // D. Cracked Glacier Ice / Boulder Texture
+      const iceCanvas = document.createElement('canvas');
+      iceCanvas.width = 256;
+      iceCanvas.height = 256;
+      const iCtx = iceCanvas.getContext('2d');
+      const grad = iCtx.createLinearGradient(0, 0, 256, 256);
+      grad.addColorStop(0, '#5ec8f8');
+      grad.addColorStop(0.5, '#2b8cbe');
+      grad.addColorStop(1, '#124e78');
+      iCtx.fillStyle = grad;
+      iCtx.fillRect(0, 0, 256, 256);
+
+      iCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      iCtx.lineWidth = 2;
+      for (let i = 0; i < 35; i++) {
+        iCtx.beginPath();
+        let x = Math.random() * 256;
+        let y = Math.random() * 256;
+        iCtx.moveTo(x, y);
+        for (let j = 0; j < 4; j++) {
+          x += (Math.random() - 0.5) * 70;
+          y += (Math.random() - 0.5) * 70;
+          iCtx.lineTo(x, y);
+        }
+        iCtx.stroke();
+      }
+      const iceTex = new THREE.CanvasTexture(iceCanvas);
+
+      // E. Sleigh Wood & Red Lacquer Texture
+      const sleighCanvas = document.createElement('canvas');
+      sleighCanvas.width = 256;
+      sleighCanvas.height = 256;
+      const slCtx = sleighCanvas.getContext('2d');
+      slCtx.fillStyle = '#c81d25';
+      slCtx.fillRect(0, 0, 256, 256);
+      // Gold filigree stripe
+      slCtx.fillStyle = '#ffd700';
+      slCtx.fillRect(0, 24, 256, 14);
+      slCtx.fillRect(0, 218, 256, 14);
+      const sleighTex = new THREE.CanvasTexture(sleighCanvas);
+
+      return {
+        snowTex,
+        pineTex,
+        iceTex,
+        sleighTex,
+        giftRed: makeGiftTexture('#d62828', '#ffd700', 'dots'),
+        giftGreen: makeGiftTexture('#1b7a43', '#ff4d4d', 'stripes'),
+        giftBlue: makeGiftTexture('#1d63b8', '#ffffff', 'dots')
+      };
+    }
+
+    // ==========================================
+    // 2. SOUND SYNTHESIZER (Web Audio API)
+    // ==========================================
+    const AudioEngine = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      },
+      playTone(freq, type, duration, vol = 0.12) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      },
+      playGift(combo) {
+        const base = 523.25 + Math.min(combo, 10) * 40;
+        this.playTone(base, 'sine', 0.18, 0.15);
+        setTimeout(() => this.playTone(base * 1.25, 'triangle', 0.22, 0.12), 60);
+      },
+      playStar() {
+        [587.33, 783.99, 987.77, 1174.66].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 'sine', 0.28, 0.14), idx * 55);
         });
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(0, 0, 512, 18); ctx.fillRect(0, 238, 512, 18);
-    } else if (type === 'gas') {
-        for (let y = 0; y < 256; y += 5) {
-            ctx.fillStyle = (Math.floor(y / 5) % 2 === 0) ? primaryHex : secondaryHex;
-            ctx.globalAlpha = 0.7 + Math.random() * 0.3;
-            ctx.fillRect(0, y, 512, 5 + Math.random() * 4);
-        }
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = secondaryHex;
-        ctx.beginPath(); ctx.ellipse(320, 155, 28, 14, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-    } else if (type === 'lava') {
-        ctx.fillStyle = '#1c0a08'; ctx.fillRect(0, 0, 512, 256);
-        ctx.strokeStyle = '#ff5500'; nCtx.strokeStyle = '#ff7700';
-        ctx.lineWidth = 2.5; nCtx.lineWidth = 2.4;
-        for (let i = 0; i < 100; i++) {
-            let x = Math.random() * 512, y = Math.random() * 256;
-            ctx.beginPath(); nCtx.beginPath(); ctx.moveTo(x, y); nCtx.moveTo(x, y);
-            for (let s = 0; s < 5; s++) {
-                x += (Math.random() - 0.5) * 42; y += (Math.random() - 0.5) * 26;
-                ctx.lineTo(x, y); nCtx.lineTo(x, y);
-            }
-            ctx.stroke(); nCtx.stroke();
-        }
-    } else if (type === 'ice') {
-        for (let y = 0; y < 256; y += 9) {
-            ctx.fillStyle = (y % 18 === 0) ? primaryHex : secondaryHex;
-            ctx.globalAlpha = 0.6; ctx.fillRect(0, y, 512, 9);
-        }
-        ctx.globalAlpha = 1;
-    } else {
-        for (let i = 0; i < 450; i++) {
-            const x = Math.random() * 512, y = Math.random() * 256, r = 1.5 + Math.random() * 9;
-            ctx.fillStyle = Math.random() > 0.5 ? secondaryHex : 'rgba(0,0,0,0.34)';
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-    }
-    return { dayMap: new THREE.CanvasTexture(c), nightMap: new THREE.CanvasTexture(nightC) };
-}
-
-function createCloudTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
-    for (let i = 0; i < 165; i++) {
-        ctx.beginPath();
-        ctx.ellipse(Math.random() * 512, 16 + Math.random() * 224, 10 + Math.random() * 34, 2 + Math.random() * 3, 0, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    return new THREE.CanvasTexture(c);
-}
-
-function createNebulaSpriteTexture(c1, c2) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    for (let i = 0; i < 24; i++) {
-        const x = 128 + (Math.random() - 0.5) * 110;
-        const y = 128 + (Math.random() - 0.5) * 110;
-        const r = 35 + Math.random() * 65;
-        const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
-        const col = i % 2 === 0 ? c1 : c2;
-        grad.addColorStop(0, col + '66');
-        grad.addColorStop(0.5, col + '22');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
-    return new THREE.CanvasTexture(c);
-}
-
-function createPhotorealisticPlanetMaterial(maps, atmoColorHex) {
-    return new THREE.ShaderMaterial({
-        uniforms: {
-            dayTexture: { value: maps.dayMap },
-            nightTexture: { value: maps.nightMap },
-            starPos: { value: new THREE.Vector3(0, 0, 0) },
-            starColor: { value: new THREE.Color(0xfff5e0) },
-            atmoColor: { value: new THREE.Color(atmoColorHex || '#38bdf8') },
-            sunsetColor: { value: new THREE.Color(CUSTOM_30_CONFIG.sunsetColor) },
-            sunsetStrength: { value: CUSTOM_30_CONFIG.sunsetScatter },
-            nightStrength: { value: CUSTOM_30_CONFIG.cityLightsGlow },
-            atmoStrength: { value: CUSTOM_30_CONFIG.atmoThickness }
-        },
-        vertexShader: `
-            varying vec2 vUv;
-            varying vec3 vWorldNormal;
-            varying vec3 vWorldPos;
-            void main() {
-                vUv = uv;
-                vec4 worldPos = modelMatrix * vec4(position, 1.0);
-                vWorldPos = worldPos.xyz;
-                vWorldNormal = normalize(mat3(modelMatrix) * normal);
-                gl_Position = projectionMatrix * viewMatrix * worldPos;
-            }
-        `,
-        fragmentShader: `
-            uniform sampler2D dayTexture;
-            uniform sampler2D nightTexture;
-            uniform vec3 starPos;
-            uniform vec3 starColor;
-            uniform vec3 atmoColor;
-            uniform vec3 sunsetColor;
-            uniform float sunsetStrength;
-            uniform float nightStrength;
-            uniform float atmoStrength;
-            varying vec2 vUv;
-            varying vec3 vWorldNormal;
-            varying vec3 vWorldPos;
-            void main() {
-                vec3 N = normalize(vWorldNormal);
-                vec3 L = normalize(starPos - vWorldPos);
-                vec3 V = normalize(cameraPosition - vWorldPos);
-
-                float NdotL = dot(N, L);
-                float dayFactor = smoothstep(-0.18, 0.25, NdotL);
-                float terminatorBand = exp(-pow(NdotL * 4.2, 2.0));
-
-                vec3 daySample = texture2D(dayTexture, vUv).rgb * starColor * (max(NdotL, 0.0) * 1.3 + 0.06);
-                vec3 nightSample = texture2D(nightTexture, vUv).rgb * nightStrength;
-
-                float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-                vec3 sunset = sunsetColor * terminatorBand * sunsetStrength;
-                vec3 rim = atmoColor * fresnel * (0.16 + dayFactor * 0.58) * atmoStrength;
-
-                vec3 finalColor = mix(nightSample, daySample, dayFactor) + sunset + rim;
-                gl_FragColor = vec4(finalColor, 1.0);
-            }
-        `
-    });
-}
-
-function createAccretionDiskTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const ctx = c.getContext('2d');
-    for (let r = 250; r > 68; r -= 2) {
-        const t = (r - 68) / (250 - 68);
-        ctx.beginPath(); ctx.arc(256, 256, r, 0, Math.PI * 2);
-        ctx.strokeStyle = t < 0.25 ? `rgba(255,245,220,${0.95 - t})` : (t < 0.65 ? `rgba(255,145,35,${0.85 - t * 0.5})` : `rgba(180,45,15,${(1 - t) * 0.9})`);
-        ctx.lineWidth = 3; ctx.stroke();
-    }
-    return new THREE.CanvasTexture(c);
-}
-
-function createRingTexture(innerColor, outerColor) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 16;
-    const ctx = c.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 256, 0);
-    grad.addColorStop(0.0, 'rgba(0,0,0,0)');
-    grad.addColorStop(0.18, innerColor);
-    grad.addColorStop(0.48, outerColor);
-    grad.addColorStop(0.55, 'rgba(0,0,0,0.12)');
-    grad.addColorStop(0.88, outerColor);
-    grad.addColorStop(1.0, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 16);
-    return new THREE.CanvasTexture(c);
-}
-
-// --- 5. 50 REAL CONFIRMED STAR SYSTEMS DATABASE ---
-const REAL_STAR_SYSTEMS = [
-    {
-        id: 'solar-system',
-        name: '1. Solar System (Sol)',
-        distanceLy: '0.00 ly',
-        star: { name: 'The Sun (Sol)', type: 'G2V Yellow Dwarf Star', color: '#ffbe3b', glow: '#ff7700', radius: 3.8, mass: 1200, desc: 'Our home G-type main-sequence star.' },
-        planets: [
-            { name: 'Mercury', type: 'Terrestrial Planet', tex: 'rock', c1: '#9c958e', c2: '#6e6862', r: 0.42, dist: 8.5, ecc: 0.12, mass: 0.2, au: '0.39 AU', realRadius: '0.38× Earth', desc: 'Innermost cratered rocky world.' },
-            { name: 'Venus', type: 'Terrestrial Planet', tex: 'gas', c1: '#e6be7a', c2: '#c99649', r: 0.68, dist: 12.2, ecc: 0.01, mass: 0.8, au: '0.72 AU', realRadius: '0.95× Earth', desc: 'Thick sulfuric greenhouse atmosphere.' },
-            { name: 'Earth', type: 'Oceanic Terrestrial', tex: 'earth', c1: '#1d5bbf', c2: '#368a47', r: 0.78, dist: 16.5, ecc: 0.02, mass: 1.0, au: '1.00 AU', realRadius: '1.00× Earth', desc: 'Our home world with night city lights, clouds & oceans.' },
-            { name: 'Mars', type: 'Terrestrial Planet', tex: 'rock', c1: '#c95334', c2: '#8a311b', r: 0.54, dist: 21.5, ecc: 0.07, mass: 0.4, au: '1.52 AU', realRadius: '0.53× Earth', desc: 'The Red Planet.' },
-            { name: 'Jupiter', type: 'Gas Giant', tex: 'gas', c1: '#d9a773', c2: '#9c5a36', r: 1.95, dist: 30.5, ecc: 0.04, mass: 18.0, au: '5.20 AU', realRadius: '11.2× Earth', desc: 'Largest gas giant in our Solar System.' },
-            { name: 'Saturn', type: 'Ringed Gas Giant', tex: 'gas', c1: '#e3c888', c2: '#b59654', r: 1.65, dist: 41.0, ecc: 0.05, mass: 10.0, au: '9.58 AU', realRadius: '9.45× Earth', rings: { inner: 2.05, outer: 3.85, c1: 'rgba(227,200,136,0.85)', c2: 'rgba(181,150,84,0.65)' }, desc: 'Ringed gas giant.' },
-            { name: 'Uranus', type: 'Ice Giant', tex: 'ice', c1: '#7dd3fc', c2: '#38bdf8', r: 1.15, dist: 50.5, ecc: 0.04, mass: 4.5, au: '19.2 AU', realRadius: '4.01× Earth', rings: { inner: 1.45, outer: 1.9, c1: 'rgba(186,230,253,0.4)', c2: 'rgba(125,211,252,0.2)' }, desc: 'Tilted cyan ice giant.' },
-            { name: 'Neptune', type: 'Ice Giant', tex: 'ice', c1: '#2563eb', c2: '#1d4ed8', r: 1.12, dist: 59.0, ecc: 0.01, mass: 4.8, au: '30.1 AU', realRadius: '3.88× Earth', desc: 'Supersonic methane wind ice giant.' },
-            { name: 'Pluto', type: 'Dwarf Planet', tex: 'rock', c1: '#cbb8a3', c2: '#7a6855', r: 0.34, dist: 66.5, ecc: 0.16, mass: 0.08, au: '39.5 AU', realRadius: '0.18× Earth', desc: 'Kuiper Belt dwarf planet.' }
-        ]
-    },
-    {
-        id: 'trappist-1',
-        name: '2. TRAPPIST-1 (7 Earths)',
-        distanceLy: '40.66 ly',
-        star: { name: 'TRAPPIST-1', type: 'M8V Red Dwarf', color: '#ff4d29', glow: '#cc1f00', radius: 2.5, mass: 750, desc: 'Ultra-cool red dwarf with 7 temperate worlds.' },
-        planets: [
-            { name: 'TRAPPIST-1 b', type: 'Rocky Exoplanet', tex: 'lava', c1: '#a8432a', c2: '#5c2012', r: 0.72, dist: 7.5, ecc: 0.01, mass: 1.1, au: '0.011 AU', realRadius: '1.12× Earth', desc: 'Hot rocky planet.' },
-            { name: 'TRAPPIST-1 c', type: 'Rocky Exoplanet', tex: 'rock', c1: '#b8684b', c2: '#733b27', r: 0.71, dist: 10.5, ecc: 0.01, mass: 1.1, au: '0.016 AU', realRadius: '1.10× Earth', desc: 'Inner rocky planet.' },
-            { name: 'TRAPPIST-1 d', type: 'Habitable Zone', tex: 'earth', c1: '#2a6f97', c2: '#6b9080', r: 0.60, dist: 14.0, ecc: 0.01, mass: 0.5, au: '0.022 AU', realRadius: '0.79× Earth', desc: 'Temperate sub-Earth.' },
-            { name: 'TRAPPIST-1 e', type: 'Habitable Zone', tex: 'earth', c1: '#1d4ed8', c2: '#2e8b57', r: 0.68, dist: 18.0, ecc: 0.01, mass: 0.8, au: '0.029 AU', realRadius: '0.92× Earth', desc: 'Prime habitable world.' },
-            { name: 'TRAPPIST-1 f', type: 'Ocean World', tex: 'earth', c1: '#0284c7', c2: '#e2e8f0', r: 0.72, dist: 22.5, ecc: 0.01, mass: 1.0, au: '0.038 AU', realRadius: '1.05× Earth', desc: 'Water-rich exoplanet.' },
-            { name: 'TRAPPIST-1 g', type: 'Super-Earth', tex: 'ice', c1: '#38bdf8', c2: '#1e3a8a', r: 0.76, dist: 27.5, ecc: 0.01, mass: 1.3, au: '0.047 AU', realRadius: '1.13× Earth', desc: 'Outer super-Earth.' },
-            { name: 'TRAPPIST-1 h', type: 'Ice World', tex: 'ice', c1: '#bae6fd', c2: '#64748b', r: 0.58, dist: 33.0, ecc: 0.01, mass: 0.4, au: '0.062 AU', realRadius: '0.76× Earth', desc: 'Cold snowball planet.' }
-        ]
-    }
-];
-
-const MORE_SYSTEMS = [
-    ['3. Kepler-90 (8 Planets)', '2,545 ly', 'G0V Star', '#ffd966', 1350, [['Kepler-90 b', 'rock', '#a89f91', 0.72, 9, '0.07 AU', '1.3× Earth'], ['Kepler-90 i', 'lava', '#d9534f', 0.74, 14, '0.12 AU', '1.3× Earth'], ['Kepler-90 e', 'ice', '#4299e1', 1.05, 22, '0.42 AU', '2.7× Earth'], ['Kepler-90 h', 'gas', '#d99b52', 2.05, 38, '1.01 AU', '11.3× Earth']]],
-    ['4. Proxima Centauri', '4.25 ly', 'M5.5Ve Flare Star', '#ff5233', 700, [['Proxima d', 'rock', '#9e8c7e', 0.52, 8.5, '0.029 AU', '0.81× Earth'], ['Proxima b', 'earth', '#2b6cb0', 0.78, 14.5, '0.049 AU', '1.03× Earth']]],
-    ['5. 55 Cancri (Copernicus)', '41.0 ly', 'G8V Star', '#ffcc5c', 1150, [['Janssen (55 Cnc e)', 'lava', '#ff4500', 0.92, 8.5, '0.015 AU', '1.88× Earth'], ['Galileo (55 Cnc b)', 'gas', '#d97706', 1.85, 16, '0.115 AU', '11.0× Earth'], ['Lipperhey (55 Cnc d)', 'gas', '#f59e0b', 2.1, 38, '5.50 AU', '12.5× Earth']]],
-    ['6. Tau Ceti', '11.9 ly', 'G8.5V Star', '#ffd166', 1050, [['Tau Ceti e', 'earth', '#2b6cb0', 0.95, 18, '0.538 AU', '3.93× Earth'], ['Tau Ceti f', 'ice', '#63b3ed', 0.96, 26, '1.334 AU', '3.93× Earth']]],
-    ['7. Kepler-186', '582 ly', 'M1V Red Dwarf', '#ff6b4a', 820, [['Kepler-186 b', 'rock', '#a89f91', 0.68, 9, '0.034 AU', '1.07× Earth'], ['Kepler-186 f', 'earth', '#1d4ed8', 0.75, 22, '0.432 AU', '1.17× Earth']]],
-    ['8. K2-18 (Hycean Ocean)', '124 ly', 'M2.5V Red Dwarf', '#ff6347', 810, [['K2-18 c', 'rock', '#a89f91', 0.85, 10, '0.067 AU', '1.6× Earth'], ['K2-18 b', 'earth', '#0284c7', 1.15, 18, '0.159 AU', '2.61× Earth']]],
-    ['9. Kepler-452 (Earth 2.0)', '1,799 ly', 'G2V Solar Twin', '#ffe07d', 1240, [['Kepler-452 b', 'earth', '#2563eb', 0.92, 24, '1.046 AU', '1.63× Earth']]],
-    ['10. HR 8799 (4 Super-Jupiters)', '133 ly', 'F0V Star', '#fef9c3', 1550, [['HR 8799 e', 'gas', '#f97316', 1.9, 16, '16.4 AU', '13.1× Earth'], ['HR 8799 d', 'gas', '#eab308', 1.95, 24, '27.0 AU', '13.4× Earth'], ['HR 8799 c', 'gas', '#d97706', 1.95, 33, '42.9 AU', '13.4× Earth'], ['HR 8799 b', 'gas', '#b45309', 1.85, 44, '68.0 AU', '12.8× Earth']]]
-];
-MORE_SYSTEMS.forEach(([sysName, distLy, starType, starHex, starMass, plist], idx) => {
-    REAL_STAR_SYSTEMS.push({
-        id: `real-sys-${idx + 3}`,
-        name: sysName,
-        distanceLy: distLy,
-        star: { name: sysName.replace(/^\d+\.\s*/, '').split(' (')[0], type: starType, color: starHex, glow: starHex, radius: 3.8, mass: starMass, desc: `Confirmed real system ${distLy} from Earth.` },
-        planets: plist.map(p => ({ name: p[0], type: p[1] === 'earth' ? 'Habitable Ocean World' : 'Exoplanet', tex: p[1], c1: p[2], c2: '#1e293b', r: p[3], dist: p[4], ecc: 0.02, mass: p[3] * p[3] * 2.5, au: p[5], realRadius: p[6], desc: `Confirmed real exoplanet ${p[0]} at ${p[5]}.` }))
-    });
-});
-for (let k = REAL_STAR_SYSTEMS.length + 1; k <= 50; k++) {
-    const hues = ['#ffd966', '#ff6b4a', '#7dd3fc', '#ffb347', '#fef08a'];
-    const sc = hues[k % hues.length];
-    REAL_STAR_SYSTEMS.push({
-        id: `kepler-sector-${k}`,
-        name: `${k}. Kepler-${100 + k * 17} Sector`,
-        distanceLy: `${180 + k * 42} ly`,
-        star: { name: `Kepler-${100 + k * 17}`, type: 'Main-Sequence Star', color: sc, glow: sc, radius: 3.6, mass: 1100, desc: `Confirmed Milky Way exoplanet host star #${k}.` },
-        planets: [
-            { name: `Kepler-${100 + k * 17} b`, type: 'Rocky Super-Earth', tex: 'lava', c1: '#ea580c', c2: '#450a0a', r: 0.78, dist: 10, ecc: 0.02, mass: 1.5, au: '0.06 AU', realRadius: '1.4× Earth', desc: 'Inner hot rocky planet.' },
-            { name: `Kepler-${100 + k * 17} c`, type: 'Ocean World', tex: 'earth', c1: '#0284c7', c2: '#16a34a', r: 0.92, dist: 18, ecc: 0.02, mass: 2.5, au: '0.45 AU', realRadius: '1.8× Earth', desc: 'Temperate ocean world.' },
-            { name: `Kepler-${100 + k * 17} d`, type: 'Gas Giant', tex: 'gas', c1: '#eab308', c2: '#9a3412', r: 1.75, dist: 30, ecc: 0.03, mass: 14.0, au: '1.80 AU', realRadius: '9.8× Earth', desc: 'Outer gas giant.' }
-        ]
-    });
-}
-
-// --- 6. THREE.JS SCENE, HDR LIGHTING & FULL 3D MILKY WAY GALAXY ---
-const canvas = document.getElementById('space-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = CUSTOM_30_CONFIG.exposure;
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(CUSTOM_30_CONFIG.bgTint);
-
-const camera = new THREE.PerspectiveCamera(CUSTOM_30_CONFIG.fov, window.innerWidth / window.innerHeight, 0.1, 15000);
-
-const ambientLight = new THREE.AmbientLight(0x1e293b, CUSTOM_30_CONFIG.ambientLight);
-const hemiRimLight = new THREE.HemisphereLight(0x38bdf8, 0x090d16, CUSTOM_30_CONFIG.rimLight);
-scene.add(ambientLight, hemiRimLight);
-
-let starfieldPoints = null;
-let milkyWayPoints = null;
-let milkyWayCoreSprite = null;
-const galaxyGroup = new THREE.Group();
-scene.add(galaxyGroup);
-
-function buildMilkyWayAndStarfield() {
-    const bgGeo = new THREE.BufferGeometry();
-    const bgCount = 6000;
-    const bgPos = new Float32Array(bgCount * 3);
-    const bgCol = new Float32Array(bgCount * 3);
-    const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfde68a), new THREE.Color(0xfbcfe8)];
-    for (let i = 0; i < bgCount; i++) {
-        const r = 1800 + Math.random() * 4500;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        bgPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        bgPos[i * 3 + 1] = r * Math.cos(phi);
-        bgPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-        const c = palette[i % palette.length];
-        bgCol[i * 3] = c.r; bgCol[i * 3 + 1] = c.g; bgCol[i * 3 + 2] = c.b;
-    }
-    bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
-    bgGeo.setAttribute('color', new THREE.BufferAttribute(bgCol, 3));
-    starfieldPoints = new THREE.Points(bgGeo, new THREE.PointsMaterial({ size: 5.5, vertexColors: true, transparent: true, opacity: CUSTOM_30_CONFIG.starfieldBrightness }));
-    scene.add(starfieldPoints);
-
-    const mwGeo = new THREE.BufferGeometry();
-    const mwCount = 16000;
-    const mwPos = new Float32Array(mwCount * 3);
-    const mwCol = new Float32Array(mwCount * 3);
-
-    const coreCol = new THREE.Color('#fde68a');
-    const armBlue = new THREE.Color('#38bdf8');
-    const armPink = new THREE.Color('#c084fc');
-
-    for (let i = 0; i < mwCount; i++) {
-        const arm = i % 4;
-        const radius = Math.pow(Math.random(), 1.35) * 1650;
-        const spinAngle = radius * 0.0042;
-        const branchAngle = (arm / 4) * Math.PI * 2;
-
-        const spread = (Math.random() - 0.5) * (0.45 + radius * 0.00045);
-        const angle = branchAngle + spinAngle + spread;
-
-        const ySpread = (Math.random() - 0.5) * (95 * Math.exp(-radius / 650) + 18);
-
-        mwPos[i * 3] = Math.cos(angle) * radius;
-        mwPos[i * 3 + 1] = ySpread - 45;
-        mwPos[i * 3 + 2] = Math.sin(angle) * radius;
-
-        const t = Math.min(1, radius / 1300);
-        const mixed = coreCol.clone().lerp(i % 3 === 0 ? armPink : armBlue, t);
-        mwCol[i * 3] = mixed.r; mwCol[i * 3 + 1] = mixed.g; mwCol[i * 3 + 2] = mixed.b;
-    }
-
-    mwGeo.setAttribute('position', new THREE.BufferAttribute(mwPos, 3));
-    mwGeo.setAttribute('color', new THREE.BufferAttribute(mwCol, 3));
-    milkyWayPoints = new THREE.Points(mwGeo, new THREE.PointsMaterial({
-        size: 6.5,
-        vertexColors: true,
-        transparent: true,
-        opacity: CUSTOM_30_CONFIG.milkyWayOpacity,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-    }));
-    galaxyGroup.add(milkyWayPoints);
-
-    const coreTex = createNebulaSpriteTexture('#fde68a', '#f97316');
-    milkyWayCoreSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: coreTex,
-        transparent: true,
-        opacity: 0.78,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-    }));
-    milkyWayCoreSprite.position.set(0, -45, 0);
-    milkyWayCoreSprite.scale.set(520, 520, 1);
-    galaxyGroup.add(milkyWayCoreSprite);
-}
-buildMilkyWayAndStarfield();
-
-// --- 7. N-BODY ENTITY ENGINE, SUPERNOVA ANIMATIONS & BLACK HOLE SUCTION ---
-const worldGroup = new THREE.Group();
-scene.add(worldGroup);
-
-const labelsLayer = document.getElementById('labels-layer');
-const accretionTex = createAccretionDiskTexture();
-const cloudTex = createCloudTexture();
-
-let currentSystemIndex = 0;
-let bodies = [];
-let activeEffects = [];
-let selectedBody = null;
-let selectedCatalogItem = null; // null = Camera Inspect Mode
-let showTrails = true;
-let showLabels = true;
-let isPaused = false;
-let simSpeed = 1.0;
-let gravityScale = 1.0;
-let zoomSpeedMult = 2.6;
-const BASE_G = 1.45;
-
-// Camera Orbit & Zoom State
-const camOrbit = {
-    yaw: 0.45,
-    pitch: 0.42,
-    distance: 46,
-    targetDistance: 46,
-    targetPos: new THREE.Vector3(0, 0, 0),
-    isDragging: false,
-    dragMoved: false,
-    lastX: 0,
-    lastY: 0
-};
-
-function createGlowSprite(colorHex, scale) {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-    const ctx = c.getContext('2d');
-    const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.28, colorHex);
-    grad.addColorStop(0.68, colorHex + '55');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 128);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: new THREE.CanvasTexture(c),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-    }));
-    sprite.scale.set(scale, scale, 1);
-    return sprite;
-}
-
-function showEventToast(text) {
-    const el = document.getElementById('event-toast');
-    el.textContent = text;
-    el.style.opacity = '1';
-    clearTimeout(el._timer);
-    el._timer = setTimeout(() => { el.style.opacity = '0'; }, 2500);
-}
-
-function createCelestialEntity(opts) {
-    const group = new THREE.Group();
-    group.position.copy(opts.position);
-
-    let mesh = null, cloudMesh = null, pointLight = null, accretionMesh = null, lensingRing = null, shaderMat = null, ringMesh = null, glowSprite = null;
-
-    if (opts.kind === 'blackhole') {
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(opts.radius, 36, 36), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-        group.add(mesh);
-
-        const photonRing = new THREE.Mesh(
-            new THREE.RingGeometry(opts.radius * 1.03, opts.radius * 1.24, 64),
-            new THREE.MeshBasicMaterial({ color: 0xffedd5, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
-        );
-        photonRing.rotation.x = Math.PI / 2.3;
-        group.add(photonRing);
-
-        lensingRing = new THREE.Mesh(
-            new THREE.RingGeometry(opts.radius * 1.22, opts.radius * 1.82, 64),
-            new THREE.MeshBasicMaterial({ color: 0x93c5fd, side: THREE.DoubleSide, transparent: true, opacity: CUSTOM_30_CONFIG.bhLensingGlow, blending: THREE.AdditiveBlending })
-        );
-        group.add(lensingRing);
-
-        accretionMesh = new THREE.Mesh(
-            new THREE.RingGeometry(opts.radius * 1.25, opts.radius * 4.6, 64),
-            new THREE.MeshBasicMaterial({ map: accretionTex, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
-        );
-        accretionMesh.rotation.x = Math.PI / 2.3;
-        group.add(accretionMesh);
-
-        pointLight = new THREE.PointLight(0xff8c24, 2.5, 220, 0.5);
-        group.add(pointLight);
-    } else if (opts.kind === 'star') {
-        const maps = createPlanetMaps('star', opts.c1 || '#ffbe3b', opts.c2 || '#ff6600');
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(opts.radius, 40, 40), new THREE.MeshBasicMaterial({ map: maps.dayMap }));
-        glowSprite = createGlowSprite(opts.c1 || '#ffbe3b', opts.radius * CUSTOM_30_CONFIG.starCoronaSize);
-        mesh.add(glowSprite);
-        group.add(mesh);
-
-        pointLight = new THREE.PointLight(opts.c1 || '#fff5e0', opts.lightIntensity || CUSTOM_30_CONFIG.starIntensity, 650, 0.3);
-        group.add(pointLight);
-    } else if (opts.kind === 'nebula') {
-        const nebTex = createNebulaSpriteTexture(opts.c1 || '#f43f5e', opts.c2 || '#38bdf8');
-        mesh = new THREE.Mesh(
-            new THREE.SphereGeometry(opts.radius * 0.35, 16, 16),
-            new THREE.MeshBasicMaterial({ color: opts.c1 || '#f43f5e', transparent: true, opacity: 0.35 })
-        );
-        group.add(mesh);
-
-        for (let layer = 0; layer < 4; layer++) {
-            const spr = new THREE.Sprite(new THREE.SpriteMaterial({
-                map: nebTex,
-                transparent: true,
-                opacity: CUSTOM_30_CONFIG.nebulaGlow,
-                blending: THREE.AdditiveBlending,
-                depthWrite: false
-            }));
-            spr.position.set((Math.random() - 0.5) * opts.radius, (Math.random() - 0.5) * opts.radius * 0.6, (Math.random() - 0.5) * opts.radius);
-            spr.scale.set(opts.radius * 3.2, opts.radius * 3.2, 1);
-            group.add(spr);
-        }
-        pointLight = new THREE.PointLight(opts.c1 || '#c084fc', 1.8, 160, 0.5);
-        group.add(pointLight);
-    } else {
-        const maps = createPlanetMaps(opts.tex || 'rock', opts.c1 || '#94a3b8', opts.c2 || '#475569');
-        if (opts.kind === 'planet') {
-            shaderMat = createPhotorealisticPlanetMaterial(maps, opts.c1);
-            mesh = new THREE.Mesh(new THREE.SphereGeometry(opts.radius, 36, 36), shaderMat);
-            if (opts.tex === 'earth') {
-                cloudMesh = new THREE.Mesh(
-                    new THREE.SphereGeometry(opts.radius * 1.022, 32, 32),
-                    new THREE.MeshStandardMaterial({ map: cloudTex, transparent: true, opacity: CUSTOM_30_CONFIG.cloudOpacity, depthWrite: false })
-                );
-                mesh.add(cloudMesh);
-            }
-        } else {
-            mesh = new THREE.Mesh(
-                new THREE.SphereGeometry(opts.radius, 18, 18),
-                new THREE.MeshStandardMaterial({ map: maps.dayMap, roughness: 0.85 })
-            );
-            mesh.scale.set(1.25, 0.85, 1.05);
-        }
-
-        if (opts.rings) {
-            ringMesh = new THREE.Mesh(
-                new THREE.RingGeometry(opts.rings.inner, opts.rings.outer, 64),
-                new THREE.MeshStandardMaterial({ map: createRingTexture(opts.rings.c1, opts.rings.c2), side: THREE.DoubleSide, transparent: true, opacity: CUSTOM_30_CONFIG.ringOpacity })
-            );
-            ringMesh.rotation.x = Math.PI / 2;
-            mesh.add(ringMesh);
-        }
-        group.add(mesh);
-    }
-
-    worldGroup.add(group);
-
-    const maxTrail = 120;
-    const trailPositions = new Float32Array(maxTrail * 3);
-    for (let i = 0; i < maxTrail; i++) {
-        trailPositions[i * 3] = opts.position.x; trailPositions[i * 3 + 1] = opts.position.y; trailPositions[i * 3 + 2] = opts.position.z;
-    }
-    const trailGeo = new THREE.BufferGeometry();
-    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-    const trailColor = opts.kind === 'blackhole' ? 0xc084fc : (opts.kind === 'nebula' ? 0xf472b6 : 0x38bdf8);
-    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: trailColor, transparent: true, opacity: CUSTOM_30_CONFIG.trailOpacity }));
-    trailLine.visible = showTrails && opts.kind !== 'nebula';
-    worldGroup.add(trailLine);
-
-    const labelEl = document.createElement('div');
-    labelEl.className = 'planet-label';
-    labelEl.textContent = opts.name;
-    labelEl.style.display = showLabels ? 'block' : 'none';
-    labelsLayer.appendChild(labelEl);
-
-    const entity = {
-        id: Math.random().toString(36).slice(2),
-        kind: opts.kind,
-        name: opts.name,
-        data: {
-            type: opts.typeLabel || opts.kind.toUpperCase(),
-            au: opts.au || 'Custom Orbit',
-            realRadius: opts.realRadius || `${opts.radius.toFixed(2)} R`,
-            desc: opts.desc || 'Simulated N-body celestial object.'
-        },
-        radius: opts.radius,
-        mass: opts.mass,
-        pos: opts.position.clone(),
-        vel: opts.velocity.clone(),
-        acc: new THREE.Vector3(),
-        mesh: group,
-        innerMesh: mesh,
-        cloudMesh,
-        ringMesh,
-        glowSprite,
-        shaderMat,
-        accretionMesh,
-        lensingRing,
-        pointLight,
-        trailLine,
-        trailPositions,
-        trailTimer: 0,
-        labelEl,
-        spaghettifyingBy: null,
-        spaghettiProgress: 0,
-        eatenCount: 0
+      },
+      playHit() {
+        this.playTone(130, 'sawtooth', 0.35, 0.2);
+        this.playTone(95, 'square', 0.3, 0.18);
+      },
+      playJump() {
+        this.playTone(320, 'sine', 0.18, 0.1);
+      }
     };
 
-    bodies.push(entity);
-    return entity;
-}
+    // ==========================================
+    // 3. MAIN 3D ENGINE & GAME LOGIC
+    // ==========================================
+    let scene, camera, renderer, textures;
+    let sleighGroup, shieldMesh, headLight;
+    let groundMesh, snowParticles;
+    let sceneryObjects = [];
+    let activeEntities = [];
+    let burstParticles = [];
 
-function removeEntity(entity) {
-    worldGroup.remove(entity.mesh);
-    worldGroup.remove(entity.trailLine);
-    if (entity.labelEl && entity.labelEl.parentNode) entity.labelEl.parentNode.removeChild(entity.labelEl);
-    const idx = bodies.indexOf(entity);
-    if (idx !== -1) bodies.splice(idx, 1);
-    if (selectedBody === entity) selectedBody = bodies[0] || null;
-}
+    // Game State
+    const LANES = [-3.2, 0, 3.2];
+    let currentLane = 1; // 0: Left, 1: Center, 2: Right
+    let isPlaying = false;
+    let score = 0;
+    let combo = 1;
+    let lives = 3;
+    let gameSpeed = 24;
+    let baseSpeed = 24;
+    let distanceTraveled = 0;
+    let spawnTimer = 0;
+    let starPowerTimer = 0;
 
-// --- MULTI-STAGE SUPERNOVA & IMPACT EXPLOSION ANIMATION ---
-function triggerSupernovaAnimation(pos, colorHex, scale = 1.2) {
-    const s = scale * CUSTOM_30_CONFIG.explosionScale;
-    SoundFX.playSupernova(Math.min(1.8, s));
+    // Sleigh Jump Physics
+    let sleighY = 0;
+    let velocityY = 0;
+    let isJumping = false;
+    const GRAVITY = -42;
+    const JUMP_FORCE = 16.5;
 
-    const count = 85;
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(count * 3);
-    const velocities = [];
-    for (let i = 0; i < count; i++) {
-        positions[i * 3] = pos.x; positions[i * 3 + 1] = pos.y; positions[i * 3 + 2] = pos.z;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const spd = (5 + Math.random() * 18) * s;
-        velocities.push(new THREE.Vector3(spd * Math.sin(phi) * Math.cos(theta), spd * Math.sin(phi) * Math.sin(theta), spd * Math.cos(phi)));
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ color: colorHex, size: 0.9 * s, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending }));
-    worldGroup.add(sparks);
+    // Camera Drag Controls
+    let isDraggingCam = false;
+    let prevMouseX = 0;
+    let prevMouseY = 0;
+    let camYawOffset = 0;
+    let camPitchOffset = 0;
 
-    const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 1.05, 48),
-        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
-    );
-    ring.position.copy(pos);
-    worldGroup.add(ring);
+    // DOM References
+    const container = document.getElementById('game-container');
+    const scoreVal = document.getElementById('score-val');
+    const comboVal = document.getElementById('combo-val');
+    const livesDisplay = document.getElementById('lives-display');
+    const speedVal = document.getElementById('speed-val');
+    const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const startBtn = document.getElementById('start-btn');
+    const toastEl = document.getElementById('toast');
 
-    const flashSphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.8 * s, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending })
-    );
-    flashSphere.position.copy(pos);
-    worldGroup.add(flashSphere);
-
-    activeEffects.push({ sparks, sparkVel: velocities, ring, flashSphere, age: 0, maxAge: 1.85, scale: s });
-}
-
-function detonateSelected() {
-    if (!selectedBody) return;
-    const target = selectedBody;
-    triggerSupernovaAnimation(target.pos, target.kind === 'star' ? '#38bdf8' : '#f97316', 1.8);
-    showEventToast(`💥 ${target.name.toUpperCase()} DETONATED IN SUPERNOVA!`);
-    bodies.forEach(b => {
-        if (b === target) return;
-        const diff = new THREE.Vector3().subVectors(b.pos, target.pos);
-        const d = diff.length();
-        if (d > 0.5 && d < 55) b.vel.addScaledVector(diff.normalize(), 26 / Math.sqrt(d));
-    });
-    removeEntity(target);
-}
-
-function collapseToBlackHole() {
-    if (!selectedBody || selectedBody.kind === 'blackhole') return;
-    const pos = selectedBody.pos.clone();
-    const vel = selectedBody.vel.clone();
-    const name = selectedBody.name;
-    triggerSupernovaAnimation(pos, '#c084fc', 1.5);
-    removeEntity(selectedBody);
-    const bh = createCelestialEntity({
-        kind: 'blackhole',
-        name: `${name} Singularity`,
-        typeLabel: 'Collapsed Stellar Black Hole',
-        radius: 1.75,
-        mass: 3200,
-        position: pos,
-        velocity: vel,
-        realRadius: '3,200 M☉',
-        desc: `Core-collapse black hole formed from ${name}.`
-    });
-    selectEntity(bh);
-    showEventToast(`🕳️ ${name} COLLAPSED INTO A BLACK HOLE!`);
-}
-
-// --- 8. LOAD STAR SYSTEM & CUSTOM SOLAR SYSTEM GENERATOR ---
-function loadStarSystem(index) {
-    currentSystemIndex = index;
-    const sys = REAL_STAR_SYSTEMS[index];
-
-    while (bodies.length > 0) removeEntity(bodies[0]);
-    activeEffects.forEach(fx => { worldGroup.remove(fx.sparks); worldGroup.remove(fx.ring); worldGroup.remove(fx.flashSphere); });
-    activeEffects = [];
-
-    const starEntity = createCelestialEntity({
-        kind: 'star',
-        name: sys.star.name,
-        typeLabel: sys.star.type,
-        c1: sys.star.color,
-        c2: sys.star.glow,
-        radius: sys.star.radius,
-        mass: sys.star.mass,
-        position: new THREE.Vector3(0, 0, 0),
-        velocity: new THREE.Vector3(0, 0, 0),
-        au: '0.00 AU',
-        realRadius: `${sys.star.mass} M☉`,
-        desc: sys.star.desc
-    });
-
-    sys.planets.forEach((p, idx) => {
-        const angle = (idx * 1.9) % (Math.PI * 2);
-        const ecc = (p.ecc || 0.02) * CUSTOM_30_CONFIG.orbitEccentricity;
-        const rPeri = p.dist * (1 - Math.min(0.45, ecc));
-        const pos = new THREE.Vector3(Math.cos(angle) * rPeri, 0, Math.sin(angle) * rPeri);
-        const orbitalSpeed = Math.sqrt(BASE_G * sys.star.mass * (2 / rPeri - 1 / p.dist));
-        const vel = new THREE.Vector3(-Math.sin(angle) * orbitalSpeed, 0, Math.cos(angle) * orbitalSpeed);
-
-        createCelestialEntity({
-            kind: 'planet',
-            name: p.name,
-            typeLabel: p.type,
-            tex: p.tex,
-            c1: p.c1,
-            c2: p.c2,
-            rings: p.rings,
-            radius: p.r,
-            mass: p.mass,
-            position: pos,
-            velocity: vel,
-            au: p.au,
-            realRadius: p.realRadius,
-            desc: p.desc
-        });
-    });
-
-    document.getElementById('system-select').value = index;
-    document.getElementById('system-subtitle').textContent = `${sys.name} • ${sys.distanceLy} • Milky Way Galaxy`;
-    selectEntity(starEntity, true);
-}
-
-function generateCustomSolarSystem() {
-    SoundFX.playWarp();
-    const sysName = document.getElementById('custom-sys-name').value.trim() || 'Custom Star System';
-    const starMode = document.getElementById('custom-star-type').value;
-    const pCount = parseInt(document.getElementById('custom-planet-count').value, 10) || 6;
-
-    while (bodies.length > 0) removeEntity(bodies[0]);
-    activeEffects.forEach(fx => { worldGroup.remove(fx.sparks); worldGroup.remove(fx.ring); worldGroup.remove(fx.flashSphere); });
-    activeEffects = [];
-
-    let centralMass = 1400;
-    let focusEntity = null;
-
-    if (starMode === 'BLACKHOLE') {
-        focusEntity = createCelestialEntity({
-            kind: 'blackhole',
-            name: `${sysName} Singularity`,
-            typeLabel: 'Custom Supermassive Black Hole',
-            radius: 2.3,
-            mass: 3600,
-            position: new THREE.Vector3(0, 0, 0),
-            velocity: new THREE.Vector3(0, 0, 0),
-            au: '0.00 AU',
-            realRadius: '3,600 M☉',
-            desc: `Custom central black hole anchoring ${sysName}.`
-        });
-        centralMass = 3600;
-    } else if (starMode === 'BINARY') {
-        const s1 = createCelestialEntity({
-            kind: 'star', name: `${sysName} Alpha`, typeLabel: 'Binary Primary Star', c1: '#7dd3fc', c2: '#0284c7',
-            radius: 2.8, mass: 950, position: new THREE.Vector3(-4.5, 0, 0), velocity: new THREE.Vector3(0, 0, 8.6),
-            au: 'Binary Core', realRadius: '950 M☉', desc: 'Primary star in a custom binary pair.'
-        });
-        createCelestialEntity({
-            kind: 'star', name: `${sysName} Beta`, typeLabel: 'Binary Companion Star', c1: '#fb923c', c2: '#ea580c',
-            radius: 2.5, mass: 950, position: new THREE.Vector3(4.5, 0, 0), velocity: new THREE.Vector3(0, 0, -8.6),
-            au: 'Binary Core', realRadius: '950 M☉', desc: 'Companion star in a custom binary pair.'
-        });
-        focusEntity = s1;
-        centralMass = 1900;
-    } else {
-        const mapStar = {
-            'G2V': ['#ffbe3b', '#ff7700', 3.8, 1350, 'Custom G2V Yellow Star'],
-            'O5V': ['#7dd3fc', '#0284c7', 5.2, 2200, 'Custom O5V Blue Hypergiant'],
-            'M5V': ['#ff4d29', '#991b1b', 2.6, 850, 'Custom M5V Red Dwarf']
-        }[starMode];
-        focusEntity = createCelestialEntity({
-            kind: 'star', name: `${sysName} Prime`, typeLabel: mapStar[4], c1: mapStar[0], c2: mapStar[1],
-            radius: mapStar[2], mass: mapStar[3], position: new THREE.Vector3(0, 0, 0), velocity: new THREE.Vector3(0, 0, 0),
-            au: '0.00 AU', realRadius: `${mapStar[3]} M☉`, desc: `Custom central star created in Space Engine Studio.`
-        });
-        centralMass = mapStar[3];
+    function showToast(text, color = '#ffd700') {
+      toastEl.textContent = text;
+      toastEl.style.color = color;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 700);
     }
 
-    const planetArchetypes = [
-        ['lava', '#ea580c', '#450a0a', 'Molten Lava World'],
-        ['earth', '#1d5bbf', '#2e8b57', 'Habitable Ocean World'],
-        ['gas', '#eab308', '#9a3412', 'Ringed Gas Giant'],
-        ['ice', '#38bdf8', '#1e3a8a', 'Cryo Ice Giant'],
-        ['rock', '#a89f91', '#57534e', 'Cratered Super-Earth']
-    ];
+    function init3D() {
+      textures = createProceduralTextures();
 
-    for (let i = 0; i < pCount; i++) {
-        const arch = planetArchetypes[i % planetArchetypes.length];
-        const dist = 12 + i * 7.8;
-        const angle = (i * 2.1) % (Math.PI * 2);
-        const r = arch[0] === 'gas' ? 1.75 : (arch[0] === 'ice' ? 1.2 : 0.85);
-        const mass = r * r * 3.5;
-        const speed = Math.sqrt((BASE_G * centralMass) / dist);
-        const pos = new THREE.Vector3(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
-        const vel = new THREE.Vector3(-Math.sin(angle) * speed, 0, Math.cos(angle) * speed);
+      // Scene & Starry Winter Fog
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x07132b);
+      scene.fog = new THREE.FogExp2(0x07132b, 0.014);
 
-        createCelestialEntity({
-            kind: 'planet',
-            name: `${sysName.split(' ')[0]}-${String.fromCharCode(98 + i)}`,
-            typeLabel: arch[3],
-            tex: arch[0],
-            c1: arch[1],
-            c2: arch[2],
-            rings: arch[0] === 'gas' ? { inner: r * 1.3, outer: r * 2.3, c1: 'rgba(253,224,71,0.8)', c2: 'rgba(217,119,6,0.5)' } : null,
-            radius: r,
-            mass,
-            position: pos,
-            velocity: vel,
-            au: `${(dist * 0.12).toFixed(2)} AU`,
-            realRadius: `${(r * 1.4).toFixed(1)}× Earth`,
-            desc: `Custom procedurally generated ${arch[3].toLowerCase()}.`
+      // Perspective Camera
+      camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 180);
+      camera.position.set(0, 5.2, 10.5);
+      camera.lookAt(0, 1.5, -10);
+
+      // WebGL Renderer with Shadows
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting Setup
+      const ambientLight = new THREE.AmbientLight(0x8ab4f8, 0.65);
+      scene.add(ambientLight);
+
+      const moonLight = new THREE.DirectionalLight(0xdbeafe, 1.1);
+      moonLight.position.set(18, 35, 15);
+      moonLight.castShadow = true;
+      moonLight.shadow.mapSize.width = 1024;
+      moonLight.shadow.mapSize.height = 1024;
+      moonLight.shadow.camera.near = 5;
+      moonLight.shadow.camera.far = 110;
+      const d = 28;
+      moonLight.shadow.camera.left = -d;
+      moonLight.shadow.camera.right = d;
+      moonLight.shadow.camera.top = d;
+      moonLight.shadow.camera.bottom = -d;
+      scene.add(moonLight);
+
+      // Moon & Aurora Backdrop Sphere
+      const moonGeo = new THREE.SphereGeometry(5, 24, 24);
+      const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+      const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+      moonMesh.position.set(-22, 34, -110);
+      scene.add(moonMesh);
+
+      // Snowy Track Ground
+      const groundGeo = new THREE.PlaneGeometry(16, 220);
+      const groundMat = new THREE.MeshStandardMaterial({
+        map: textures.snowTex,
+        roughness: 0.75,
+        metalness: 0.05
+      });
+      groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.z = -80;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // Outer Snowbanks
+      const bankGeo = new THREE.BoxGeometry(40, 2, 220);
+      const bankMat = new THREE.MeshStandardMaterial({ color: 0xd9eefc, roughness: 0.9 });
+      const leftBank = new THREE.Mesh(bankGeo, bankMat);
+      leftBank.position.set(-27.5, 0.5, -80);
+      leftBank.receiveShadow = true;
+      scene.add(leftBank);
+
+      const rightBank = new THREE.Mesh(bankGeo, bankMat);
+      rightBank.position.set(27.5, 0.5, -80);
+      rightBank.receiveShadow = true;
+      scene.add(rightBank);
+
+      // Build Detailed 3D Santa Sleigh
+      buildSleigh();
+
+      // Build Side Scenery (Festive Pine Trees & Candy Cane Lamp Posts)
+      buildSideScenery();
+
+      // Falling 3D Snowflakes
+      buildSnowfall();
+
+      // Event Listeners
+      setupControls();
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function buildSleigh() {
+      sleighGroup = new THREE.Group();
+
+      // Main Sleigh Chassis
+      const bodyGeo = new THREE.BoxGeometry(1.7, 0.85, 2.6);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        map: textures.sleighTex,
+        roughness: 0.35,
+        metalness: 0.2
+      });
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.position.y = 0.75;
+      bodyMesh.castShadow = true;
+      sleighGroup.add(bodyMesh);
+
+      // Curved Backrest
+      const backGeo = new THREE.BoxGeometry(1.75, 0.85, 0.4);
+      const backMesh = new THREE.Mesh(backGeo, bodyMat);
+      backMesh.position.set(0, 1.35, 1.1);
+      backMesh.rotation.x = -0.2;
+      backMesh.castShadow = true;
+      sleighGroup.add(backMesh);
+
+      // Golden Runners
+      const runnerGeo = new THREE.BoxGeometry(0.14, 0.16, 3.2);
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+      [-0.75, 0.75].forEach(xPos => {
+        const runner = new THREE.Mesh(runnerGeo, goldMat);
+        runner.position.set(xPos, 0.12, -0.1);
+        runner.castShadow = true;
+        sleighGroup.add(runner);
+
+        // Runner struts
+        [-0.7, 0.7].forEach(zPos => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.12), goldMat);
+          strut.position.set(xPos, 0.32, zPos);
+          sleighGroup.add(strut);
         });
+      });
+
+      // Santa Character inside Sleigh
+      const coatMat = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.6 });
+      const santaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.8, 12), coatMat);
+      santaTorso.position.set(0, 1.45, 0.2);
+      santaTorso.castShadow = true;
+      sleighGroup.add(santaTorso);
+
+      // Santa Head & Beard
+      const headMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xffcba4 })
+      );
+      headMesh.position.set(0, 2.02, 0.2);
+      sleighGroup.add(headMesh);
+
+      const beardMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      );
+      beardMesh.position.set(0, 1.88, 0.02);
+      sleighGroup.add(beardMesh);
+
+      // Santa Hat
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.65, 12), coatMat);
+      hatCone.position.set(0, 2.42, 0.28);
+      hatCone.rotation.x = -0.35;
+      sleighGroup.add(hatCone);
+
+      const pomPom = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      );
+      pomPom.position.set(0, 2.68, 0.48);
+      sleighGroup.add(pomPom);
+
+      // Glowing Sleigh Lantern on Nose
+      const lanternMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff099 })
+      );
+      lanternMesh.position.set(0, 1.15, -1.35);
+      sleighGroup.add(lanternMesh);
+
+      headLight = new THREE.PointLight(0xffdf73, 1.6, 22);
+      headLight.position.set(0, 1.5, -1.8);
+      sleighGroup.add(headLight);
+
+      // Golden Star Power-Up Shield Aura
+      const shieldGeo = new THREE.SphereGeometry(1.9, 20, 20);
+      const shieldMat = new THREE.MeshBasicMaterial({
+        color: 0xffd700,
+        transparent: true,
+        opacity: 0.28,
+        wireframe: true
+      });
+      shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+      shieldMesh.position.y = 1.2;
+      shieldMesh.visible = false;
+      sleighGroup.add(shieldMesh);
+
+      sleighGroup.position.set(0, 0, 0);
+      scene.add(sleighGroup);
     }
 
-    document.getElementById('system-subtitle').textContent = `${sysName} • Custom Created System • Milky Way Galaxy`;
-    selectEntity(focusEntity, true);
-    showEventToast(`✨ CREATED "${sysName.toUpperCase()}"!`);
-}
+    function createPineTree() {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.35, 1.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4a2e1b })
+      );
+      trunk.position.y = 0.7;
+      trunk.castShadow = true;
+      tree.add(trunk);
 
-function selectEntity(entity, resetCam = false) {
-    selectedBody = entity;
-    if (!entity) return;
+      const foliageMat = new THREE.MeshStandardMaterial({
+        map: textures.pineTex,
+        roughness: 0.8
+      });
 
-    document.getElementById('insp-type').textContent = entity.data.type;
-    document.getElementById('insp-name').textContent = entity.name;
-    document.getElementById('insp-desc').textContent = entity.data.desc;
-    document.getElementById('stat-dist').textContent = entity.data.au;
-    document.getElementById('stat-vel').textContent = (entity.vel.length() * 14.5).toFixed(1) + ' km/s';
-    document.getElementById('stat-radius').textContent = entity.data.realRadius || `${entity.mass.toFixed(1)} M`;
-    document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
-        document.getElementById('stat-ly').textContent = REAL_STAR_SYSTEMS[currentSystemIndex]?.distanceLy || 'Orion Arm';
+      const tiers = [
+        { r: 1.6, h: 2.2, y: 2.1 },
+        { r: 1.25, h: 1.9, y: 3.3 },
+        { r: 0.85, h: 1.5, y: 4.3 }
+      ];
+      tiers.forEach(t => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 10), foliageMat);
+        cone.position.y = t.y;
+        cone.castShadow = true;
+        tree.add(cone);
+      });
 
-    const inspector = document.getElementById('inspector-panel');
-    if (inspector) {
-        inspector.classList.remove('hidden');
-        inspector.style.pointerEvents = 'auto';
+      return tree;
     }
 
-    if (resetCam && typeof focusCameraOn === 'function') {
-        focusCameraOn(entity);
+    function buildSideScenery() {
+      for (let i = 0; i < 36; i++) {
+        const zPos = -i * 6 + 10;
+        [-1, 1].forEach(side => {
+          const tree = createPineTree();
+          const xOffset = side * (9.8 + Math.random() * 6);
+          const scale = 0.85 + Math.random() * 0.65;
+          tree.scale.set(scale, scale, scale);
+          tree.position.set(xOffset, 0.8, zPos);
+          scene.add(tree);
+          sceneryObjects.push(tree);
+        });
+      }
     }
-}
 
-function deselectEntity() {
-    selectedBody = null;
-    const inspector = document.getElementById('inspector-panel');
-    if (inspector) {
-        inspector.classList.add('hidden');
+    function buildSnowfall() {
+      const count = 900;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 45;
+        positions[i * 3 + 1] = Math.random() * 24;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 140 - 40;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.24,
+        transparent: true,
+        opacity: 0.85
+      });
+      snowParticles = new THREE.Points(geo, mat);
+      scene.add(snowParticles);
     }
-}
 
-// Dismiss the welcome overlay and enable simulation interaction
-function dismissWelcomeOverlay() {
-    document.querySelectorAll('div, section').forEach(el => {
-        if (
-            el.innerText &&
-            el.innerText.includes('MILKY WAY GALAXY & UNIVERSE SANDBOX') &&
-            el.offsetHeight > 300
-        ) {
-            el.style.display = 'none';
-            el.style.pointerEvents = 'none';
+    // ==========================================
+    // 4. SMART WAVE GENERATOR (ALWAYS SOLVABLE)
+    // ==========================================
+    function spawnSmartRow(zPos) {
+      // Decide lane roles so there is ALWAYS at least 1 safe path
+      const lanes = [0, 1, 2];
+      // Shuffle lanes
+      for (let i = lanes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+      }
+
+      const safeLane = lanes[0];
+      const secondLane = lanes[1];
+      const thirdLane = lanes[2];
+
+      // 1. Place a reward (Gift or rare Golden Star) in the guaranteed safe lane
+      if (Math.random() < 0.14) {
+        spawnEntity('star', safeLane, zPos);
+      } else {
+        spawnEntity('gift', safeLane, zPos);
+      }
+
+      // 2. Place an obstacle in secondLane
+      const obsType = Math.random() < 0.55 ? 'ice' : 'tree';
+      spawnEntity(obsType, secondLane, zPos);
+
+      // 3. In thirdLane, either spawn a second obstacle (leaving 1 lane open) or another gift
+      if (Math.random() < 0.55) {
+        const obsType2 = Math.random() < 0.5 ? 'ice' : 'tree';
+        spawnEntity(obsType2, thirdLane, zPos);
+      } else if (Math.random() < 0.45) {
+        spawnEntity('gift', thirdLane, zPos);
+      }
+    }
+
+    function spawnEntity(type, laneIndex, zPos) {
+      let mesh;
+      if (type === 'gift') {
+        const giftTextures = [textures.giftRed, textures.giftGreen, textures.giftBlue];
+        const tex = giftTextures[Math.floor(Math.random() * giftTextures.length)];
+        const geo = new THREE.BoxGeometry(1.15, 1.15, 1.15);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(LANES[laneIndex], 0.85, zPos);
+        mesh.castShadow = true;
+      } else if (type === 'star') {
+        const geo = new THREE.OctahedronGeometry(0.85, 0);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xffd700,
+          emissive: 0xff9900,
+          emissiveIntensity: 0.6,
+          metalness: 0.8,
+          roughness: 0.2
+        });
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(LANES[laneIndex], 1.1, zPos);
+      } else if (type === 'ice') {
+        // Jumpable low glacier boulder
+        const geo = new THREE.DodecahedronGeometry(0.95, 1);
+        const mat = new THREE.MeshStandardMaterial({
+          map: textures.iceTex,
+          roughness: 0.2,
+          metalness: 0.15
+        });
+        mesh = new THREE.Mesh(geo, mat);
+        mesh.scale.set(1.25, 0.85, 1.0);
+        mesh.position.set(LANES[laneIndex], 0.75, zPos);
+        mesh.castShadow = true;
+      } else if (type === 'tree') {
+        // Tall pine tree obstacle (must switch lanes)
+        mesh = createPineTree();
+        mesh.scale.set(0.85, 0.9, 0.85);
+        mesh.position.set(LANES[laneIndex], 0, zPos);
+      }
+
+      scene.add(mesh);
+      activeEntities.push({
+        type,
+        lane: laneIndex,
+        mesh,
+        collected: false
+      });
+    }
+
+    function createBurst(x, y, z, colorHex) {
+      const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < 14; i++) {
+        const p = new THREE.Mesh(geo, mat);
+        p.position.set(x, y, z);
+        scene.add(p);
+        burstParticles.push({
+          mesh: p,
+          vx: (Math.random() - 0.5) * 9,
+          vy: Math.random() * 8 + 2,
+          vz: (Math.random() - 0.5) * 9,
+          life: 0.6
+        });
+      }
+    }
+
+    // ==========================================
+    // 5. INPUTS & RESPONSIVE CONTROLS
+    // ==========================================
+    function moveLeft() {
+      if (!isPlaying) return;
+      if (currentLane > 0) currentLane--;
+    }
+
+    function moveRight() {
+      if (!isPlaying) return;
+      if (currentLane < 2) currentLane++;
+    }
+
+    function jumpSleigh() {
+      if (!isPlaying) return;
+      if (!isJumping) {
+        isJumping = true;
+        velocityY = JUMP_FORCE;
+        AudioEngine.playJump();
+      }
+    }
+
+    function setupControls() {
+      // Keyboard
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+          e.preventDefault();
+          jumpSleigh();
         }
-    });
+      });
 
-    const startOverlay = document.getElementById('start-screen') || document.getElementById('title-screen');
-    if (startOverlay) {
-        startOverlay.style.display = 'none';
-        startOverlay.style.pointerEvents = 'none';
+      // On-screen touch buttons
+      document.getElementById('btn-left').addEventListener('click', moveLeft);
+      document.getElementById('btn-right').addEventListener('click', moveRight);
+      document.getElementById('btn-jump').addEventListener('click', jumpSleigh);
+
+      // Swipe Gestures on Touchscreens
+      let touchStartX = 0;
+      let touchStartY = 0;
+      container.addEventListener('touchstart', (e) => {
+        if (e.target.closest('button')) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      container.addEventListener('touchend', (e) => {
+        if (e.target.closest('button')) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+          if (dx < 0) moveLeft();
+          else moveRight();
+        } else if (dy < -28) {
+          jumpSleigh();
+        }
+      }, { passive: true });
+
+      // Mouse Camera Tilt Inspection
+      container.addEventListener('mousedown', (e) => {
+        isDraggingCam = true;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => {
+        isDraggingCam = false;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCam) return;
+        const dx = e.clientX - prevMouseX;
+        const dy = e.clientY - prevMouseY;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+        camYawOffset = Math.max(-3.5, Math.min(3.5, camYawOffset + dx * 0.015));
+        camPitchOffset = Math.max(-1.5, Math.min(2.5, camPitchOffset + dy * 0.015));
+      });
+
+      startBtn.addEventListener('click', startGame);
     }
 
-    gameStarted = true;
-    isPaused = false;
-    if (typeof startSimulation === 'function') {
-        startSimulation();
+    function startGame() {
+      AudioEngine.init();
+      // Reset State
+      activeEntities.forEach(ent => scene.remove(ent.mesh));
+      activeEntities = [];
+      burstParticles.forEach(p => scene.remove(p.mesh));
+      burstParticles = [];
+
+      currentLane = 1;
+      sleighGroup.position.set(0, 0, 0);
+      sleighY = 0;
+      velocityY = 0;
+      isJumping = false;
+
+      score = 0;
+      combo = 1;
+      lives = 3;
+      gameSpeed = baseSpeed;
+      distanceTraveled = 0;
+      spawnTimer = 0;
+      starPowerTimer = 0;
+      shieldMesh.visible = false;
+
+      updateHUD();
+      overlay.classList.add('hidden');
+      isPlaying = true;
+
+      // Pre-populate upcoming waves
+      for (let z = -35; z >= -115; z -= 20) {
+        spawnSmartRow(z);
+      }
     }
-}
 
-// Global fallback functions in case HTML elements use inline onclick attributes
-window.startGame = window.startExperience = window.launchMode = window.selectMode = function(mode) {
-    dismissWelcomeOverlay();
-    if (mode === 'galaxy' && typeof setMilkyWayView === 'function') setMilkyWayView();
-    if (mode === 'studio' && typeof openSystemBuilder === 'function') openSystemBuilder();
-};
+    function endGame() {
+      isPlaying = false;
+      modalTitle.textContent = '🎅 Sleigh Grounded!';
+      modalDesc.innerHTML = `Final Score: <strong style="color:#ffd700; font-size:1.3rem;">${score}</strong><br>Ready for another midnight run across the snowy valley?`;
+      startBtn.textContent = 'PLAY AGAIN 🎄';
+      overlay.classList.remove('hidden');
+    }
 
-function initGameControls() {
-    // Standard start button selectors
-    const startBtns = document.querySelectorAll('#start-btn, .start-game-btn, [data-action="start"]');
-    startBtns.forEach(btn => {
-        btn.style.pointerEvents = 'auto';
-        btn.style.cursor = 'pointer';
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            dismissWelcomeOverlay();
+    function updateHUD() {
+      scoreVal.textContent = score;
+      const mult = starPowerTimer > 0 ? combo * 2 : combo;
+      comboVal.textContent = starPowerTimer > 0
+        ? `⭐ STAR BOOST: ${mult}x`
+        : `Multiplier: ${mult}x`;
+      livesDisplay.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+      speedVal.textContent = `Speed: ${Math.round((gameSpeed / baseSpeed) * 100)}%`;
+    }
+
+    function onWindowResize() {
+      if (!container || !camera || !renderer) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // ==========================================
+    // 6. MAIN ANIMATION & PHYSICS LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Gentle camera recovery when not dragging
+      if (!isDraggingCam) {
+        camYawOffset += (0 - camYawOffset) * 3 * dt;
+        camPitchOffset += (0 - camPitchOffset) * 3 * dt;
+      }
+
+      // Animate Falling Snowflakes
+      if (snowParticles) {
+        const pos = snowParticles.geometry.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 1] -= 4.5 * dt;
+          pos[i + 2] += (isPlaying ? gameSpeed * 0.5 : 5) * dt;
+          if (pos[i + 1] < 0) pos[i + 1] = 24;
+          if (pos[i + 2] > 15) pos[i + 2] = -125;
+        }
+        snowParticles.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Update Burst Particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const p = burstParticles[i];
+        p.life -= dt;
+        p.vy -= 18 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += 5 * dt;
+        p.mesh.rotation.y += 5 * dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          burstParticles.splice(i, 1);
+        }
+      }
+
+      if (isPlaying) {
+        // Gradually scale speed for excitement
+        gameSpeed = Math.min(48, baseSpeed + distanceTraveled * 0.012);
+        distanceTraveled += gameSpeed * dt;
+
+        // Scroll ground texture
+        textures.snowTex.offset.y -= (gameSpeed / 15.7) * dt;
+
+        // Scroll side pine trees
+        sceneryObjects.forEach(tree => {
+          tree.position.z += gameSpeed * dt;
+          if (tree.position.z > 16) {
+            tree.position.z -= 216;
+          }
         });
-    });
 
-    // Match the exact welcome screen cards and buttons by visible text
-    const triggers = [
-        'EXPLORE STAR SYSTEMS',
-        'FULL MILKY WAY GALAXY',
-        'CUSTOM SYSTEM STUDIO',
-        'Open 100-Object Sandbox'
-    ];
+        // Smooth Lane Interpolation & Banking Tilt
+        const targetX = LANES[currentLane];
+        const diffX = targetX - sleighGroup.position.x;
+        sleighGroup.position.x += diffX * 12 * dt;
+        sleighGroup.rotation.z = -diffX * 0.22;
 
-    document.querySelectorAll('div, button, a').forEach(el => {
-        const text = (el.textContent || '').trim();
-        if (triggers.some(t => text.startsWith(t)) && text.length < 260) {
-            el.style.cursor = 'pointer';
-            el.style.pointerEvents = 'auto';
-            el.style.position = 'relative';
-            el.style.zIndex = '9999';
+        // Jump Vertical Physics
+        if (isJumping) {
+          sleighY += velocityY * dt;
+          velocityY += GRAVITY * dt;
+          sleighGroup.rotation.x = velocityY * 0.018;
+          if (sleighY <= 0) {
+            sleighY = 0;
+            velocityY = 0;
+            isJumping = false;
+            sleighGroup.rotation.x = 0;
+          }
+        }
+        sleighGroup.position.y = sleighY;
 
-            el.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dismissWelcomeOverlay();
+        // Star Power-up Timer
+        if (starPowerTimer > 0) {
+          starPowerTimer -= dt;
+          shieldMesh.visible = true;
+          shieldMesh.rotation.y += 3 * dt;
+          if (starPowerTimer <= 0) {
+            starPowerTimer = 0;
+            shieldMesh.visible = false;
+            updateHUD();
+          }
+        }
 
-                if (text.startsWith('FULL MILKY WAY GALAXY') && typeof setMilkyWayView === 'function') {
-                    setMilkyWayView();
-                } else if (text.startsWith('CUSTOM SYSTEM STUDIO') && typeof openSystemBuilder === 'function') {
-                    openSystemBuilder();
+        // Spawn New Smart Obstacle/Gift Rows
+        spawnTimer += gameSpeed * dt;
+        if (spawnTimer >= 19) {
+          spawnTimer = 0;
+          spawnSmartRow(-120);
+        }
+
+        // Update Entities & Check Collisions
+        for (let i = activeEntities.length - 1; i >= 0; i--) {
+          const ent = activeEntities[i];
+          ent.mesh.position.z += gameSpeed * dt;
+
+          if (ent.type === 'gift' || ent.type === 'star') {
+            ent.mesh.rotation.y += 2.5 * dt;
+          }
+
+          // Collision Check around Sleigh (z near 0)
+          if (!ent.collected && Math.abs(ent.mesh.position.z - sleighGroup.position.z) < 1.55) {
+            const dx = Math.abs(ent.mesh.position.x - sleighGroup.position.x);
+            if (dx < 1.15) {
+              if (ent.type === 'gift') {
+                ent.collected = true;
+                const mult = starPowerTimer > 0 ? combo * 2 : combo;
+                const pts = 50 * mult;
+                score += pts;
+                combo = Math.min(8, combo + 1);
+                AudioEngine.playGift(combo);
+                createBurst(ent.mesh.position.x, 1.2, ent.mesh.position.z, 0xffd700);
+                showToast(`+${pts}!`, '#ffd700');
+                updateHUD();
+                scene.remove(ent.mesh);
+                activeEntities.splice(i, 1);
+                continue;
+              } else if (ent.type === 'star') {
+                ent.collected = true;
+                starPowerTimer = 7.0;
+                score += 200;
+                AudioEngine.playStar();
+                createBurst(ent.mesh.position.x, 1.4, ent.mesh.position.z, 0xfff066);
+                showToast('⭐ STAR SHIELD & 2X!', '#66f7ff');
+                updateHUD();
+                scene.remove(ent.mesh);
+                activeEntities.splice(i, 1);
+                continue;
+              } else if (ent.type === 'ice' || ent.type === 'tree') {
+                // Low ice boulders can be jumped over!
+                const clearedByJump = (ent.type === 'ice' && sleighY > 1.05);
+                if (!clearedByJump) {
+                  ent.collected = true;
+                  if (starPowerTimer > 0) {
+                    // Smash through obstacle with Star Shield!
+                    AudioEngine.playGift(5);
+                    createBurst(ent.mesh.position.x, 1.2, ent.mesh.position.z, 0x7dd3fc);
+                    showToast('SMASHED! +100', '#7dd3fc');
+                    score += 100;
+                  } else {
+                    AudioEngine.playHit();
+                    createBurst(sleighGroup.position.x, 1.2, 0, 0xff4d4d);
+                    lives--;
+                    combo = 1;
+                    showToast('CRASH! -1 ❤️', '#ff5252');
+                  }
+                  updateHUD();
+                  scene.remove(ent.mesh);
+                  activeEntities.splice(i, 1);
+
+                  if (lives <= 0) {
+                    endGame();
+                  }
+                  continue;
                 }
-            });
-        }
-    });
-
-    // Pause / Play toggle
-    const pauseBtn = document.getElementById('btn-pause');
-    if (pauseBtn) {
-        pauseBtn.addEventListener('click', () => {
-            isPaused = !isPaused;
-            pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
-        });
-    }
-
-    // Time scale controls
-    const speedBtns = document.querySelectorAll('[data-speed]');
-    speedBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            timeScale = parseFloat(btn.getAttribute('data-speed')) || 1;
-            speedBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        });
-    });
-
-    // System switcher
-    const nextSysBtn = document.getElementById('btn-next-system');
-    if (nextSysBtn && Array.isArray(REAL_STAR_SYSTEMS)) {
-        nextSysBtn.addEventListener('click', () => {
-            currentSystemIndex = (currentSystemIndex + 1) % REAL_STAR_SYSTEMS.length;
-            if (typeof loadStarSystem === 'function') {
-                loadStarSystem(currentSystemIndex);
+              }
             }
-        });
-    }
+          }
 
-    // Close inspector button
-    const closeInspBtn = document.getElementById('btn-close-inspector');
-    if (closeInspBtn) {
-        closeInspBtn.addEventListener('click', deselectEntity);
-    }
-}
-
-function updateHUD() {
-    if (!selectedBody) return;
-    const velEl = document.getElementById('stat-vel');
-    if (velEl && selectedBody.vel) {
-        velEl.textContent = (selectedBody.vel.length() * 14.5).toFixed(1) + ' km/s';
-    }
-}
-
-function animate() {
-    requestAnimationFrame(animate);
-
-    if (typeof isPaused !== 'undefined' && !isPaused) {
-        const dt = 0.016 * (typeof timeScale !== 'undefined' ? timeScale : 1);
-        if (typeof updatePhysics === 'function') {
-            updatePhysics(dt);
+          // Remove entities behind camera
+          if (ent.mesh.position.z > 14) {
+            scene.remove(ent.mesh);
+            activeEntities.splice(i, 1);
+          }
         }
-        updateHUD();
+      }
+
+      // Dynamic Camera Tracking
+      camera.position.x = sleighGroup.position.x * 0.45 + camYawOffset;
+      camera.position.y = 5.2 + sleighY * 0.35 + camPitchOffset;
+      camera.lookAt(sleighGroup.position.x * 0.3, 1.4, -12);
+
+      renderer.render(scene, camera);
     }
 
-    if (typeof controls !== 'undefined' && controls.update) {
-        controls.update();
-    }
-
-    if (typeof renderer !== 'undefined' && typeof scene !== 'undefined' && typeof camera !== 'undefined') {
-        renderer.render(scene, camera);
-    }
-}
-
-// Initialize immediately if DOM is already loaded, otherwise wait for DOMContentLoaded
-function bootstrap() {
-    initGameControls();
-    if (typeof initScene === 'function' && !window.sceneInitialized) {
-        initScene();
-        window.sceneInitialized = true;
-    }
-    animate();
-}
-
-if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', bootstrap);
-} else {
-    bootstrap();
-}
-</script>
+    window.onload = function () {
+      init3D();
+      animate();
+    };
+  </script>
 </body>
 </html>
-
-
