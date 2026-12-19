@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Santa's 3D Midnight Sleigh Run</title>
-  <!-- Load Three.js from approved Cloudflare CDN -->
+  <title>RIVALS 3D — Smart Arena Duel</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: none;
     }
     body {
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background-color: #071124;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: #ffffff;
+      background: #0b0f19;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
     }
-    #game-container {
+    #game-wrap {
       position: relative;
       width: 100vw;
       height: 100vh;
@@ -30,1148 +30,1614 @@
       width: 100%;
       height: 100%;
     }
-    /* HUD Overlay */
-    #hud {
+
+    /* Crosshair (Center Screen) */
+    #crosshair {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 16px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
       pointer-events: none;
-      z-index: 10;
+      z-index: 12;
+      transition: transform 0.08s ease;
     }
-    .hud-box {
-      background: rgba(10, 22, 46, 0.75);
-      backdrop-filter: blur(8px);
-      border: 2px solid rgba(255, 215, 0, 0.5);
-      border-radius: 14px;
-      padding: 10px 18px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-    }
-    .hud-title {
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #ffd700;
-      margin-bottom: 2px;
-    }
-    .hud-value {
-      font-size: 1.6rem;
-      font-weight: 800;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
-    }
-    .hud-sub {
-      font-size: 0.85rem;
-      color: #a3d5ff;
-      margin-top: 2px;
-    }
-    #lives-display {
-      font-size: 1.3rem;
-      letter-spacing: 3px;
-    }
-    /* Custom Modal / Overlay */
-    #overlay {
+    #crosshair::before, #crosshair::after {
+      content: '';
       position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, rgba(12, 28, 58, 0.85) 0%, rgba(4, 10, 24, 0.95) 100%);
+      background: #00ffcc;
+      box-shadow: 0 0 6px rgba(0, 255, 204, 0.9);
+    }
+    #crosshair::before {
+      top: 11px; left: 2px; width: 20px; height: 2px;
+    }
+    #crosshair::after {
+      left: 11px; top: 2px; width: 2px; height: 20px;
+    }
+    #crosshair.hit {
+      transform: translate(-50%, -50%) scale(1.45) rotate(45deg);
+    }
+    #crosshair.hit::before, #crosshair.hit::after {
+      background: #ff3b5c;
+      box-shadow: 0 0 8px #ff3b5c;
+    }
+
+    /* Top Scoreboard HUD */
+    #top-hud {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(13, 19, 33, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 8px 20px;
+      z-index: 15;
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .team-score {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .badge-you {
+      background: #2563eb;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+    }
+    .badge-bot {
+      background: #e11d48;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+    }
+    #round-info {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      font-weight: 700;
+      padding: 0 8px;
+      border-left: 1px solid rgba(255,255,255,0.15);
+      border-right: 1px solid rgba(255,255,255,0.15);
+    }
+
+    /* Mode Switcher Pill (Top Right) */
+    #mode-switch {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    #mode-switch:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    /* Simulated Player Chat Feed (Top Left) */
+    #chat-box {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      width: 240px;
+      max-height: 110px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 14;
+      font-size: 0.78rem;
+    }
+    .chat-msg {
+      background: rgba(10, 15, 28, 0.65);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border-left: 3px solid #38bdf8;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Status HUD (Health, Stamina, Weapons) */
+    #bottom-hud {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      z-index: 20;
-      transition: opacity 0.3s ease;
-    }
-    #overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .card {
-      background: rgba(16, 36, 74, 0.9);
-      border: 2px solid #ffd700;
-      border-radius: 24px;
-      padding: 32px 28px;
-      max-width: 480px;
-      width: 100%;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(255, 215, 0, 0.2);
-    }
-    h1 {
-      margin: 0 0 10px 0;
-      font-size: 2rem;
-      background: linear-gradient(135deg, #fff 0%, #ffd700 50%, #ff4d4d 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    p {
-      color: #cfe4ff;
-      line-height: 1.5;
-      margin: 0 0 20px 0;
-      font-size: 0.98rem;
-    }
-    .controls-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 24px;
-      text-align: left;
-      background: rgba(0, 0, 0, 0.3);
-      padding: 14px;
-      border-radius: 12px;
-      font-size: 0.88rem;
-    }
-    .controls-grid div span {
-      color: #ffd700;
-      font-weight: bold;
-    }
-    button.play-btn {
-      background: linear-gradient(180deg, #ff3b3b 0%, #b80d0d 100%);
-      color: white;
-      border: 2px solid #ffd700;
-      border-radius: 50px;
-      padding: 14px 38px;
-      font-size: 1.2rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(212, 36, 38, 0.6), inset 0 2px 4px rgba(255,255,255,0.4);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    button.play-btn:hover {
-      transform: translateY(-2px) scale(1.03);
-      box-shadow: 0 12px 25px rgba(212, 36, 38, 0.8), inset 0 2px 4px rgba(255,255,255,0.5);
-    }
-    button.play-btn:active {
-      transform: translateY(1px) scale(0.98);
-    }
-    /* Floating feedback toast */
-    #toast {
-      position: absolute;
-      top: 22%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 1.5rem;
-      font-weight: 900;
-      color: #ffd700;
-      text-shadow: 0 3px 10px rgba(0,0,0,0.9);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      gap: 8px;
       z-index: 15;
-    }
-    #toast.show {
-      opacity: 1;
-      transform: translate(-50%, -80%);
-    }
-    /* Mobile Touch Controls */
-    #touch-controls {
-      position: absolute;
-      bottom: 20px;
-      left: 0;
-      width: 100%;
-      display: none;
-      justify-content: space-between;
-      padding: 0 24px;
-      z-index: 12;
       pointer-events: none;
     }
-    .touch-btn {
-      width: 68px;
-      height: 68px;
+    .bars-row {
+      display: flex;
+      gap: 12px;
+      background: rgba(13, 19, 33, 0.82);
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(6px);
+    }
+    .bar-wrap {
+      width: 130px;
+    }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #cbd5e1;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #hp-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.15s ease;
+    }
+    #dash-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      transition: width 0.1s linear;
+    }
+
+    /* Weapon Hotbar */
+    #weapon-bar {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .wep-slot {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 12px;
+      text-align: center;
+      cursor: pointer;
+      min-width: 78px;
+      transition: all 0.12s ease;
+    }
+    .wep-slot.active {
+      border-color: #38bdf8;
+      background: rgba(30, 58, 138, 0.75);
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+    }
+    .wep-key {
+      font-size: 0.65rem;
+      color: #94a3b8;
+      font-weight: 800;
+    }
+    .wep-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* =========================================
+       CUSTOM MOBILE TOUCH UI (Hidden on Laptop)
+       ========================================= */
+    #mobile-ui {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+    }
+    body.is-mobile #mobile-ui {
+      display: block;
+    }
+    body.is-mobile #bottom-hud {
+      bottom: 12px;
+      transform: translateX(-50%) scale(0.88);
+    }
+
+    /* Virtual Left Joystick */
+    #joy-zone {
+      position: absolute;
+      bottom: 26px;
+      left: 24px;
+      width: 124px;
+      height: 124px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.18);
-      border: 2px solid rgba(255, 215, 0, 0.6);
-      color: white;
-      font-size: 1.6rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joy-knob {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.75);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      transform: translate(0px, 0px);
+    }
+
+    /* Right Side Touch Look Area */
+    #look-zone {
+      position: absolute;
+      top: 60px;
+      right: 0;
+      width: 55%;
+      height: calc(100% - 60px);
+      pointer-events: auto;
+    }
+
+    /* Mobile Action Buttons */
+    .mob-btn {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       pointer-events: auto;
       backdrop-filter: blur(4px);
     }
-    .touch-btn:active {
-      background: rgba(255, 215, 0, 0.4);
+    .mob-btn:active {
+      background: rgba(56, 189, 248, 0.55);
+      transform: scale(0.94);
     }
-    @media (max-width: 768px) {
-      #touch-controls { display: flex; }
-      h1 { font-size: 1.6rem; }
-      .hud-value { font-size: 1.3rem; }
+    #mob-fire {
+      bottom: 42px;
+      right: 28px;
+      width: 78px;
+      height: 78px;
+      background: rgba(225, 29, 72, 0.72);
+      border-color: #fda4af;
+      font-size: 0.95rem;
+    }
+    #mob-jump {
+      bottom: 132px;
+      right: 34px;
+      width: 56px;
+      height: 56px;
+      font-size: 0.8rem;
+    }
+    #mob-slide {
+      bottom: 36px;
+      right: 120px;
+      width: 56px;
+      height: 56px;
+      font-size: 0.78rem;
+    }
+    #mob-reload {
+      bottom: 106px;
+      right: 104px;
+      width: 48px;
+      height: 48px;
+      font-size: 0.72rem;
+    }
+
+    /* Laptop Controls Hint Banner */
+    #laptop-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      background: rgba(13, 19, 33, 0.75);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      line-height: 1.5;
+      pointer-events: none;
+      z-index: 14;
+    }
+    body.is-mobile #laptop-hint {
+      display: none;
+    }
+    #laptop-hint b {
+      color: #e2e8f0;
+    }
+
+    /* Damage Flash & Banner */
+    #damage-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 70px rgba(225, 29, 72, 0);
+      transition: box-shadow 0.15s ease;
+      z-index: 11;
+    }
+    #center-banner {
+      position: absolute;
+      top: 32%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.85);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      z-index: 20;
+      text-align: center;
+    }
+
+    /* Start / Pause Overlay */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.86), rgba(6, 10, 19, 0.96));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 20px;
+    }
+    #overlay.hidden {
+      display: none;
+    }
+    .menu-card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 2px solid #38bdf8;
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+    .menu-card h1 {
+      margin: 0 0 8px 0;
+      font-size: 2rem;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .menu-card p {
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .device-select {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .dev-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(30, 41, 59, 0.8);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dev-btn.selected {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.35);
+    }
+    #start-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5);
+    }
+    #start-btn:hover {
+      filter: brightness(1.1);
     }
   </style>
 </head>
 <body>
-  <div id="game-container">
-    <!-- Heads-Up Display -->
-    <div id="hud">
-      <div class="hud-box">
-        <div class="hud-title">Score &amp; Combo</div>
-        <div class="hud-value" id="score-val">0</div>
-        <div class="hud-sub" id="combo-val">Multiplier: 1x</div>
+  <div id="game-wrap">
+    <div id="crosshair"></div>
+    <div id="damage-vignette"></div>
+    <div id="center-banner">ROUND 1</div>
+
+    <!-- Top Score HUD -->
+    <div id="top-hud">
+      <div class="team-score">
+        <span class="badge-you">YOU</span>
+        <span id="you-wins">0</span>
       </div>
-      <div class="hud-box" style="text-align: right;">
-        <div class="hud-title">Sleigh Integrity</div>
-        <div id="lives-display">❤️❤️❤️</div>
-        <div class="hud-sub" id="speed-val">Speed: 100%</div>
+      <div id="round-info">FIRST TO 5 • 1v1 DUEL</div>
+      <div class="team-score">
+        <span id="bot-wins">0</span>
+        <span class="badge-bot" id="bot-name-badge">ProBlox_AI</span>
       </div>
     </div>
 
-    <!-- Floating Message -->
-    <div id="toast">+100!</div>
+    <!-- Toggle Mobile/Laptop UI anytime -->
+    <button id="mode-switch">UI: AUTO</button>
 
-    <!-- Mobile On-Screen Buttons (Also supports swipe anywhere) -->
-    <div id="touch-controls">
-      <div style="display:flex; gap:12px;">
-        <button class="touch-btn" id="btn-left" aria-label="Move Left">◀</button>
-        <button class="touch-btn" id="btn-right" aria-label="Move Right">▶</button>
-      </div>
-      <button class="touch-btn" id="btn-jump" aria-label="Jump">▲</button>
-    </div>
+    <!-- Live Player Chat Simulation -->
+    <div id="chat-box"></div>
 
-    <!-- Start / Game Over Overlay -->
-    <div id="overlay">
-      <div class="card">
-        <h1 id="modal-title">🎄 Santa's 3D Sleigh Run</h1>
-        <p id="modal-desc">
-          Guide Santa's turbo-charged sleigh through the snowy pine valley! Collect festive gifts, grab Golden Stars for shield &amp; 2x points, and dodge icy boulders &amp; pine trees.
-        </p>
-        <div class="controls-grid">
-          <div><span>◀ / ▶ or A / D:</span> Switch Lanes</div>
-          <div><span>▲ / W / Space:</span> Sleigh Hop</div>
-          <div><span>Swipe / Buttons:</span> Touch Play</div>
-          <div><span>Drag Mouse:</span> Tilt Camera</div>
+    <!-- Bottom Health, Dash & Weapon Slots -->
+    <div id="bottom-hud">
+      <div class="bars-row">
+        <div class="bar-wrap">
+          <div class="bar-label"><span>HEALTH</span><span id="hp-text">100</span></div>
+          <div class="bar-bg"><div id="hp-fill"></div></div>
         </div>
-        <button class="play-btn" id="start-btn">LAUNCH SLEIGH 🚀</button>
+        <div class="bar-wrap">
+          <div class="bar-label"><span>SLIDE / DASH</span><span id="ammo-text">30 / 30</span></div>
+          <div class="bar-bg"><div id="dash-fill"></div></div>
+        </div>
+      </div>
+      <div id="weapon-bar">
+        <div class="wep-slot active" data-wep="0">
+          <div class="wep-key">[1] PRIMARY</div>
+          <div class="wep-name">Pulse AR</div>
+        </div>
+        <div class="wep-slot" data-wep="1">
+          <div class="wep-key">[2] SNIPER</div>
+          <div class="wep-name">Rail Scout</div>
+        </div>
+        <div class="wep-slot" data-wep="2">
+          <div class="wep-key">[3] MELEE</div>
+          <div class="wep-name">Cyber Blade</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Laptop Keyboard Controls Guide -->
+    <div id="laptop-hint">
+      <b>WASD</b> Move • <b>SPACE</b> Jump • <b>SHIFT</b> Slide Dash<br>
+      <b>CLICK / DRAG</b> Aim &amp; Fire • <b>1-3</b> Weapons • <b>R</b> Reload
+    </div>
+
+    <!-- Custom Mobile Touch Controls -->
+    <div id="mobile-ui">
+      <div id="look-zone"></div>
+      <div id="joy-zone"><div id="joy-knob"></div></div>
+      <button class="mob-btn" id="mob-fire">FIRE</button>
+      <button class="mob-btn" id="mob-jump">JUMP</button>
+      <button class="mob-btn" id="mob-slide">SLIDE</button>
+      <button class="mob-btn" id="mob-reload">R</button>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div id="overlay">
+      <div class="menu-card">
+        <h1>RIVALS 3D ARENA</h1>
+        <p id="menu-subtitle">
+          Fast-paced 1v1 tactical arena duel with procedural PBR textures, slide movement, and adaptive smart AI players that strafe, bunny-hop, and take cover.
+        </p>
+        <div class="device-select">
+          <button class="dev-btn selected" id="pick-laptop">💻 Laptop / PC UI</button>
+          <button class="dev-btn" id="pick-mobile">📱 Mobile Touch UI</button>
+        </div>
+        <button id="start-btn">ENTER ARENA ⚔️</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. PROCEDURAL CANVAS TEXTURE GENERATOR
-    // ==========================================
-    // Generates rich, crisp textures in-memory without external image dependencies
-    function createProceduralTextures() {
-      // A. Sparkling Snow Ground Texture (with subtle bump/grain)
-      const snowCanvas = document.createElement('canvas');
-      snowCanvas.width = 512;
-      snowCanvas.height = 512;
-      const sCtx = snowCanvas.getContext('2d');
-      sCtx.fillStyle = '#e8f4fc';
-      sCtx.fillRect(0, 0, 512, 512);
+    // =========================================================
+    // 1. HIGH-DETAIL PROCEDURAL TEXTURES & BUMP MAPS
+    // =========================================================
+    function buildRichTextures() {
+      // A. Arena Tactical Concrete Tile + Bump Map
+      const tileC = document.createElement('canvas');
+      tileC.width = 512; tileC.height = 512;
+      const tCtx = tileC.getContext('2d');
 
-      // Subtle snowdrifts and ice sparkles
-      for (let i = 0; i < 4500; i++) {
+      const bumpC = document.createElement('canvas');
+      bumpC.width = 512; bumpC.height = 512;
+      const bCtx = bumpC.getContext('2d');
+
+      // Base slate concrete
+      tCtx.fillStyle = '#2b3344';
+      tCtx.fillRect(0, 0, 512, 512);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, 512, 512);
+
+      // Subtle concrete speckle noise
+      for (let i = 0; i < 6500; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
-        const r = Math.random() * 2.5 + 0.5;
-        sCtx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#cbe3f5';
-        sCtx.beginPath();
-        sCtx.arc(x, y, r, 0, Math.PI * 2);
-        sCtx.fill();
+        const shade = Math.floor(35 + Math.random() * 35);
+        tCtx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 20})`;
+        tCtx.fillRect(x, y, 2, 2);
+
+        const bVal = Math.floor(105 + Math.random() * 50);
+        bCtx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+        bCtx.fillRect(x, y, 2, 2);
       }
-      // Track grooves for the 3 sleigh lanes
-      sCtx.fillStyle = 'rgba(165, 205, 235, 0.35)';
-      [128, 256, 384].forEach(laneX => {
-        sCtx.fillRect(laneX - 28, 0, 12, 512);
-        sCtx.fillRect(laneX + 16, 0, 12, 512);
+
+      // Grid bevels & neon trim lines
+      tCtx.strokeStyle = '#181e29';
+      tCtx.lineWidth = 6;
+      tCtx.strokeRect(3, 3, 506, 506);
+      tCtx.strokeRect(256, 0, 2, 512);
+      tCtx.strokeRect(0, 256, 512, 2);
+
+      // Diagonal hazard corner accent
+      tCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      tCtx.fillRect(16, 16, 64, 8);
+      tCtx.fillRect(16, 16, 8, 64);
+
+      bCtx.strokeStyle = '#222222';
+      bCtx.lineWidth = 6;
+      bCtx.strokeRect(3, 3, 506, 506);
+      bCtx.strokeRect(256, 0, 2, 512);
+      bCtx.strokeRect(0, 256, 512, 2);
+
+      const floorMap = new THREE.CanvasTexture(tileC);
+      floorMap.wrapS = floorMap.wrapT = THREE.RepeatWrapping;
+      floorMap.repeat.set(14, 14);
+
+      const floorBump = new THREE.CanvasTexture(bumpC);
+      floorBump.wrapS = floorBump.wrapT = THREE.RepeatWrapping;
+      floorBump.repeat.set(14, 14);
+
+      // B. Reinforced Wooden Crate Texture (for Arena Cover)
+      const woodC = document.createElement('canvas');
+      woodC.width = 256; woodC.height = 256;
+      const wCtx = woodC.getContext('2d');
+      wCtx.fillStyle = '#8b5a2b';
+      wCtx.fillRect(0, 0, 256, 256);
+
+      // Horizontal wood planks & grain
+      for (let y = 0; y < 256; y += 32) {
+        wCtx.fillStyle = y % 64 === 0 ? '#7c4d23' : '#966332';
+        wCtx.fillRect(0, y, 256, 30);
+        wCtx.fillStyle = '#4a2c11';
+        wCtx.fillRect(0, y + 30, 256, 2);
+      }
+      for (let i = 0; i < 900; i++) {
+        wCtx.fillStyle = 'rgba(45, 25, 10, 0.18)';
+        wCtx.fillRect(Math.random() * 256, Math.random() * 256, 18, 1);
+      }
+      // Heavy outer frame & diagonal brace
+      wCtx.strokeStyle = '#5c3818';
+      wCtx.lineWidth = 18;
+      wCtx.strokeRect(9, 9, 238, 238);
+      wCtx.beginPath();
+      wCtx.moveTo(16, 16);
+      wCtx.lineTo(240, 240);
+      wCtx.stroke();
+
+      // Metal corner bolts
+      wCtx.fillStyle = '#94a3b8';
+      [[14,14],[234,14],[14,234],[234,234]].forEach(([bx, by]) => {
+        wCtx.fillRect(bx, by, 8, 8);
       });
+      const crateMap = new THREE.CanvasTexture(woodC);
 
-      const snowTex = new THREE.CanvasTexture(snowCanvas);
-      snowTex.wrapS = THREE.RepeatWrapping;
-      snowTex.wrapT = THREE.RepeatWrapping;
-      snowTex.repeat.set(1, 14);
-
-      // B. Gift Box Wrapping Texture (Festive Stripes & Ribbon)
-      function makeGiftTexture(baseColor, ribbonColor, patternType) {
-        const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 256;
-        const ctx = c.getContext('2d');
-
-        ctx.fillStyle = baseColor;
-        ctx.fillRect(0, 0, 256, 256);
-
-        // Decorative pattern (polka dots or candy stripes)
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        if (patternType === 'dots') {
-          for (let x = 24; x < 256; x += 48) {
-            for (let y = 24; y < 256; y += 48) {
-              ctx.beginPath();
-              ctx.arc(x, y, 8, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        } else {
-          for (let i = -256; i < 512; i += 32) {
-            ctx.fillRect(i, 0, 12, 256);
-          }
+      // C. Brick / Stone Bunker Wall Texture
+      const wallC = document.createElement('canvas');
+      wallC.width = 256; wallC.height = 256;
+      const wlCtx = wallC.getContext('2d');
+      wlCtx.fillStyle = '#334155';
+      wlCtx.fillRect(0, 0, 256, 256);
+      for (let row = 0; row < 8; row++) {
+        const y = row * 32;
+        const offset = (row % 2) * 32;
+        for (let col = -1; col < 5; col++) {
+          const x = col * 64 + offset;
+          const v = 58 + Math.floor(Math.random() * 22);
+          wlCtx.fillStyle = `rgb(${v}, ${v + 12}, ${v + 28})`;
+          wlCtx.fillRect(x + 2, y + 2, 60, 28);
         }
-
-        // Cross Ribbon
-        ctx.fillStyle = ribbonColor;
-        ctx.fillRect(108, 0, 40, 256);
-        ctx.fillRect(0, 108, 256, 40);
-
-        // Gold trim on ribbon
-        ctx.strokeStyle = '#fff5b8';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(108, -4, 40, 264);
-        ctx.strokeRect(-4, 108, 264, 40);
-
-        return new THREE.CanvasTexture(c);
       }
+      const wallMap = new THREE.CanvasTexture(wallC);
+      wallMap.wrapS = wallMap.wrapT = THREE.RepeatWrapping;
+      wallMap.repeat.set(3, 1);
 
-      // C. Frosted Pine Foliage Texture
-      const pineCanvas = document.createElement('canvas');
-      pineCanvas.width = 256;
-      pineCanvas.height = 256;
-      const pCtx = pineCanvas.getContext('2d');
-      pCtx.fillStyle = '#0f4d28';
-      pCtx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 1200; i++) {
-        pCtx.fillStyle = Math.random() > 0.75 ? '#e6f7ff' : (Math.random() > 0.5 ? '#186b38' : '#09361b');
-        pCtx.fillRect(Math.random() * 256, Math.random() * 256, 6, 14);
-      }
-      const pineTex = new THREE.CanvasTexture(pineCanvas);
+      // D. Roblox-Style Avatar Face Texture
+      const faceC = document.createElement('canvas');
+      faceC.width = 128; faceC.height = 128;
+      const fCtx = faceC.getContext('2d');
+      fCtx.fillStyle = '#facc15'; // Classic Roblox yellow head
+      fCtx.fillRect(0, 0, 128, 128);
+      // Determined eyes
+      fCtx.fillStyle = '#0f172a';
+      fCtx.beginPath();
+      fCtx.arc(44, 52, 7, 0, Math.PI * 2);
+      fCtx.arc(84, 52, 7, 0, Math.PI * 2);
+      fCtx.fill();
+      // Eyebrows
+      fCtx.lineWidth = 4;
+      fCtx.strokeStyle = '#0f172a';
+      fCtx.beginPath();
+      fCtx.moveTo(32, 38); fCtx.lineTo(54, 43);
+      fCtx.moveTo(96, 38); fCtx.lineTo(74, 43);
+      fCtx.stroke();
+      // Confident smirk
+      fCtx.beginPath();
+      fCtx.arc(64, 72, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+      fCtx.stroke();
+      const faceMap = new THREE.CanvasTexture(faceC);
 
-      // D. Cracked Glacier Ice / Boulder Texture
-      const iceCanvas = document.createElement('canvas');
-      iceCanvas.width = 256;
-      iceCanvas.height = 256;
-      const iCtx = iceCanvas.getContext('2d');
-      const grad = iCtx.createLinearGradient(0, 0, 256, 256);
-      grad.addColorStop(0, '#5ec8f8');
-      grad.addColorStop(0.5, '#2b8cbe');
-      grad.addColorStop(1, '#124e78');
-      iCtx.fillStyle = grad;
-      iCtx.fillRect(0, 0, 256, 256);
-
-      iCtx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-      iCtx.lineWidth = 2;
-      for (let i = 0; i < 35; i++) {
-        iCtx.beginPath();
-        let x = Math.random() * 256;
-        let y = Math.random() * 256;
-        iCtx.moveTo(x, y);
-        for (let j = 0; j < 4; j++) {
-          x += (Math.random() - 0.5) * 70;
-          y += (Math.random() - 0.5) * 70;
-          iCtx.lineTo(x, y);
-        }
-        iCtx.stroke();
-      }
-      const iceTex = new THREE.CanvasTexture(iceCanvas);
-
-      // E. Sleigh Wood & Red Lacquer Texture
-      const sleighCanvas = document.createElement('canvas');
-      sleighCanvas.width = 256;
-      sleighCanvas.height = 256;
-      const slCtx = sleighCanvas.getContext('2d');
-      slCtx.fillStyle = '#c81d25';
-      slCtx.fillRect(0, 0, 256, 256);
-      // Gold filigree stripe
-      slCtx.fillStyle = '#ffd700';
-      slCtx.fillRect(0, 24, 256, 14);
-      slCtx.fillRect(0, 218, 256, 14);
-      const sleighTex = new THREE.CanvasTexture(sleighCanvas);
-
-      return {
-        snowTex,
-        pineTex,
-        iceTex,
-        sleighTex,
-        giftRed: makeGiftTexture('#d62828', '#ffd700', 'dots'),
-        giftGreen: makeGiftTexture('#1b7a43', '#ff4d4d', 'stripes'),
-        giftBlue: makeGiftTexture('#1d63b8', '#ffffff', 'dots')
-      };
+      return { floorMap, floorBump, crateMap, wallMap, faceMap };
     }
 
-    // ==========================================
-    // 2. SOUND SYNTHESIZER (Web Audio API)
-    // ==========================================
-    const AudioEngine = {
+    // =========================================================
+    // 2. SOUND EFFECTS SYNTHESIZER (Web Audio)
+    // =========================================================
+    const SFX = {
       ctx: null,
       init() {
-        if (!this.ctx) {
-          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       },
-      playTone(freq, type, duration, vol = 0.12) {
+      tone(freq, type, dur, vol = 0.1, slideTo = null) {
         if (!this.ctx) return;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + dur);
         gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start();
-        osc.stop(this.ctx.currentTime + duration);
+        osc.stop(this.ctx.currentTime + dur);
       },
-      playGift(combo) {
-        const base = 523.25 + Math.min(combo, 10) * 40;
-        this.playTone(base, 'sine', 0.18, 0.15);
-        setTimeout(() => this.playTone(base * 1.25, 'triangle', 0.22, 0.12), 60);
-      },
-      playStar() {
-        [587.33, 783.99, 987.77, 1174.66].forEach((f, idx) => {
-          setTimeout(() => this.playTone(f, 'sine', 0.28, 0.14), idx * 55);
-        });
-      },
-      playHit() {
-        this.playTone(130, 'sawtooth', 0.35, 0.2);
-        this.playTone(95, 'square', 0.3, 0.18);
-      },
-      playJump() {
-        this.playTone(320, 'sine', 0.18, 0.1);
-      }
+      shootAR() { this.tone(420, 'sawtooth', 0.09, 0.09, 110); },
+      shootSniper() { this.tone(780, 'square', 0.25, 0.15, 90); },
+      swingBlade() { this.tone(300, 'sine', 0.14, 0.12, 650); },
+      hitMarker() { this.tone(1150, 'triangle', 0.07, 0.14); },
+      dash() { this.tone(220, 'sine', 0.18, 0.1, 480); }
     };
 
-    // ==========================================
-    // 3. MAIN 3D ENGINE & GAME LOGIC
-    // ==========================================
+    // =========================================================
+    // 3. WEAPON DEFINITIONS
+    // =========================================================
+    const WEAPONS = [
+      { name: 'Pulse AR', damage: 18, cooldown: 0.14, maxAmmo: 30, range: 65, color: 0x38bdf8, speedMult: 1.0 },
+      { name: 'Rail Scout', damage: 65, cooldown: 0.95, maxAmmo: 5, range: 95, color: 0xf43f5e, speedMult: 0.92 },
+      { name: 'Cyber Blade', damage: 45, cooldown: 0.35, maxAmmo: Infinity, range: 4.2, color: 0x10b981, speedMult: 1.22 }
+    ];
+
+    // =========================================================
+    // 4. SCENE, ARENA & BLOCKY CHARACTER BUILDERS
+    // =========================================================
     let scene, camera, renderer, textures;
-    let sleighGroup, shieldMesh, headLight;
-    let groundMesh, snowParticles;
-    let sceneryObjects = [];
-    let activeEntities = [];
-    let burstParticles = [];
+    let colliders = []; // AABB boxes for walls & crates
+    let tracers = [];
+    let botPlayer, viewModelGroup;
 
-    // Game State
-    const LANES = [-3.2, 0, 3.2];
-    let currentLane = 1; // 0: Left, 1: Center, 2: Right
-    let isPlaying = false;
-    let score = 0;
-    let combo = 1;
-    let lives = 3;
-    let gameSpeed = 24;
-    let baseSpeed = 24;
-    let distanceTraveled = 0;
-    let spawnTimer = 0;
-    let starPowerTimer = 0;
+    // Player Physics & Combat State
+    const player = {
+      pos: new THREE.Vector3(0, 0, 22),
+      vel: new THREE.Vector3(0, 0, 0),
+      yaw: 0,
+      pitch: 0,
+      hp: 100,
+      maxHp: 100,
+      grounded: true,
+      slideEnergy: 100,
+      isSliding: false,
+      slideTimer: 0,
+      weaponIdx: 0,
+      ammo: [30, 5, Infinity],
+      fireTimer: 0,
+      reloading: false,
+      wins: 0
+    };
 
-    // Sleigh Jump Physics
-    let sleighY = 0;
-    let velocityY = 0;
-    let isJumping = false;
-    const GRAVITY = -42;
-    const JUMP_FORCE = 16.5;
+    // Smart AI Opponent State
+    const BOT_NAMES = ['itz_KairoRBX', 'VexDuelist', 'BloxSnipz', 'NovaStrafe'];
+    const bot = {
+      name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)],
+      pos: new THREE.Vector3(0, 0, -22),
+      vel: new THREE.Vector3(0, 0, 0),
+      yaw: Math.PI,
+      hp: 100,
+      maxHp: 100,
+      grounded: true,
+      strafeDir: 1,
+      decisionTimer: 0,
+      fireTimer: 0,
+      jumpTimer: 1.5,
+      slideCooldown: 0,
+      state: 'ENGAGE', // ENGAGE, FLANK, RETREAT_COVER
+      weaponIdx: 0,
+      wins: 0
+    };
 
-    // Camera Drag Controls
-    let isDraggingCam = false;
-    let prevMouseX = 0;
-    let prevMouseY = 0;
-    let camYawOffset = 0;
-    let camPitchOffset = 0;
+    let isRunning = false;
+    let roundActive = false;
+    let isMobileMode = ('ontouchstart' in window) || window.innerWidth < 820;
 
-    // DOM References
-    const container = document.getElementById('game-container');
-    const scoreVal = document.getElementById('score-val');
-    const comboVal = document.getElementById('combo-val');
-    const livesDisplay = document.getElementById('lives-display');
-    const speedVal = document.getElementById('speed-val');
-    const overlay = document.getElementById('overlay');
-    const modalTitle = document.getElementById('modal-title');
-    const modalDesc = document.getElementById('modal-desc');
-    const startBtn = document.getElementById('start-btn');
-    const toastEl = document.getElementById('toast');
+    // Input States
+    const keys = {};
+    const joyVec = { x: 0, y: 0 };
+    let mobileFiring = false;
 
-    function showToast(text, color = '#ffd700') {
-      toastEl.textContent = text;
-      toastEl.style.color = color;
-      toastEl.classList.add('show');
-      clearTimeout(toastEl._timer);
-      toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 700);
+    function addChatMessage(sender, text, isBot = false) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.style.borderLeftColor = isBot ? '#f43f5e' : '#38bdf8';
+      div.innerHTML = `<strong style="color:${isBot ? '#fda4af' : '#7dd3fc'}">${sender}:</strong> ${text}`;
+      box.appendChild(div);
+      if (box.children.length > 4) box.removeChild(box.firstChild);
     }
 
-    function init3D() {
-      textures = createProceduralTextures();
+    function initScene() {
+      textures = buildRichTextures();
 
-      // Scene & Starry Winter Fog
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x07132b);
-      scene.fog = new THREE.FogExp2(0x07132b, 0.014);
+      scene.background = new THREE.Color(0x0d1526);
+      scene.fog = new THREE.FogExp2(0x0d1526, 0.011);
 
-      // Perspective Camera
-      camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 180);
-      camera.position.set(0, 5.2, 10.5);
-      camera.lookAt(0, 1.5, -10);
+      camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 160);
+      camera.rotation.order = 'YXZ';
 
-      // WebGL Renderer with Shadows
       renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      container.appendChild(renderer.domElement);
+      document.getElementById('game-wrap').prepend(renderer.domElement);
 
-      // Lighting Setup
-      const ambientLight = new THREE.AmbientLight(0x8ab4f8, 0.65);
-      scene.add(ambientLight);
+      // Three-Point Arena Lighting
+      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.75);
+      scene.add(hemi);
 
-      const moonLight = new THREE.DirectionalLight(0xdbeafe, 1.1);
-      moonLight.position.set(18, 35, 15);
-      moonLight.castShadow = true;
-      moonLight.shadow.mapSize.width = 1024;
-      moonLight.shadow.mapSize.height = 1024;
-      moonLight.shadow.camera.near = 5;
-      moonLight.shadow.camera.far = 110;
-      const d = 28;
-      moonLight.shadow.camera.left = -d;
-      moonLight.shadow.camera.right = d;
-      moonLight.shadow.camera.top = d;
-      moonLight.shadow.camera.bottom = -d;
-      scene.add(moonLight);
+      const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+      sun.position.set(25, 45, 20);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.left = -38;
+      sun.shadow.camera.right = 38;
+      sun.shadow.camera.top = 38;
+      sun.shadow.camera.bottom = -38;
+      scene.add(sun);
 
-      // Moon & Aurora Backdrop Sphere
-      const moonGeo = new THREE.SphereGeometry(5, 24, 24);
-      const moonMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
-      const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-      moonMesh.position.set(-22, 34, -110);
-      scene.add(moonMesh);
-
-      // Snowy Track Ground
-      const groundGeo = new THREE.PlaneGeometry(16, 220);
-      const groundMat = new THREE.MeshStandardMaterial({
-        map: textures.snowTex,
-        roughness: 0.75,
-        metalness: 0.05
-      });
-      groundMesh = new THREE.Mesh(groundGeo, groundMat);
-      groundMesh.rotation.x = -Math.PI / 2;
-      groundMesh.position.z = -80;
-      groundMesh.receiveShadow = true;
-      scene.add(groundMesh);
-
-      // Outer Snowbanks
-      const bankGeo = new THREE.BoxGeometry(40, 2, 220);
-      const bankMat = new THREE.MeshStandardMaterial({ color: 0xd9eefc, roughness: 0.9 });
-      const leftBank = new THREE.Mesh(bankGeo, bankMat);
-      leftBank.position.set(-27.5, 0.5, -80);
-      leftBank.receiveShadow = true;
-      scene.add(leftBank);
-
-      const rightBank = new THREE.Mesh(bankGeo, bankMat);
-      rightBank.position.set(27.5, 0.5, -80);
-      rightBank.receiveShadow = true;
-      scene.add(rightBank);
-
-      // Build Detailed 3D Santa Sleigh
-      buildSleigh();
-
-      // Build Side Scenery (Festive Pine Trees & Candy Cane Lamp Posts)
-      buildSideScenery();
-
-      // Falling 3D Snowflakes
-      buildSnowfall();
-
-      // Event Listeners
-      setupControls();
-      window.addEventListener('resize', onWindowResize);
-    }
-
-    function buildSleigh() {
-      sleighGroup = new THREE.Group();
-
-      // Main Sleigh Chassis
-      const bodyGeo = new THREE.BoxGeometry(1.7, 0.85, 2.6);
-      const bodyMat = new THREE.MeshStandardMaterial({
-        map: textures.sleighTex,
-        roughness: 0.35,
-        metalness: 0.2
-      });
-      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-      bodyMesh.position.y = 0.75;
-      bodyMesh.castShadow = true;
-      sleighGroup.add(bodyMesh);
-
-      // Curved Backrest
-      const backGeo = new THREE.BoxGeometry(1.75, 0.85, 0.4);
-      const backMesh = new THREE.Mesh(backGeo, bodyMat);
-      backMesh.position.set(0, 1.35, 1.1);
-      backMesh.rotation.x = -0.2;
-      backMesh.castShadow = true;
-      sleighGroup.add(backMesh);
-
-      // Golden Runners
-      const runnerGeo = new THREE.BoxGeometry(0.14, 0.16, 3.2);
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xffd700,
-        roughness: 0.25,
-        metalness: 0.85
-      });
-      [-0.75, 0.75].forEach(xPos => {
-        const runner = new THREE.Mesh(runnerGeo, goldMat);
-        runner.position.set(xPos, 0.12, -0.1);
-        runner.castShadow = true;
-        sleighGroup.add(runner);
-
-        // Runner struts
-        [-0.7, 0.7].forEach(zPos => {
-          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.12), goldMat);
-          strut.position.set(xPos, 0.32, zPos);
-          sleighGroup.add(strut);
-        });
-      });
-
-      // Santa Character inside Sleigh
-      const coatMat = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.6 });
-      const santaTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.8, 12), coatMat);
-      santaTorso.position.set(0, 1.45, 0.2);
-      santaTorso.castShadow = true;
-      sleighGroup.add(santaTorso);
-
-      // Santa Head & Beard
-      const headMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.32, 16, 16),
-        new THREE.MeshStandardMaterial({ color: 0xffcba4 })
-      );
-      headMesh.position.set(0, 2.02, 0.2);
-      sleighGroup.add(headMesh);
-
-      const beardMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.3, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
-      );
-      beardMesh.position.set(0, 1.88, 0.02);
-      sleighGroup.add(beardMesh);
-
-      // Santa Hat
-      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.65, 12), coatMat);
-      hatCone.position.set(0, 2.42, 0.28);
-      hatCone.rotation.x = -0.35;
-      sleighGroup.add(hatCone);
-
-      const pomPom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xffffff })
-      );
-      pomPom.position.set(0, 2.68, 0.48);
-      sleighGroup.add(pomPom);
-
-      // Glowing Sleigh Lantern on Nose
-      const lanternMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.18, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xfff099 })
-      );
-      lanternMesh.position.set(0, 1.15, -1.35);
-      sleighGroup.add(lanternMesh);
-
-      headLight = new THREE.PointLight(0xffdf73, 1.6, 22);
-      headLight.position.set(0, 1.5, -1.8);
-      sleighGroup.add(headLight);
-
-      // Golden Star Power-Up Shield Aura
-      const shieldGeo = new THREE.SphereGeometry(1.9, 20, 20);
-      const shieldMat = new THREE.MeshBasicMaterial({
-        color: 0xffd700,
-        transparent: true,
-        opacity: 0.28,
-        wireframe: true
-      });
-      shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
-      shieldMesh.position.y = 1.2;
-      shieldMesh.visible = false;
-      sleighGroup.add(shieldMesh);
-
-      sleighGroup.position.set(0, 0, 0);
-      scene.add(sleighGroup);
-    }
-
-    function createPineTree() {
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.35, 1.4, 8),
-        new THREE.MeshStandardMaterial({ color: 0x4a2e1b })
-      );
-      trunk.position.y = 0.7;
-      trunk.castShadow = true;
-      tree.add(trunk);
-
-      const foliageMat = new THREE.MeshStandardMaterial({
-        map: textures.pineTex,
-        roughness: 0.8
-      });
-
-      const tiers = [
-        { r: 1.6, h: 2.2, y: 2.1 },
-        { r: 1.25, h: 1.9, y: 3.3 },
-        { r: 0.85, h: 1.5, y: 4.3 }
-      ];
-      tiers.forEach(t => {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 10), foliageMat);
-        cone.position.y = t.y;
-        cone.castShadow = true;
-        tree.add(cone);
-      });
-
-      return tree;
-    }
-
-    function buildSideScenery() {
-      for (let i = 0; i < 36; i++) {
-        const zPos = -i * 6 + 10;
-        [-1, 1].forEach(side => {
-          const tree = createPineTree();
-          const xOffset = side * (9.8 + Math.random() * 6);
-          const scale = 0.85 + Math.random() * 0.65;
-          tree.scale.set(scale, scale, scale);
-          tree.position.set(xOffset, 0.8, zPos);
-          scene.add(tree);
-          sceneryObjects.push(tree);
-        });
-      }
-    }
-
-    function buildSnowfall() {
-      const count = 900;
-      const geo = new THREE.BufferGeometry();
-      const positions = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        positions[i * 3] = (Math.random() - 0.5) * 45;
-        positions[i * 3 + 1] = Math.random() * 24;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 140 - 40;
-      }
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const mat = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.24,
-        transparent: true,
-        opacity: 0.85
-      });
-      snowParticles = new THREE.Points(geo, mat);
-      scene.add(snowParticles);
-    }
-
-    // ==========================================
-    // 4. SMART WAVE GENERATOR (ALWAYS SOLVABLE)
-    // ==========================================
-    function spawnSmartRow(zPos) {
-      // Decide lane roles so there is ALWAYS at least 1 safe path
-      const lanes = [0, 1, 2];
-      // Shuffle lanes
-      for (let i = lanes.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
-      }
-
-      const safeLane = lanes[0];
-      const secondLane = lanes[1];
-      const thirdLane = lanes[2];
-
-      // 1. Place a reward (Gift or rare Golden Star) in the guaranteed safe lane
-      if (Math.random() < 0.14) {
-        spawnEntity('star', safeLane, zPos);
-      } else {
-        spawnEntity('gift', safeLane, zPos);
-      }
-
-      // 2. Place an obstacle in secondLane
-      const obsType = Math.random() < 0.55 ? 'ice' : 'tree';
-      spawnEntity(obsType, secondLane, zPos);
-
-      // 3. In thirdLane, either spawn a second obstacle (leaving 1 lane open) or another gift
-      if (Math.random() < 0.55) {
-        const obsType2 = Math.random() < 0.5 ? 'ice' : 'tree';
-        spawnEntity(obsType2, thirdLane, zPos);
-      } else if (Math.random() < 0.45) {
-        spawnEntity('gift', thirdLane, zPos);
-      }
-    }
-
-    function spawnEntity(type, laneIndex, zPos) {
-      let mesh;
-      if (type === 'gift') {
-        const giftTextures = [textures.giftRed, textures.giftGreen, textures.giftBlue];
-        const tex = giftTextures[Math.floor(Math.random() * giftTextures.length)];
-        const geo = new THREE.BoxGeometry(1.15, 1.15, 1.15);
-        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
-        mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(LANES[laneIndex], 0.85, zPos);
-        mesh.castShadow = true;
-      } else if (type === 'star') {
-        const geo = new THREE.OctahedronGeometry(0.85, 0);
-        const mat = new THREE.MeshStandardMaterial({
-          color: 0xffd700,
-          emissive: 0xff9900,
-          emissiveIntensity: 0.6,
-          metalness: 0.8,
-          roughness: 0.2
-        });
-        mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(LANES[laneIndex], 1.1, zPos);
-      } else if (type === 'ice') {
-        // Jumpable low glacier boulder
-        const geo = new THREE.DodecahedronGeometry(0.95, 1);
-        const mat = new THREE.MeshStandardMaterial({
-          map: textures.iceTex,
-          roughness: 0.2,
+      // Textured Arena Floor
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(64, 1, 64),
+        new THREE.MeshStandardMaterial({
+          map: textures.floorMap,
+          bumpMap: textures.floorBump,
+          bumpScale: 0.08,
+          roughness: 0.65,
           metalness: 0.15
-        });
-        mesh = new THREE.Mesh(geo, mat);
-        mesh.scale.set(1.25, 0.85, 1.0);
-        mesh.position.set(LANES[laneIndex], 0.75, zPos);
-        mesh.castShadow = true;
-      } else if (type === 'tree') {
-        // Tall pine tree obstacle (must switch lanes)
-        mesh = createPineTree();
-        mesh.scale.set(0.85, 0.9, 0.85);
-        mesh.position.set(LANES[laneIndex], 0, zPos);
-      }
+        })
+      );
+      floor.position.y = -0.5;
+      floor.receiveShadow = true;
+      scene.add(floor);
 
+      buildArenaGeometry();
+      buildBotAvatar();
+      buildViewModel();
+
+      document.getElementById('bot-name-badge').textContent = bot.name;
+      applyDeviceUI(isMobileMode);
+      bindInputs();
+      window.addEventListener('resize', onResize);
+    }
+
+    function addSolidBlock(x, y, z, w, h, d, material) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       scene.add(mesh);
-      activeEntities.push({
-        type,
-        lane: laneIndex,
-        mesh,
-        collected: false
+
+      colliders.push({
+        minX: x - w / 2, maxX: x + w / 2,
+        minY: y - h / 2, maxY: y + h / 2,
+        minZ: z - d / 2, maxZ: z + d / 2,
+        center: new THREE.Vector3(x, y, z)
       });
+      return mesh;
     }
 
-    function createBurst(x, y, z, colorHex) {
-      const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
-      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-      for (let i = 0; i < 14; i++) {
-        const p = new THREE.Mesh(geo, mat);
-        p.position.set(x, y, z);
-        scene.add(p);
-        burstParticles.push({
-          mesh: p,
-          vx: (Math.random() - 0.5) * 9,
-          vy: Math.random() * 8 + 2,
-          vz: (Math.random() - 0.5) * 9,
-          life: 0.6
-        });
-      }
-    }
-
-    // ==========================================
-    // 5. INPUTS & RESPONSIVE CONTROLS
-    // ==========================================
-    function moveLeft() {
-      if (!isPlaying) return;
-      if (currentLane > 0) currentLane--;
-    }
-
-    function moveRight() {
-      if (!isPlaying) return;
-      if (currentLane < 2) currentLane++;
-    }
-
-    function jumpSleigh() {
-      if (!isPlaying) return;
-      if (!isJumping) {
-        isJumping = true;
-        velocityY = JUMP_FORCE;
-        AudioEngine.playJump();
-      }
-    }
-
-    function setupControls() {
-      // Keyboard
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
-        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
-          e.preventDefault();
-          jumpSleigh();
-        }
+    function buildArenaGeometry() {
+      const wallMat = new THREE.MeshStandardMaterial({ map: textures.wallMap, roughness: 0.7 });
+      const crateMat = new THREE.MeshStandardMaterial({ map: textures.crateMap, roughness: 0.6 });
+      const neonMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.6
       });
 
-      // On-screen touch buttons
-      document.getElementById('btn-left').addEventListener('click', moveLeft);
-      document.getElementById('btn-right').addEventListener('click', moveRight);
-      document.getElementById('btn-jump').addEventListener('click', jumpSleigh);
+      // Outer Perimeter Walls
+      addSolidBlock(0, 3, -32, 64, 6, 2, wallMat);
+      addSolidBlock(0, 3, 32, 64, 6, 2, wallMat);
+      addSolidBlock(-32, 3, 0, 2, 6, 64, wallMat);
+      addSolidBlock(32, 3, 0, 2, 6, 64, wallMat);
 
-      // Swipe Gestures on Touchscreens
-      let touchStartX = 0;
-      let touchStartY = 0;
-      container.addEventListener('touchstart', (e) => {
-        if (e.target.closest('button')) return;
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }, { passive: true });
+      // Symmetrical Tactical Cover Layout (Classic Rivals Arena Style)
+      // Center Bridge / Pillar
+      addSolidBlock(0, 1.5, 0, 4.5, 3.0, 4.5, wallMat);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.25, 4.7), neonMat);
+      trim.position.set(0, 3.05, 0);
+      scene.add(trim);
 
-      container.addEventListener('touchend', (e) => {
-        if (e.target.closest('button')) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
-          if (dx < 0) moveLeft();
-          else moveRight();
-        } else if (dy < -28) {
-          jumpSleigh();
-        }
-      }, { passive: true });
+      // Mid-lane Wooden Crate Stacks
+      addSolidBlock(-9, 1.1, 0, 2.4, 2.2, 2.4, crateMat);
+      addSolidBlock(9, 1.1, 0, 2.4, 2.2, 2.4, crateMat);
 
-      // Mouse Camera Tilt Inspection
-      container.addEventListener('mousedown', (e) => {
-        isDraggingCam = true;
-        prevMouseX = e.clientX;
-        prevMouseY = e.clientY;
-      });
-      window.addEventListener('mouseup', () => {
-        isDraggingCam = false;
-      });
-      window.addEventListener('mousemove', (e) => {
-        if (!isDraggingCam) return;
-        const dx = e.clientX - prevMouseX;
-        const dy = e.clientY - prevMouseY;
-        prevMouseX = e.clientX;
-        prevMouseY = e.clientY;
-        camYawOffset = Math.max(-3.5, Math.min(3.5, camYawOffset + dx * 0.015));
-        camPitchOffset = Math.max(-1.5, Math.min(2.5, camPitchOffset + dy * 0.015));
-      });
+      // Spawn Side Cover Bunkers
+      addSolidBlock(-6.5, 1.2, 13, 4.2, 2.4, 1.6, wallMat);
+      addSolidBlock(6.5, 1.2, 13, 4.2, 2.4, 1.6, wallMat);
+      addSolidBlock(0, 0.9, 15, 2.2, 1.8, 2.2, crateMat);
 
-      startBtn.addEventListener('click', startGame);
+      addSolidBlock(-6.5, 1.2, -13, 4.2, 2.4, 1.6, wallMat);
+      addSolidBlock(6.5, 1.2, -13, 4.2, 2.4, 1.6, wallMat);
+      addSolidBlock(0, 0.9, -15, 2.2, 1.8, 2.2, crateMat);
+
+      // Flank Pillars
+      addSolidBlock(-18, 2.0, -10, 3, 4, 3, wallMat);
+      addSolidBlock(18, 2.0, -10, 3, 4, 3, wallMat);
+      addSolidBlock(-18, 2.0, 10, 3, 4, 3, wallMat);
+      addSolidBlock(18, 2.0, 10, 3, 4, 3, wallMat);
     }
 
-    function startGame() {
-      AudioEngine.init();
-      // Reset State
-      activeEntities.forEach(ent => scene.remove(ent.mesh));
-      activeEntities = [];
-      burstParticles.forEach(p => scene.remove(p.mesh));
-      burstParticles = [];
+    function buildBotAvatar() {
+      // Blocky Roblox-style R15/R6 Character Rig
+      botPlayer = new THREE.Group();
 
-      currentLane = 1;
-      sleighGroup.position.set(0, 0, 0);
-      sleighY = 0;
-      velocityY = 0;
-      isJumping = false;
+      const torsoMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
+      const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      const headMaterials = [
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 }),
+        new THREE.MeshStandardMaterial({ map: textures.faceMap }), // Front face
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+      ];
 
-      score = 0;
-      combo = 1;
-      lives = 3;
-      gameSpeed = baseSpeed;
-      distanceTraveled = 0;
-      spawnTimer = 0;
-      starPowerTimer = 0;
-      shieldMesh.visible = false;
+      // Legs
+      botPlayer.leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), limbMat);
+      botPlayer.leftLeg.position.set(-0.24, 0.475, 0);
+      botPlayer.leftLeg.castShadow = true;
+      botPlayer.add(botPlayer.leftLeg);
 
+      botPlayer.rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), limbMat);
+      botPlayer.rightLeg.position.set(0.24, 0.475, 0);
+      botPlayer.rightLeg.castShadow = true;
+      botPlayer.add(botPlayer.rightLeg);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.5), torsoMat);
+      torso.position.y = 1.48;
+      torso.castShadow = true;
+      botPlayer.add(torso);
+
+      // Head + Cap
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), headMaterials);
+      head.position.y = 2.34;
+      head.castShadow = true;
+      botPlayer.add(head);
+
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(0.66, 0.18, 0.76),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+      );
+      cap.position.set(0, 2.68, 0.06);
+      botPlayer.add(cap);
+
+      // Arms + Blaster
+      botPlayer.leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), limbMat);
+      botPlayer.leftArm.position.set(-0.68, 1.48, 0.15);
+      botPlayer.leftArm.rotation.x = -0.5;
+      botPlayer.add(botPlayer.leftArm);
+
+      botPlayer.rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.95, 0.36), limbMat);
+      botPlayer.rightArm.position.set(0.68, 1.48, 0.35);
+      botPlayer.rightArm.rotation.x = -Math.PI / 2.2;
+      botPlayer.add(botPlayer.rightArm);
+
+      const botGun = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.22, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x881337 })
+      );
+      botGun.position.set(0.68, 1.45, 0.85);
+      botPlayer.add(botGun);
+
+      // Floating 3D Health Bar above Bot's Head
+      const hpBg = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.3, 0.16),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
+      );
+      hpBg.position.y = 3.05;
+      botPlayer.add(hpBg);
+
+      botPlayer.hpBar = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.24, 0.11),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide })
+      );
+      botPlayer.hpBar.position.set(0, 3.05, 0.01);
+      botPlayer.add(botPlayer.hpBar);
+      botPlayer.hpContainer = hpBg;
+
+      scene.add(botPlayer);
+    }
+
+    function buildViewModel() {
+      // First-Person Weapon Viewmodel attached to Camera
+      viewModelGroup = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.18, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
+      );
+      const barrelGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.06, 0.68),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      barrelGlow.position.y = 0.06;
+      viewModelGroup.add(body);
+      viewModelGroup.add(barrelGlow);
+      viewModelGroup.barrelGlow = barrelGlow;
+
+      viewModelGroup.position.set(0.32, -0.26, -0.52);
+      camera.add(viewModelGroup);
+      scene.add(camera);
+    }
+
+    // =========================================================
+    // 5. ADAPTIVE LAPTOP & MOBILE CONTROLS
+    // =========================================================
+    function applyDeviceUI(mobile) {
+      isMobileMode = mobile;
+      document.body.classList.toggle('is-mobile', mobile);
+      document.getElementById('mode-switch').textContent = mobile ? 'UI: MOBILE 📱' : 'UI: LAPTOP 💻';
+      document.getElementById('pick-mobile').classList.toggle('selected', mobile);
+      document.getElementById('pick-laptop').classList.toggle('selected', !mobile);
+    }
+
+    function selectWeapon(idx) {
+      player.weaponIdx = idx;
+      player.reloading = false;
+      document.querySelectorAll('.wep-slot').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+      });
+      viewModelGroup.barrelGlow.material.color.setHex(WEAPONS[idx].color);
       updateHUD();
-      overlay.classList.add('hidden');
-      isPlaying = true;
+    }
 
-      // Pre-populate upcoming waves
-      for (let z = -35; z >= -115; z -= 20) {
-        spawnSmartRow(z);
+    function triggerSlideDash() {
+      if (player.slideEnergy >= 35 && !player.isSliding) {
+        player.isSliding = true;
+        player.slideTimer = 0.32;
+        player.slideEnergy -= 35;
+        SFX.dash();
       }
     }
 
-    function endGame() {
-      isPlaying = false;
-      modalTitle.textContent = '🎅 Sleigh Grounded!';
-      modalDesc.innerHTML = `Final Score: <strong style="color:#ffd700; font-size:1.3rem;">${score}</strong><br>Ready for another midnight run across the snowy valley?`;
-      startBtn.textContent = 'PLAY AGAIN 🎄';
-      overlay.classList.remove('hidden');
+    function triggerJump() {
+      if (player.grounded) {
+        player.vel.y = 10.5;
+        player.grounded = false;
+      }
+    }
+
+    function triggerReload() {
+      const wep = WEAPONS[player.weaponIdx];
+      if (wep.maxAmmo === Infinity || player.ammo[player.weaponIdx] === wep.maxAmmo || player.reloading) return;
+      player.reloading = true;
+      document.getElementById('ammo-text').textContent = 'RELOADING...';
+      setTimeout(() => {
+        player.ammo[player.weaponIdx] = wep.maxAmmo;
+        player.reloading = false;
+        updateHUD();
+      }, 950);
+    }
+
+    function bindInputs() {
+      // Menu & Mode Toggle Buttons
+      document.getElementById('pick-laptop').addEventListener('click', () => applyDeviceUI(false));
+      document.getElementById('pick-mobile').addEventListener('click', () => applyDeviceUI(true));
+      document.getElementById('mode-switch').addEventListener('click', () => applyDeviceUI(!isMobileMode));
+
+      document.getElementById('start-btn').addEventListener('click', () => {
+        SFX.init();
+        document.getElementById('overlay').classList.add('hidden');
+        if (!isMobileMode && renderer.domElement.requestPointerLock) {
+          renderer.domElement.requestPointerLock();
+        }
+        if (!isRunning) {
+          isRunning = true;
+          startRound();
+        }
+      });
+
+      // Weapon Slot Clicks / Taps
+      document.querySelectorAll('.wep-slot').forEach(slot => {
+        slot.addEventListener('click', () => selectWeapon(Number(slot.dataset.wep)));
+      });
+
+      // Laptop Keyboard Listeners
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'Space') triggerJump();
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') triggerSlideDash();
+        if (e.code === 'Digit1') selectWeapon(0);
+        if (e.code === 'Digit2') selectWeapon(1);
+        if (e.code === 'Digit3') selectWeapon(2);
+        if (e.code === 'KeyR') triggerReload();
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // Laptop Mouse Aim (Supports both PointerLock and Drag-to-Look for iFrame compatibility)
+      let isMouseDown = false;
+      let lastX = 0, lastY = 0;
+
+      renderer.domElement.addEventListener('mousedown', (e) => {
+        if (isMobileMode) return;
+        isMouseDown = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (document.pointerLockElement !== renderer.domElement && renderer.domElement.requestPointerLock) {
+          renderer.domElement.requestPointerLock();
+        }
+        attemptPlayerFire();
+      });
+      window.addEventListener('mouseup', () => { isMouseDown = false; });
+
+      window.addEventListener('mousemove', (e) => {
+        if (isMobileMode || !roundActive) return;
+        if (document.pointerLockElement === renderer.domElement) {
+          player.yaw -= e.movementX * 0.0024;
+          player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * 0.0024));
+        } else if (isMouseDown) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          player.yaw -= dx * 0.004;
+          player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.004));
+        }
+      });
+
+      // Mobile Virtual Joystick
+      const joyZone = document.getElementById('joy-zone');
+      const joyKnob = document.getElementById('joy-knob');
+      let joyTouchId = null;
+
+      joyZone.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t);
+      });
+      joyZone.addEventListener('touchmove', (e) => {
+        for (let t of e.changedTouches) {
+          if (t.identifier === joyTouchId) updateJoystick(t);
+        }
+      });
+      const resetJoy = (e) => {
+        for (let t of e.changedTouches) {
+          if (t.identifier === joyTouchId) {
+            joyTouchId = null;
+            joyVec.x = 0; joyVec.y = 0;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      };
+      joyZone.addEventListener('touchend', resetJoy);
+      joyZone.addEventListener('touchcancel', resetJoy);
+
+      function updateJoystick(touch) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = 40;
+        let dx = touch.clientX - cx;
+        let dy = touch.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec.x = dx / maxR;
+        joyVec.y = dy / maxR;
+      }
+
+      // Mobile Look Zone (Right half swipe)
+      const lookZone = document.getElementById('look-zone');
+      let lookTouchId = null, lookLastX = 0, lookLastY = 0;
+      lookZone.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        lookTouchId = t.identifier;
+        lookLastX = t.clientX;
+        lookLastY = t.clientY;
+      });
+      lookZone.addEventListener('touchmove', (e) => {
+        for (let t of e.changedTouches) {
+          if (t.identifier === lookTouchId) {
+            const dx = t.clientX - lookLastX;
+            const dy = t.clientY - lookLastY;
+            lookLastX = t.clientX;
+            lookLastY = t.clientY;
+            player.yaw -= dx * 0.0055;
+            player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - dy * 0.0055));
+          }
+        }
+      });
+
+      // Mobile Action Buttons
+      const fireBtn = document.getElementById('mob-fire');
+      fireBtn.addEventListener('touchstart', () => { mobileFiring = true; attemptPlayerFire(); });
+      fireBtn.addEventListener('touchend', () => { mobileFiring = false; });
+      document.getElementById('mob-jump').addEventListener('touchstart', triggerJump);
+      document.getElementById('mob-slide').addEventListener('touchstart', triggerSlideDash);
+      document.getElementById('mob-reload').addEventListener('touchstart', triggerReload);
+    }
+
+    // =========================================================
+    // 6. COLLISION & RAYCAST COMBAT
+    // =========================================================
+    function resolveCollisions(pos, radius = 0.65, height = 2.0) {
+      for (const box of colliders) {
+        if (pos.y + height <= box.minY || pos.y >= box.maxY) continue;
+        const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+        const dx = pos.x - closestX;
+        const dz = pos.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const overlap = radius - dist;
+          pos.x += (dx / dist) * overlap;
+          pos.z += (dz / dist) * overlap;
+        }
+      }
+    }
+
+    function hasLineOfSight(fromPos, toPos) {
+      const dir = new THREE.Vector3().subVectors(toPos, fromPos);
+      const maxDist = dir.length();
+      dir.normalize();
+      const ray = new THREE.Ray(fromPos, dir);
+      const targetPt = new THREE.Vector3();
+
+      for (const box of colliders) {
+        const b3 = new THREE.Box3(
+          new THREE.Vector3(box.minX, box.minY, box.minZ),
+          new THREE.Vector3(box.maxX, box.maxY, box.maxZ)
+        );
+        const hit = ray.intersectBox(b3, targetPt);
+        if (hit && fromPos.distanceTo(hit) < maxDist) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function spawnLaserTracer(start, end, colorHex) {
+      const points = [start.clone(), end.clone()];
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+      tracers.push({ line, life: 0.12 });
+    }
+
+    function attemptPlayerFire() {
+      if (!roundActive || player.reloading || player.fireTimer > 0) return;
+      const wep = WEAPONS[player.weaponIdx];
+
+      if (wep.maxAmmo !== Infinity && player.ammo[player.weaponIdx] <= 0) {
+        triggerReload();
+        return;
+      }
+
+      if (wep.maxAmmo !== Infinity) {
+        player.ammo[player.weaponIdx]--;
+        updateHUD();
+      }
+      player.fireTimer = wep.cooldown;
+
+      // Recoil animation on viewmodel
+      viewModelGroup.position.z = -0.38;
+
+      if (player.weaponIdx === 0) SFX.shootAR();
+      else if (player.weaponIdx === 1) SFX.shootSniper();
+      else SFX.swingBlade();
+
+      // Raycast from camera center
+      const origin = camera.position.clone();
+      const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation).normalize();
+      const endPoint = origin.clone().addScaledVector(dir, wep.range);
+
+      // Check Wall Obstruction Distance
+      let wallDist = wep.range;
+      const ray = new THREE.Ray(origin, dir);
+      const hitPt = new THREE.Vector3();
+      for (const box of colliders) {
+        const b3 = new THREE.Box3(
+          new THREE.Vector3(box.minX, box.minY, box.minZ),
+          new THREE.Vector3(box.maxX, box.maxY, box.maxZ)
+        );
+        const res = ray.intersectBox(b3, hitPt);
+        if (res) {
+          const d = origin.distanceTo(res);
+          if (d < wallDist) {
+            wallDist = d;
+            endPoint.copy(res);
+          }
+        }
+      }
+
+      // Check Hit on Bot Hitbox
+      const botCenter = bot.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
+      const toBot = botCenter.clone().sub(origin);
+      const proj = toBot.dot(dir);
+      if (proj > 0 && proj < wallDist) {
+        const closestPoint = origin.clone().addScaledVector(dir, proj);
+        const perpDist = closestPoint.distanceTo(botCenter);
+        if (perpDist < 1.15) {
+          endPoint.copy(closestPoint);
+          damageBot(wep.damage);
+        }
+      }
+
+      if (player.weaponIdx !== 2) {
+        const muzzle = viewModelGroup.getWorldPosition(new THREE.Vector3());
+        spawnLaserTracer(muzzle, endPoint, wep.color);
+      }
+    }
+
+    function damageBot(amount) {
+      bot.hp = Math.max(0, bot.hp - amount);
+      botPlayer.hpBar.scale.x = Math.max(0.001, bot.hp / bot.maxHp);
+      SFX.hitMarker();
+
+      // Crosshair hitmarker flash
+      const ch = document.getElementById('crosshair');
+      ch.classList.add('hit');
+      setTimeout(() => ch.classList.remove('hit'), 110);
+
+      // Bot smartly reacts when taking heavy damage by dodging/sliding!
+      if (bot.hp < 45 && bot.state !== 'RETREAT_COVER') {
+        bot.state = 'RETREAT_COVER';
+        bot.strafeDir *= -1;
+        if (Math.random() < 0.35) {
+          addChatMessage(bot.name, 'bro chill!! 😅', true);
+        }
+      }
+
+      if (bot.hp <= 0) {
+        player.wins++;
+        updateScoreboard();
+        const ggLines = ['gg wp!', 'clean shot ngl', 'rematch next round 🔥', 'okay you cracked'];
+        addChatMessage(bot.name, ggLines[Math.floor(Math.random() * ggLines.length)], true);
+        endRound('YOU WON THE ROUND! 🏆');
+      }
+    }
+
+    function damagePlayer(amount) {
+      if (!roundActive) return;
+      player.hp = Math.max(0, player.hp - amount);
+      updateHUD();
+
+      const vig = document.getElementById('damage-vignette');
+      vig.style.boxShadow = 'inset 0 0 85px rgba(225, 29, 72, 0.75)';
+      setTimeout(() => { vig.style.boxShadow = 'inset 0 0 70px rgba(225, 29, 72, 0)'; }, 180);
+
+      if (player.hp <= 0) {
+        bot.wins++;
+        updateScoreboard();
+        const flexLines = ['GG! 😎', 'too fast with the strafe', 'close duel!', '1v1 me again'];
+        addChatMessage(bot.name, flexLines[Math.floor(Math.random() * flexLines.length)], true);
+        endRound(`${bot.name} TOOK THE ROUND!`);
+      }
+    }
+
+    // =========================================================
+    // 7. SMART HUMAN-LIKE AI BOT CONTROLLER
+    // =========================================================
+    function updateSmartBot(dt) {
+      const playerEye = player.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+      const botEye = bot.pos.clone().add(new THREE.Vector3(0, 1.6, 0));
+      const distToPlayer = bot.pos.distanceTo(player.pos);
+      const canSee = hasLineOfSight(botEye, playerEye);
+
+      // Face the player smoothly
+      const dx = player.pos.x - bot.pos.x;
+      const dz = player.pos.z - bot.pos.z;
+      const targetYaw = Math.atan2(dx, dz);
+      botPlayer.rotation.y = targetYaw;
+      botPlayer.hpContainer.lookAt(camera.position);
+      botPlayer.hpBar.lookAt(camera.position);
+
+      // Tactical Decision Making every ~0.8s
+      bot.decisionTimer -= dt;
+      if (bot.decisionTimer <= 0) {
+        bot.decisionTimer = 0.65 + Math.random() * 0.55;
+        bot.strafeDir = Math.random() < 0.5 ? 1 : -1;
+
+        if (bot.hp < 35 && canSee) {
+          bot.state = 'RETREAT_COVER';
+        } else if (!canSee || distToPlayer > 22) {
+          bot.state = 'FLANK';
+        } else {
+          bot.state = 'ENGAGE';
+        }
+      }
+
+      // Bunny-hop like real Roblox Rivals players during gunfights
+      bot.jumpTimer -= dt;
+      if (bot.jumpTimer <= 0 && bot.grounded && canSee) {
+        bot.vel.y = 9.5;
+        bot.grounded = false;
+        bot.jumpTimer = 1.2 + Math.random() * 1.4;
+      }
+
+      // Compute Movement Vector based on Tactical State
+      const forward = new THREE.Vector3(Math.sin(targetYaw), 0, Math.cos(targetYaw));
+      const right = new THREE.Vector3(Math.cos(targetYaw), 0, -Math.sin(targetYaw));
+      const moveDir = new THREE.Vector3();
+
+      if (bot.state === 'FLANK') {
+        moveDir.addScaledVector(forward, 1.0);
+        moveDir.addScaledVector(right, bot.strafeDir * 0.65);
+      } else if (bot.state === 'ENGAGE') {
+        // Human-like counter-strafing while keeping optimal mid-range distance
+        const rangeAdjust = distToPlayer > 14 ? 0.45 : (distToPlayer < 8 ? -0.45 : 0);
+        moveDir.addScaledVector(forward, rangeAdjust);
+        moveDir.addScaledVector(right, bot.strafeDir * 0.95);
+      } else if (bot.state === 'RETREAT_COVER') {
+        // Backpedal & weave behind nearest crate/pillar
+        moveDir.addScaledVector(forward, -0.85);
+        moveDir.addScaledVector(right, bot.strafeDir * 0.9);
+      }
+
+      if (moveDir.lengthSq() > 0) moveDir.normalize();
+      const botSpeed = bot.state === 'RETREAT_COVER' ? 11.2 : 9.8;
+      bot.pos.x += moveDir.x * botSpeed * dt;
+      bot.pos.z += moveDir.z * botSpeed * dt;
+
+      // Gravity for Bot
+      bot.vel.y -= 24 * dt;
+      bot.pos.y += bot.vel.y * dt;
+      if (bot.pos.y <= 0) {
+        bot.pos.y = 0;
+        bot.vel.y = 0;
+        bot.grounded = true;
+      }
+
+      resolveCollisions(bot.pos, 0.65, 2.5);
+      botPlayer.position.copy(bot.pos);
+
+      // Animate Bot Legs while moving
+      if (moveDir.lengthSq() > 0.01) {
+        const swing = Math.sin(performance.now() * 0.014) * 0.55;
+        botPlayer.leftLeg.rotation.x = swing;
+        botPlayer.rightLeg.rotation.x = -swing;
+      } else {
+        botPlayer.leftLeg.rotation.x = 0;
+        botPlayer.rightLeg.rotation.x = 0;
+      }
+
+      // Smart Shooting with Realistic Reaction & Accuracy Spread
+      bot.fireTimer -= dt;
+      if (canSee && distToPlayer < 48 && bot.fireTimer <= 0) {
+        bot.fireTimer = 0.28 + Math.random() * 0.16;
+        const muzzle = bot.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+
+        // Accuracy decreases if player is sliding or jumping fast
+        let hitChance = 0.36;
+        if (player.isSliding) hitChance *= 0.45;
+        if (!player.grounded) hitChance *= 0.7;
+
+        const aimTarget = playerEye.clone();
+        if (Math.random() < hitChance) {
+          damagePlayer(11);
+        } else {
+          // Deliberate near-miss shot around player
+          aimTarget.x += (Math.random() - 0.5) * 2.6;
+          aimTarget.y += (Math.random() - 0.5) * 1.4;
+        }
+        spawnLaserTracer(muzzle, aimTarget, 0xf43f5e);
+      }
+    }
+
+    // =========================================================
+    // 8. ROUND FLOW & MAIN LOOP
+    // =========================================================
+    function showBanner(text) {
+      const b = document.getElementById('center-banner');
+      b.textContent = text;
+      b.style.opacity = '1';
+      setTimeout(() => { b.style.opacity = '0'; }, 1400);
+    }
+
+    function updateScoreboard() {
+      document.getElementById('you-wins').textContent = player.wins;
+      document.getElementById('bot-wins').textContent = bot.wins;
     }
 
     function updateHUD() {
-      scoreVal.textContent = score;
-      const mult = starPowerTimer > 0 ? combo * 2 : combo;
-      comboVal.textContent = starPowerTimer > 0
-        ? `⭐ STAR BOOST: ${mult}x`
-        : `Multiplier: ${mult}x`;
-      livesDisplay.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
-      speedVal.textContent = `Speed: ${Math.round((gameSpeed / baseSpeed) * 100)}%`;
+      document.getElementById('hp-text').textContent = player.hp;
+      document.getElementById('hp-fill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+      document.getElementById('dash-fill').style.width = `${player.slideEnergy}%`;
+
+      const wep = WEAPONS[player.weaponIdx];
+      if (!player.reloading) {
+        document.getElementById('ammo-text').textContent =
+          wep.maxAmmo === Infinity ? '∞' : `${player.ammo[player.weaponIdx]} / ${wep.maxAmmo}`;
+      }
     }
 
-    function onWindowResize() {
-      if (!container || !camera || !renderer) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
+    function startRound() {
+      player.pos.set(0, 0, 23);
+      player.vel.set(0, 0, 0);
+      player.yaw = 0;
+      player.pitch = 0;
+      player.hp = 100;
+      player.slideEnergy = 100;
+      player.ammo = [30, 5, Infinity];
+
+      bot.pos.set(0, 0, -23);
+      bot.vel.set(0, 0, 0);
+      bot.hp = 100;
+      bot.state = 'FLANK';
+      botPlayer.hpBar.scale.x = 1;
+
+      roundActive = true;
+      updateHUD();
+      showBanner(`ROUND ${player.wins + bot.wins + 1} — FIGHT!`);
+    }
+
+    function endRound(msg) {
+      roundActive = false;
+      if (player.wins >= 5 || bot.wins >= 5) {
+        const champion = player.wins >= 5 ? 'VICTORY! YOU DOMINATED THE ARENA 🏆' : `${bot.name} WON THE MATCH!`;
+        showBanner(champion);
+        setTimeout(() => {
+          player.wins = 0;
+          bot.wins = 0;
+          updateScoreboard();
+          startRound();
+        }, 2500);
+      } else {
+        showBanner(msg);
+        setTimeout(startRound, 1800);
+      }
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    // ==========================================
-    // 6. MAIN ANIMATION & PHYSICS LOOP
-    // ==========================================
     const clock = new THREE.Clock();
 
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      // Gentle camera recovery when not dragging
-      if (!isDraggingCam) {
-        camYawOffset += (0 - camYawOffset) * 3 * dt;
-        camPitchOffset += (0 - camPitchOffset) * 3 * dt;
-      }
-
-      // Animate Falling Snowflakes
-      if (snowParticles) {
-        const pos = snowParticles.geometry.attributes.position.array;
-        for (let i = 0; i < pos.length; i += 3) {
-          pos[i + 1] -= 4.5 * dt;
-          pos[i + 2] += (isPlaying ? gameSpeed * 0.5 : 5) * dt;
-          if (pos[i + 1] < 0) pos[i + 1] = 24;
-          if (pos[i + 2] > 15) pos[i + 2] = -125;
-        }
-        snowParticles.geometry.attributes.position.needsUpdate = true;
-      }
-
-      // Update Burst Particles
-      for (let i = burstParticles.length - 1; i >= 0; i--) {
-        const p = burstParticles[i];
-        p.life -= dt;
-        p.vy -= 18 * dt;
-        p.mesh.position.x += p.vx * dt;
-        p.mesh.position.y += p.vy * dt;
-        p.mesh.position.z += p.vz * dt;
-        p.mesh.rotation.x += 5 * dt;
-        p.mesh.rotation.y += 5 * dt;
-        if (p.life <= 0) {
-          scene.remove(p.mesh);
-          burstParticles.splice(i, 1);
+      // Update Laser Tracers
+      for (let i = tracers.length - 1; i >= 0; i--) {
+        tracers[i].life -= dt;
+        if (tracers[i].life <= 0) {
+          scene.remove(tracers[i].line);
+          tracers.splice(i, 1);
         }
       }
 
-      if (isPlaying) {
-        // Gradually scale speed for excitement
-        gameSpeed = Math.min(48, baseSpeed + distanceTraveled * 0.012);
-        distanceTraveled += gameSpeed * dt;
+      // Recover weapon recoil
+      viewModelGroup.position.z += (-0.52 - viewModelGroup.position.z) * 14 * dt;
 
-        // Scroll ground texture
-        textures.snowTex.offset.y -= (gameSpeed / 15.7) * dt;
+      if (roundActive) {
+        player.fireTimer = Math.max(0, player.fireTimer - dt);
+        if (mobileFiring && player.weaponIdx === 0) attemptPlayerFire();
 
-        // Scroll side pine trees
-        sceneryObjects.forEach(tree => {
-          tree.position.z += gameSpeed * dt;
-          if (tree.position.z > 16) {
-            tree.position.z -= 216;
-          }
-        });
-
-        // Smooth Lane Interpolation & Banking Tilt
-        const targetX = LANES[currentLane];
-        const diffX = targetX - sleighGroup.position.x;
-        sleighGroup.position.x += diffX * 12 * dt;
-        sleighGroup.rotation.z = -diffX * 0.22;
-
-        // Jump Vertical Physics
-        if (isJumping) {
-          sleighY += velocityY * dt;
-          velocityY += GRAVITY * dt;
-          sleighGroup.rotation.x = velocityY * 0.018;
-          if (sleighY <= 0) {
-            sleighY = 0;
-            velocityY = 0;
-            isJumping = false;
-            sleighGroup.rotation.x = 0;
-          }
-        }
-        sleighGroup.position.y = sleighY;
-
-        // Star Power-up Timer
-        if (starPowerTimer > 0) {
-          starPowerTimer -= dt;
-          shieldMesh.visible = true;
-          shieldMesh.rotation.y += 3 * dt;
-          if (starPowerTimer <= 0) {
-            starPowerTimer = 0;
-            shieldMesh.visible = false;
-            updateHUD();
-          }
+        // Recharge Slide Dash Energy
+        if (player.slideEnergy < 100) {
+          player.slideEnergy = Math.min(100, player.slideEnergy + 22 * dt);
+          document.getElementById('dash-fill').style.width = `${player.slideEnergy}%`;
         }
 
-        // Spawn New Smart Obstacle/Gift Rows
-        spawnTimer += gameSpeed * dt;
-        if (spawnTimer >= 19) {
-          spawnTimer = 0;
-          spawnSmartRow(-120);
+        // Gather Movement Inputs (Keyboard WASD/Arrows OR Mobile Joystick)
+        let moveForward = 0;
+        let moveRight = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+
+        if (isMobileMode) {
+          moveForward -= joyVec.y;
+          moveRight += joyVec.x;
         }
 
-        // Update Entities & Check Collisions
-        for (let i = activeEntities.length - 1; i >= 0; i--) {
-          const ent = activeEntities[i];
-          ent.mesh.position.z += gameSpeed * dt;
+        const forwardVec = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const rightVec = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const wishDir = new THREE.Vector3()
+          .addScaledVector(forwardVec, moveForward)
+          .addScaledVector(rightVec, moveRight);
 
-          if (ent.type === 'gift' || ent.type === 'star') {
-            ent.mesh.rotation.y += 2.5 * dt;
-          }
+        if (wishDir.lengthSq() > 1) wishDir.normalize();
 
-          // Collision Check around Sleigh (z near 0)
-          if (!ent.collected && Math.abs(ent.mesh.position.z - sleighGroup.position.z) < 1.55) {
-            const dx = Math.abs(ent.mesh.position.x - sleighGroup.position.x);
-            if (dx < 1.15) {
-              if (ent.type === 'gift') {
-                ent.collected = true;
-                const mult = starPowerTimer > 0 ? combo * 2 : combo;
-                const pts = 50 * mult;
-                score += pts;
-                combo = Math.min(8, combo + 1);
-                AudioEngine.playGift(combo);
-                createBurst(ent.mesh.position.x, 1.2, ent.mesh.position.z, 0xffd700);
-                showToast(`+${pts}!`, '#ffd700');
-                updateHUD();
-                scene.remove(ent.mesh);
-                activeEntities.splice(i, 1);
-                continue;
-              } else if (ent.type === 'star') {
-                ent.collected = true;
-                starPowerTimer = 7.0;
-                score += 200;
-                AudioEngine.playStar();
-                createBurst(ent.mesh.position.x, 1.4, ent.mesh.position.z, 0xfff066);
-                showToast('⭐ STAR SHIELD & 2X!', '#66f7ff');
-                updateHUD();
-                scene.remove(ent.mesh);
-                activeEntities.splice(i, 1);
-                continue;
-              } else if (ent.type === 'ice' || ent.type === 'tree') {
-                // Low ice boulders can be jumped over!
-                const clearedByJump = (ent.type === 'ice' && sleighY > 1.05);
-                if (!clearedByJump) {
-                  ent.collected = true;
-                  if (starPowerTimer > 0) {
-                    // Smash through obstacle with Star Shield!
-                    AudioEngine.playGift(5);
-                    createBurst(ent.mesh.position.x, 1.2, ent.mesh.position.z, 0x7dd3fc);
-                    showToast('SMASHED! +100', '#7dd3fc');
-                    score += 100;
-                  } else {
-                    AudioEngine.playHit();
-                    createBurst(sleighGroup.position.x, 1.2, 0, 0xff4d4d);
-                    lives--;
-                    combo = 1;
-                    showToast('CRASH! -1 ❤️', '#ff5252');
-                  }
-                  updateHUD();
-                  scene.remove(ent.mesh);
-                  activeEntities.splice(i, 1);
-
-                  if (lives <= 0) {
-                    endGame();
-                  }
-                  continue;
-                }
-              }
-            }
-          }
-
-          // Remove entities behind camera
-          if (ent.mesh.position.z > 14) {
-            scene.remove(ent.mesh);
-            activeEntities.splice(i, 1);
-          }
+        let speed = 10.5 * WEAPONS[player.weaponIdx].speedMult;
+        if (player.isSliding) {
+          speed = 19.5;
+          player.slideTimer -= dt;
+          if (player.slideTimer <= 0) player.isSliding = false;
         }
+
+        player.pos.x += wishDir.x * speed * dt;
+        player.pos.z += wishDir.z * speed * dt;
+
+        // Player Jump & Gravity
+        player.vel.y -= 25 * dt;
+        player.pos.y += player.vel.y * dt;
+        if (player.pos.y <= 0) {
+          player.pos.y = 0;
+          player.vel.y = 0;
+          player.grounded = true;
+        }
+
+        resolveCollisions(player.pos, 0.65, 2.0);
+
+        // Camera Eye Height (drops low during Slide Dash!)
+        const targetEyeY = player.pos.y + (player.isSliding ? 0.95 : 1.75);
+        camera.position.x = player.pos.x;
+        camera.position.z = player.pos.z;
+        camera.position.y += (targetEyeY - camera.position.y) * 16 * dt;
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+
+        // Weapon Bobbing when walking
+        if (wishDir.lengthSq() > 0.05 && player.grounded) {
+          viewModelGroup.position.y = -0.26 + Math.sin(performance.now() * 0.015) * 0.014;
+        }
+
+        updateSmartBot(dt);
       }
-
-      // Dynamic Camera Tracking
-      camera.position.x = sleighGroup.position.x * 0.45 + camYawOffset;
-      camera.position.y = 5.2 + sleighY * 0.35 + camPitchOffset;
-      camera.lookAt(sleighGroup.position.x * 0.3, 1.4, -12);
 
       renderer.render(scene, camera);
     }
 
     window.onload = function () {
-      init3D();
+      initScene();
+      addChatMessage('System', 'Welcome to Rivals 3D! First to 5 rounds wins.');
+      setTimeout(() => addChatMessage(bot.name, 'gl hf! ready for 1v1?', true), 1200);
       animate();
     };
   </script>
